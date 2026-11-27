@@ -702,7 +702,7 @@ func (u *Usecase) send(ctx context.Context, convID uuid.UUID, text, idempotencyK
 	// 不能再回撤；这里做的是"把可信度量化并明确展示"——覆盖率达标的回答
 	// 前端标"已溯源"，不达标就标"部分结论未溯源"。指标进 SSE 事件，
 	// 同时可用于评测（评测集统计同一指标）。
-	report := grounding.Verify(content, len(finalCtx.Citations))
+	report := grounding.VerifyWithPassages(content, groundingPassages(finalCtx.Citations))
 	if err := u.emitEvent(ctx, convID, sink, "grounding", report); err != nil {
 		return fmt.Errorf("emit grounding event: %w", err)
 	}
@@ -715,6 +715,22 @@ func (u *Usecase) send(ctx context.Context, convID uuid.UUID, text, idempotencyK
 		return fmt.Errorf("emit done event: %w", err)
 	}
 	return nil
+}
+
+// groundingPassages 把这一轮的引用转成 grounding 包的输入。
+//
+// 编号按 citation 在流里的到达顺序从 1 开始，与回答里的 [n] 一一对应。
+// Snippet 是分块的完整正文（internal/ctxmgr/usecase.go 填的），语义支持度
+// 判断要的就是它。
+func groundingPassages(citations []domain.Citation) []grounding.Passage {
+	if len(citations) == 0 {
+		return nil
+	}
+	out := make([]grounding.Passage, 0, len(citations))
+	for i, c := range citations {
+		out = append(out, grounding.Passage{Index: i + 1, Text: c.Snippet})
+	}
+	return out
 }
 
 // noEvidenceAnswer 是"检索不到依据"时的确定性回答。

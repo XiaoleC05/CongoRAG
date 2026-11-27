@@ -84,11 +84,21 @@ citation     一次引用命中。data: {"chunkId": string, "documentId": string
 tool_call    工具调用请求（M4-A 才会出现）。data: {"id": string, "name": string, "args": object}
 tool_result  工具调用结果（M4-A 才会出现）。data: {"id": string, "result": unknown}
 grounding    引用落地检查（科研助手）。data: {"sentences": int, "cited": int,
-             "unsupported": int, "refs": int, "validRefs": int, "valid": bool}
+             "unsupported": int, "refs": int, "validRefs": int, "valid": bool,
+             "support": {"assessed": int, "entailed": int, "contradicted": int,
+                         "unsupported": int, "score": number} | null}
              在 done 之前发出：句子级统计回答里的 [n] 标记是否都能对应到
              本次下发的 citation。valid=false 表示有句子没引用或编号越界，
              前端显示"部分结论未溯源"。没有检索到证据时走固定拒答文案，
              同样会发 grounding（valid=false）。
+
+             后两件事是两层检查，不要混着看：前六个字段是**编号检查**
+             （句子有没有挂一个存在的 [n]）；support 是**语义支持度**
+             （挂上去了，但那段正文说的真的是这句话吗）。support 用内容词
+             覆盖率加数字一致性、谓语级否定极性判定，contradicted 是有硬
+             证据的相反（数字对不上或极性被改写），unsupported 是证据不足。
+             score = entailed / assessed。support 为 null / 缺字段表示服务端
+             没拿到引用正文（老版本或固定拒答路径）。
 error        出错。data: {"type": string, "detail": string}——type 和 REST 的
              Problem.type 是同一套枚举（web/README.md 那张表），前端可以复用同一个
              错误文案映射，不用为流式错误另外维护一套文案

@@ -4,7 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api } from '@congorag/api-client'
 import type { Schemas } from '@congorag/api-client'
-import { flattenPages, flattenPagesChronologically, nextPageParam, type Page } from '@/lib/pagination'
+import {
+  flattenPages,
+  flattenPagesChronologically,
+  nextPageParam,
+  type Page,
+} from '@/lib/pagination'
 import { streamChat } from '@/lib/streamChat'
 import { newIdempotencyKey } from '@/lib/uuid'
 
@@ -74,6 +79,14 @@ export type GroundingReport = {
   refs: number
   validRefs: number
   valid: boolean
+  /** 第二层：引用正文对句子的语义支持度；老帧没有这个字段 */
+  support?: {
+    assessed: number
+    entailed: number
+    contradicted: number
+    unsupported: number
+    score: number
+  } | null
 }
 
 export type DisplayCitation = {

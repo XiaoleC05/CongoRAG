@@ -342,6 +342,18 @@ Prompt 审计与 Guardrails 版本：提示词从散落的字符串变成可审�
 
 ### 变更
 
+- **引用落地检查增加第二层：语义支持度。** SSE 的 `grounding` 帧与消息详情里的
+  `grounding` 对象新增 `support` 字段：`{assessed, entailed, contradicted,
+  unsupported, score}`。第一层仍然只查"句子有没有挂一个存在的 [n]"，第二层判断
+  这句话是否真的被它所引的那段正文支持（内容词覆盖率 + 数字一致性 + 谓语级否定
+  极性），`contradicted` 表示有硬证据说明引用与句子相反。老客户端忽略这个字段
+  即可，前六个字段的语义一个没变。实现见 `internal/grounding/support.go`。
+- **评测有了真基线。** `evals/baseline.json` 不再是 `not-yet-produced` 占位，
+  由 `node evals/run_eval.mjs --write-baseline` 在真实栈上跑出（20 题，18 题通过）。
+  新增 `evals/compare_baselines.mjs`，在同一份评测集上跑纯向量 RAG 与长上下文
+  直塞做对照。
+- **赛事材料归档。** `docs/submission/` 移到 `docs/archive/submission/`，README
+  去掉参赛编号与赛事信息；归档内容不再接收功能性更新。
 - **日报工具拆分为独立项目 DSP**：`tools/daily` 及 `congorag-daily` 二进制的
   构建与部署配置一并从本仓库移除（`site-release.yml` 只发布站点产物，
   `ops/deploy-site.sh` 只部署站点）。日报此后由独立项目 DSP 维护。

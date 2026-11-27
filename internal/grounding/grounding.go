@@ -7,10 +7,15 @@
 // 很难逐句核对。这里用纯规则做第一道闸：句子级扫描 [n]、检查编号是否在
 // citations 范围内，产出可展示、可评测的覆盖率指标。
 //
-// 【为什么不做 NLI/语义一致性判断】那需要又一次模型调用（延迟 + 成本），
-// 而且在流式回答已经吐给用户之后无法回撤。这里的定位是"可观测的闸门"：
-// 覆盖率低就明确告诉用户"部分结论未溯源"，把不确定性暴露出来，而不是
-// 假装验证过。语义级校验是后续工作（写进 Roadmap）。
+// 【两层检查】第一层是编号检查（Verify）：句子有没有挂一个真实存在的
+// [n]。第二层是语义支持度（AssessSupport，见 support.go）：这句话是不是
+// 真的被它所引的那段正文支持——词面覆盖率、数字一致性、否定极性三样一起
+// 看。第一层挡"没有引用"，第二层挡"引用挂在不相干的话上"。
+//
+// 【第二层为什么不是 NLI 模型】那需要又一次模型调用（延迟 + 成本），而且
+// 在流式回答已经吐给用户之后无法回撤。这里用词面蕴含做闸门：可复现、
+// 零额外调用、结果稳定；代价是识别不出同义改写，那种句子会落到
+// unsupported（"证据不足"）而不是被误判成"被支持"。
 package grounding
 
 import (
@@ -37,6 +42,9 @@ type Report struct {
 	// Valid 是"这份回答是否可以标记为已溯源"：非空回答且每句都有合法引用，
 	// 且至少出现过一个引用。空回答（模型什么都没说）不算 valid。
 	Valid bool `json:"valid"`
+	// Support 是第二层检查（引用正文的语义支持度）。nil 表示调用方没提供
+	// 引用正文——老的 Verify(answer, n) 路径就是这种状态，此时只有编号检查。
+	Support *Support `json:"support,omitempty"`
 }
 
 // Verify 扫描回答文本，返回检查报告。
@@ -67,6 +75,18 @@ func Verify(answer string, citations int) Report {
 		}
 	}
 	report.Valid = len(sentences) > 0 && report.Unsupported == 0 && report.Cited > 0
+	return report
+}
+
+// VerifyWithPassages 在编号检查之外，把引用正文也拿进来做语义支持度判断。
+//
+// 调用方（internal/conversation）手里正好有这一轮的 citations，其中 Snippet
+// 是分块的完整正文，转换成本很低。结果放在 Report.Support 里随 grounding
+// 事件一起下发；编号检查的字段与 Verify 逐位相同，老的消费方不受影响。
+func VerifyWithPassages(answer string, passages []Passage) Report {
+	report := Verify(answer, len(passages))
+	support := AssessSupport(answer, passages)
+	report.Support = &support
 	return report
 }
 
