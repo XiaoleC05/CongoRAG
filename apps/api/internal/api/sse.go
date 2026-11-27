@@ -68,6 +68,19 @@ type sseSink struct {
 	// errorFrameSent 记录 error 帧是不是已经成功写出去过——SendMessage 在
 	// Send 返回错误时靠它决定要不要补一条兜底帧（见 writeFallbackError）。
 	errorFrameSent bool
+
+	// hb 让 Close 等心跳 goroutine 真的退出，closed 是它"该收手了"的判据。
+	//
+	// 【为什么光有 stop 通道不够】Close 只 close(stop) 就返回的话，心跳
+	// goroutine 可能正卡在 ticker.C 到写入之间；handler 一返回，net/http 就
+	// 开始 finishRequest 收尾（chunkWriter.close 也往同一个 bufio.Writer 写），
+	// 两边就撞在一起——CI 的 -race 在 v6.7.2 上就一直报这个竞态。往一个
+	// 已经收尾的 ResponseWriter 写，轻则丢帧，重则踩坏分块编码。
+	//
+	// 所以 Close 必须：置 closed → close(stop) → 等 hb 归零。心跳每轮先在
+	// 锁里看 closed，看见了就退出，之后不会再有写入发生。
+	hb     sync.WaitGroup
+	closed bool
 }
 
 // newSSESink 把响应头设成 SSE 要求的样子，返回一个可以直接传给
@@ -104,7 +117,9 @@ func (s *sseSink) startHeartbeat(interval time.Duration) {
 	if interval <= 0 {
 		return
 	}
+	s.hb.Add(1)
 	go func() {
+		defer s.hb.Done()
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 		for {
@@ -115,6 +130,10 @@ func (s *sseSink) startHeartbeat(interval time.Duration) {
 				return
 			case <-ticker.C:
 				s.mu.Lock()
+				if s.closed {
+					s.mu.Unlock()
+					return
+				}
 				if time.Since(s.lastWrite) < interval {
 					s.mu.Unlock()
 					continue
@@ -133,9 +152,20 @@ func (s *sseSink) startHeartbeat(interval time.Duration) {
 	}()
 }
 
-// Close 停掉心跳 goroutine。幂等，handler 用 defer 调用。
+// Close 停掉心跳 goroutine，并且等它退出。幂等，handler 用 defer 调用。
+//
+// 【为什么必须等到退出】handler 返回之后 net/http 会立刻收尾这条响应，
+// 心跳若还在写就是"往收尾中的 ResponseWriter 写"。顺序固定成
+// 置 closed（心跳在锁里看得见）→ close(stop)（把它从 ticker 等待里叫醒）
+// → 等 hb 归零，三步都做完才算关干净。
 func (s *sseSink) Close() {
-	s.once.Do(func() { close(s.stop) })
+	s.once.Do(func() {
+		s.mu.Lock()
+		s.closed = true
+		s.mu.Unlock()
+		close(s.stop)
+		s.hb.Wait()
+	})
 }
 
 // Emit 按 docs/sse-protocol.md 定义的帧格式写一条事件。
