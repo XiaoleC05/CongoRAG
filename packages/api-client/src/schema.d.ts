@@ -960,6 +960,23 @@ export interface components {
                 refs: number;
                 validRefs: number;
                 valid: boolean;
+                /**
+                 * @description 第二层检查：回答里的句子是否**被它所引用那段正文支持**。
+                 *
+                 *     第一层（上面的 sentences…valid）只查编号是否存在，挡不住
+                 *     "编号合法但内容无关"和"数字/否定被改写"。这一层按句算内容词
+                 *     覆盖率，再用数字一致性与谓语级否定极性做否决。assessed 是
+                 *     带合法编号的句子数，score = entailed / assessed（无从判断时
+                 *     为 0）。词面判定识别不出同义改写，那种句子落到 unsupported，
+                 *     不会被算成 entailed。老客户端忽略这个字段即可。
+                 */
+                support?: {
+                    assessed: number;
+                    entailed: number;
+                    contradicted: number;
+                    unsupported: number;
+                    score: number;
+                } | null;
             } | null;
         };
         /**

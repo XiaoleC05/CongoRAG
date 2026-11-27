@@ -172,10 +172,18 @@ func toAPIMessage(m *conversation.Message) Message {
 		Citations:      citations,
 	}
 	if m.Grounding != nil {
-		out.Grounding = &struct {
-			Cited       int  `json:"cited"`
-			Refs        int  `json:"refs"`
-			Sentences   int  `json:"sentences"`
+		g := &struct {
+			Cited     int `json:"cited"`
+			Refs      int `json:"refs"`
+			Sentences int `json:"sentences"`
+			// Support 是第二层检查（语义支持度），老数据没有这一层，指针留空。
+			Support *struct {
+				Assessed     int     `json:"assessed"`
+				Contradicted int     `json:"contradicted"`
+				Entailed     int     `json:"entailed"`
+				Score        float32 `json:"score"`
+				Unsupported  int     `json:"unsupported"`
+			} `json:"support,omitempty"`
 			Unsupported int  `json:"unsupported"`
 			Valid       bool `json:"valid"`
 			ValidRefs   int  `json:"validRefs"`
@@ -187,6 +195,22 @@ func toAPIMessage(m *conversation.Message) Message {
 			Valid:       m.Grounding.Valid,
 			ValidRefs:   m.Grounding.ValidRefs,
 		}
+		if s := m.Grounding.Support; s != nil {
+			g.Support = &struct {
+				Assessed     int     `json:"assessed"`
+				Contradicted int     `json:"contradicted"`
+				Entailed     int     `json:"entailed"`
+				Score        float32 `json:"score"`
+				Unsupported  int     `json:"unsupported"`
+			}{
+				Assessed:     s.Assessed,
+				Contradicted: s.Contradicted,
+				Entailed:     s.Entailed,
+				Score:        float32(s.Score),
+				Unsupported:  s.Unsupported,
+			}
+		}
+		out.Grounding = g
 	}
 	return out
 }
