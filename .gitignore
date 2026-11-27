@@ -64,6 +64,12 @@ Thumbs.db
 .vscode/
 *.swp
 
+# ── 比赛材料（只留本地磁盘，不进版本库）──
+# 省赛已结束，国赛复用同一项目；提交材料按规则不随仓库分发。
+# 拦截逻辑见 .githooks/pre-commit 与 CONTRIBUTING.md。
+docs/submission/
+docs/archive/submission/
+
 # ── E2E 与压测产物（可复现的命令在，产物不进仓库）──
 web/test-results/
 web/playwright-report/

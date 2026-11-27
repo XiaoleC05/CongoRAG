@@ -352,8 +352,10 @@ Prompt 审计与 Guardrails 版本：提示词从散落的字符串变成可审�
   由 `node evals/run_eval.mjs --write-baseline` 在真实栈上跑出（20 题，18 题通过）。
   新增 `evals/compare_baselines.mjs`，在同一份评测集上跑纯向量 RAG 与长上下文
   直塞做对照。
-- **赛事材料归档。** `docs/submission/` 移到 `docs/archive/submission/`，README
-  去掉参赛编号与赛事信息；归档内容不再接收功能性更新。
+- **比赛材料不进版本库。** `docs/submission/`（技术文档、演示视频、自检清单、
+  评测报告）与本地归档副本从版本库移除，文件保留在磁盘；`.gitignore` 与
+  `.githooks/pre-commit` 双重拦截，README 去掉参赛编号与赛事信息。省赛已结束，
+  国赛复用同一项目，这条规则不变。
 - **日报工具拆分为独立项目 DSP**：`tools/daily` 及 `congorag-daily` 二进制的
   构建与部署配置一并从本仓库移除（`site-release.yml` 只发布站点产物，
   `ops/deploy-site.sh` 只部署站点）。日报此后由独立项目 DSP 维护。

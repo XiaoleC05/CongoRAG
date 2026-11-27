@@ -1,0 +1,19 @@
+#!/bin/sh
+# 比赛材料（docs/submission、docs/archive/submission）只留本地磁盘，不进版本库。
+# 启用方式：git config core.hooksPath .githooks
+# 规则来源见 CONTRIBUTING.md。
+#
+# 【为什么用 git 的 pathspec 而不是 grep】钩子跑在 git 给的最小环境里，PATH
+# 不一定有 grep。用 git diff --cached -- <pathspec> 让 git 自己过滤，少一个
+# 外部命令依赖。
+
+blocked=$(git -c core.quotepath=false diff --cached --name-only -- 'docs/submission' 'docs/archive/submission')
+
+if [ -n "$blocked" ]; then
+  echo "提交被拦截：下面这些文件属于比赛材料，按 CONTRIBUTING.md 的规则不进版本库。" >&2
+  echo "" >&2
+  printf '%s\n' "$blocked" | while IFS= read -r line; do echo "  $line" >&2; done
+  echo "" >&2
+  echo "处理方式：git rm --cached <文件>。文件会留在磁盘，只是不再被跟踪。" >&2
+  exit 1
+fi

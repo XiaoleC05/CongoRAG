@@ -5,21 +5,20 @@
 上传一篇论文，问它问题。系统先检索证据，再逐句生成带页码和原文位置的回答；点引用就回到 PDF 那一页。
 它也支持中英对照阅读、arXiv 追踪、引用图谱和写作草稿。所有生成都走同一套引用与校验。
 
-当前版本 **v6.7.2**（2026-11-18，省赛提交版；v6.7.1 之后仅文档/页脚公安网备更新）。在线演示：<https://congorag.cloud>；
-提交材料（技术文档、演示视频、自检清单、评测报告）在
-[docs/submission/](docs/submission/README.md)。
+当前版本 **v6.7.2**（2026-11-18）。在线演示：<https://congorag.cloud>。
 
-本项目源于 2026 传智杯「AI 大模型创新应用挑战赛」，当前 main 就是提交版本与后续维护主线，
-不再保留单独的基线分支或"科研能力增量"目录。历史版本见 [CHANGELOG.md](CHANGELOG.md)。
+当前 main 是唯一维护主线，不再保留单独的基线分支或"科研能力增量"目录。
+历史版本见 [CHANGELOG.md](CHANGELOG.md)。
 
-## 作者与参赛信息
+比赛用的技术文档、演示视频、自检清单与评测报告只留在本地 `docs/submission/`，
+不进版本库（规则与拦截方式见 [CONTRIBUTING.md](CONTRIBUTING.md)）。
+
+## 作者
 
 | 项 | 内容 |
 |---|---|
-| 作者 | 陈晓乐（个人赛） |
+| 作者 | 陈晓乐 |
 | 学校 / 专业 | 西华大学 · 软件工程 · 2023 级（本科） |
-| 参赛编号 | 1885438 |
-| 赛事 | 传智杯「AI 大模型创新应用挑战赛」（赛道 10040） |
 | 代码仓库 | <https://github.com/XiaoleC05/CongoRAG>（main） |
 | 联系 | 714085964@qq.com |
 
@@ -86,9 +85,8 @@ api 进程默认只监听 127.0.0.1:3210，不对局域网开放。API Key 用 A
 
 ## 项目背景与模块
 
-2026 传智杯的赛题要求一个覆盖文献解析、抗幻觉问答、阅读翻译、arXiv 检索推荐、引用图谱、
-学术写作与可视化的科研助手。CongoRAG 按这条主线实现，六个模块共用同一套检索、引用与
-证据校验；技术选型、评测数据与模块实现细节见 [docs/modules.md](docs/modules.md)，
+CongoRAG 按一条主线实现六个模块：文献解析、抗幻觉问答、阅读翻译、arXiv 检索推荐、
+引用图谱、学术写作与可视化。六个模块共用同一套检索、引用与证据校验；技术选型、评测数据与模块实现细节见 [docs/modules.md](docs/modules.md)，
 工程与写作 skill 的采用记录见 [docs/skills.md](docs/skills.md)。
 
 - **文献解析**：PDF 块级页码 / 坐标 / 章节，扫描件 OCR，超长文档；上传语义去重与版本差异。
@@ -520,7 +518,7 @@ CongoRAG/
 ├── deployments/
 │   ├── docker/                 开发期依赖服务（PostgreSQL）
 │   ├── startup/                交付形态（postgres + migrate + api + worker）
-│   └── production/             演示/评审部署（多一个 PDF sidecar）
+│   └── production/             演示部署（多一个 PDF sidecar）
 ├── landing/                    公开首页（静态 HTML + 真实界面截图）
 ├── docs/
 │   ├── modules.md              六个功能模块与关键接口

@@ -9,7 +9,7 @@
 | --- | --- | ---: | --- |
 | a | Agent / 工作流编排 | 9 | `internal/agent/`（工具循环、checkpoint、取消/恢复）；运行轨迹页 `RunTracePage` + `docs/assets/agent-run.png`；`docs/adr/006`、`docs/adr/007`；`internal/agent/*_test.go`（含崩溃恢复） |
 | a | 抗幻觉 RAG 与溯源 | 8 | 混合检索 `internal/retrieval/`（bigram FTS + pgvector + RRF）；`internal/grounding/` 句子级引用落地；citation 随 SSE 下发；固定拒答；`docs/evaluation/` 评测脚本与结果 |
-| a | 多模态与细粒度解析 | 7 | `sidecars/pdf-service/`（PyMuPDF + OCR）、`internal/pdfparse/`；页/坐标/章节路径；541 页与扫描件用例见 `docs/submission/评测报告.md` |
+| a | 多模态与细粒度解析 | 7 | `sidecars/pdf-service/`（PyMuPDF + OCR）、`internal/pdfparse/`；页/坐标/章节路径；541 页与扫描件用例见评测报告（本地 `docs/submission/`，不进版本库） |
 | a | Function Calling 与工具 | 6 | 工具注册表 `internal/agent/tool_*.go` + `GET /api/v1/tools`；arXiv 工具与一次真实运行轨迹（Agent 页） |
 | a | Prompt 与 Guardrails | 5 | `internal/prompt/` 注册表（版本/SHA-256/采样/代码位置）、`docs/prompt-audit.md`、`docs/adr/010`、审计页 `docs/assets/prompts-audit.png`；启动校验；采样参数透传修复 |
 | b | 图谱挖掘创新 | 10 | `internal/knowledge/graph.go`（引用图 + PageRank 基石）、`POST /citation-survey`（Future Work 只留开放方向）、图谱面板截图 |
@@ -19,7 +19,7 @@
 | c | 部署可复现 | 3 | `deployments/`（docker/startup/production）、`.env.example`、`docs/deployment.md`（runbook）、`make check` 一键自查 |
 | c | 性能与内存 | 3 | `docs/performance.md`（14 条 benchmark + 优化对照）、`make bench-gate` 回归门禁、`make bundle-check` 体积预算、`docs/loadtest-report.md`（SSE 并发压测） |
 | d | 痛点契合 | 5 | `docs/modules.md` 六模块；README 场景叙事；landing 首页分节 |
-| d | 官方用例通过率 | 5 | 去重/扫描件/541 页长书/问答四类：`docs/submission/评测报告.md`、集成测试（CI integration job）、`docs/quality-baseline.md` |
+| d | 官方用例通过率 | 5 | 去重/扫描件/541 页长书/问答四类：评测报告（本地 `docs/submission/`，不进版本库）、集成测试（CI integration job）、`docs/quality-baseline.md` |
 | e | 学术界面与图谱美观 | 4 | 深色学术风 landing + 应用壳层；`docs/assets/*.png`（真实界面截图）；响应式 390px 单列 |
 | e | 联动阅读 | 3 | `web/src/pages/ReaderPage.tsx` + `web/src/lib/reader.ts`；窄屏目录/翻译抽屉（`docs/assets/reader-mobile-outline.png`）；bbox 随页失效 |
 | e | 流式与错误边界 | 3 | `docs/sse-protocol.md`（帧格式/续传/心跳）、`web/src/lib/streamChat.ts`、`RouteErrorBoundary`、RFC7807 错误映射（`web/src/lib/errors.ts`） |

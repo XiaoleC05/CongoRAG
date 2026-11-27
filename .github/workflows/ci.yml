@@ -1,8 +1,8 @@
 name: CI
 
-# 每个 push / PR 都跑八个互相独立的检查。
+# 每个 push / PR 都跑九个互相独立的检查。
 #
-# 【八个 job 之间没有 needs】它们查的是八件不相干的事，串起来只会让反馈变慢。
+# 【九个 job 之间没有 needs】它们查的是八件不相干的事，串起来只会让反馈变慢。
 # 唯一的例外是 integration 依赖一个正常的 Postgres 服务，那由 GitHub 的
 # service container 提供，不需要靠 job 顺序解决。
 on:
@@ -40,6 +40,28 @@ env:
   DB_URL: postgres://postgres:postgres@127.0.0.1:5432/congorag?sslmode=disable
 
 jobs:
+  # ── 0. 比赛材料不进版本库 ────────────────────────────────────────
+  #
+  # 【为什么这条要在 CI 里】本地已经有两道闸：.gitignore 挡住 git add，
+  # .githooks/pre-commit 挡住 git add -f。但那两道都要在每个克隆里配一次
+  # （git config core.hooksPath .githooks），换台机器或换个人就失效。这一条
+  # 跑在服务端，谁都绕不过去，代价只有一次 git ls-files。
+  local-only:
+    name: 比赛材料不进版本库
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 检查 docs/submission 与 docs/archive/submission
+        run: |
+          found=$(git ls-files 'docs/submission/*' 'docs/archive/submission/*')
+          if [ -n "$found" ]; then
+            echo "::error::比赛材料只留本地磁盘，不进版本库，见 CONTRIBUTING.md"
+            echo "$found"
+            exit 1
+          fi
+          echo "干净：没有比赛材料被跟踪。"
+
   # ── 1. Go 编译 / 静态检查 / 单元测试 ──────────────────────────────
   go:
     name: Go (build / vet / test)
