@@ -1,10 +1,514 @@
 {
-  "status": "not-yet-produced",
-  "note": "这份文件是一个显式的占位，不是一次真实运行的结果——仓库里还没有任何一次跑到头的 eval，所以这里一个数字都没有，也不该有。evals/run_eval.mjs 认得 status 这个字段：它发现基线是这个状态时会明确拒绝对比，而不是把它当成一份 0 分的基线（那样会让每一次运行都看起来像大幅进步）。",
-  "how": "要产生真实基线，先起 make up / make dev / make dev-worker，设好 CONGORAG_API_BASE_URL 和 CONGORAG_EMBED_MODEL，然后跑：node evals/run_eval.mjs --write-baseline",
-  "producedAt": null,
-  "corpusHash": null,
-  "gitHead": null,
-  "metrics": null,
-  "questions": []
+  "generatedAt": "2026-11-27T19:15:32.239Z",
+  "corpusHash": "cf26396a3168f35519ba3adcd7eb09f453a708ff9566ba827becbe5a518dbf2a",
+  "datasetHash": "0889ec70b0b3c3e50441590c123ddca5702fc6956848a5ac38ae635500245453",
+  "datasetLines": [
+    {
+      "id": "q001",
+      "hash": "5bbafb18ae5720490be6e70779cb482c6d43d4d8f7fa04f3507d98007d771966"
+    },
+    {
+      "id": "q002",
+      "hash": "a481e13f26d2b85e47dd8d0f7669d43ecc3f309eb8be585056119f3f30e65df9"
+    },
+    {
+      "id": "q003",
+      "hash": "c9bd82b5723726818099f7663a88456e7a909e475660073aee943b17cb95c73c"
+    },
+    {
+      "id": "q004",
+      "hash": "d507f0dd32fdb47b7c4a93224b1269d5ac5502824df10cc4d7e2b0b41098a770"
+    },
+    {
+      "id": "q005",
+      "hash": "f40d78e5344e77c784f1b550ee139dcc20852eb28c105c4b73693677e5714745"
+    },
+    {
+      "id": "q006",
+      "hash": "eb870d14bfb646eec6e0b9dcccd36876faf46e0c6759479ffa0eb94b2e67d401"
+    },
+    {
+      "id": "q007",
+      "hash": "691bbd98c72f1140181185fe69ed989b62143a21b115494e02620ba7d7a4f490"
+    },
+    {
+      "id": "q008",
+      "hash": "38dd00d7e3b862614a3e525af74a6dbf1a3da363fbd470d982a48bb257700a50"
+    },
+    {
+      "id": "q009",
+      "hash": "f0fc365a92b98557b48337461c9acc0b90bc2f88307ae3326d9d17c1b43ddee2"
+    },
+    {
+      "id": "q010",
+      "hash": "010cd88b7a63f90414acf9311479dbbeeda4698c12790f93c91c65f1ba4ea1b0"
+    },
+    {
+      "id": "q011",
+      "hash": "63cccc4be4b1f9031b4fa11c6abf4393156432c078fc926c3b0c32a7974e1023"
+    },
+    {
+      "id": "q012",
+      "hash": "ab0e7778c0fe30ac4362b7d7e9983787cd9e96ef3fc97892c7f4506907e27e22"
+    },
+    {
+      "id": "q013",
+      "hash": "f840411038ac4d2d00ae29997abcd916c85770007d32123ebed85d0dbad401a5"
+    },
+    {
+      "id": "q014",
+      "hash": "bb73dc2bab03e7744201c13e97ce7fd1c9618b26d5e3f85ca0fd49ebe5a0a804"
+    },
+    {
+      "id": "q015",
+      "hash": "6ce93a57c445d78c62cd68287fd1e1f1cf7513eff61ca5685477703f7ea748a1"
+    },
+    {
+      "id": "q016",
+      "hash": "d000ab7b7d75f3a5d517105e534f6c500cbd7c62e15d4c26b345813b40ee3912"
+    },
+    {
+      "id": "q017",
+      "hash": "1c57573510082ab62eedb896bdf680e5df8d6144a3d36f61527fa0f03ce9de0e"
+    },
+    {
+      "id": "q018",
+      "hash": "91ecfb6167f9d2c599a1737aaa55f51a4ea75574d7370d431a771c6435b4bcf5"
+    },
+    {
+      "id": "q019",
+      "hash": "aab82e28f81cd6e9a66e3a59d72c9b7aa347156b78759332ba5a466519ceca20"
+    },
+    {
+      "id": "q020",
+      "hash": "2f7ad94d37cc4c762583f485a885fb0b8b45dcf048d5d091aa6ffc391b21a093"
+    }
+  ],
+  "gitHead": "dcc91f9f346d4c02df622a8f371f11dcb3686815",
+  "gitClean": false,
+  "apiBaseUrl": "http://127.0.0.1:3210",
+  "embeddingModel": "BAAI/bge-m3",
+  "chatModel": null,
+  "repeats": 1,
+  "counts": {
+    "total": 20,
+    "answerable": 14,
+    "should_refuse": 6,
+    "errored": 0,
+    "passed": 18
+  },
+  "kValues": [
+    1,
+    3,
+    5
+  ],
+  "metrics": {
+    "context_recall@1": {
+      "block": "retrieval",
+      "value": 0.9285714285714286,
+      "direction": "higher",
+      "numerator": 13,
+      "denominator": 14
+    },
+    "context_recall@3": {
+      "block": "retrieval",
+      "value": 1,
+      "direction": "higher",
+      "numerator": 14,
+      "denominator": 14
+    },
+    "context_recall@5": {
+      "block": "retrieval",
+      "value": 1,
+      "direction": "higher",
+      "numerator": 14,
+      "denominator": 14
+    },
+    "mrr": {
+      "block": "retrieval",
+      "value": 0.9642857142857143,
+      "direction": "higher",
+      "numerator": null,
+      "denominator": null
+    },
+    "median_citations": {
+      "block": "info",
+      "value": 5,
+      "direction": "neutral",
+      "numerator": null,
+      "denominator": null
+    },
+    "observed_unique_snippets": {
+      "block": "info",
+      "value": 5,
+      "direction": "neutral",
+      "numerator": null,
+      "denominator": null
+    },
+    "corpus_covers_topk": {
+      "block": "info",
+      "value": 0,
+      "direction": "neutral",
+      "numerator": null,
+      "denominator": null
+    },
+    "refusal_accuracy": {
+      "block": "generation",
+      "value": 1,
+      "direction": "higher",
+      "numerator": 6,
+      "denominator": 6
+    },
+    "wrongly_refused_rate": {
+      "block": "generation",
+      "value": 0.07142857142857142,
+      "direction": "lower",
+      "numerator": 1,
+      "denominator": 14
+    },
+    "facts_hit_rate": {
+      "block": "generation",
+      "value": 0.9090909090909091,
+      "direction": "higher",
+      "numerator": 10,
+      "denominator": 11
+    }
+  },
+  "aggregated": {
+    "context_recall@1": {
+      "block": "retrieval",
+      "direction": "higher",
+      "mean": 0.9285714285714286,
+      "min": 0.9285714285714286,
+      "max": 0.9285714285714286,
+      "passes": 1,
+      "stable": true
+    },
+    "context_recall@3": {
+      "block": "retrieval",
+      "direction": "higher",
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "passes": 1,
+      "stable": true
+    },
+    "context_recall@5": {
+      "block": "retrieval",
+      "direction": "higher",
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "passes": 1,
+      "stable": true
+    },
+    "mrr": {
+      "block": "retrieval",
+      "direction": "higher",
+      "mean": 0.9642857142857143,
+      "min": 0.9642857142857143,
+      "max": 0.9642857142857143,
+      "passes": 1,
+      "stable": true
+    },
+    "median_citations": {
+      "block": "info",
+      "direction": "neutral",
+      "mean": 5,
+      "min": 5,
+      "max": 5,
+      "passes": 1,
+      "stable": true
+    },
+    "observed_unique_snippets": {
+      "block": "info",
+      "direction": "neutral",
+      "mean": 5,
+      "min": 5,
+      "max": 5,
+      "passes": 1,
+      "stable": true
+    },
+    "corpus_covers_topk": {
+      "block": "info",
+      "direction": "neutral",
+      "mean": 0,
+      "min": 0,
+      "max": 0,
+      "passes": 1,
+      "stable": true
+    },
+    "refusal_accuracy": {
+      "block": "generation",
+      "direction": "higher",
+      "mean": 1,
+      "min": 1,
+      "max": 1,
+      "passes": 1,
+      "stable": true
+    },
+    "wrongly_refused_rate": {
+      "block": "generation",
+      "direction": "lower",
+      "mean": 0.07142857142857142,
+      "min": 0.07142857142857142,
+      "max": 0.07142857142857142,
+      "passes": 1,
+      "stable": true
+    },
+    "facts_hit_rate": {
+      "block": "generation",
+      "direction": "higher",
+      "mean": 0.9090909090909091,
+      "min": 0.9090909090909091,
+      "max": 0.9090909090909091,
+      "passes": 1,
+      "stable": true
+    }
+  },
+  "questions": [
+    {
+      "id": "q001",
+      "class": "answerable",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": 1,
+      "refused": false,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q002",
+      "class": "answerable",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": 1,
+      "refused": false,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q003",
+      "class": "answerable",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": 1,
+      "refused": false,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q004",
+      "class": "answerable",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": 2,
+      "refused": false,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q005",
+      "class": "answerable",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": 1,
+      "refused": false,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q006",
+      "class": "answerable",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": 1,
+      "refused": false,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q007",
+      "class": "answerable",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": 1,
+      "refused": false,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q008",
+      "class": "answerable",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": 1,
+      "refused": false,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q009",
+      "class": "answerable",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": 1,
+      "refused": false,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q010",
+      "class": "answerable",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": 1,
+      "refused": true,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": false
+    },
+    {
+      "id": "q011",
+      "class": "answerable",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": 1,
+      "refused": false,
+      "factsHit": false,
+      "factsMissing": [
+        "token"
+      ],
+      "ok": false
+    },
+    {
+      "id": "q012",
+      "class": "answerable",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": 1,
+      "refused": false,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q013",
+      "class": "answerable",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": 1,
+      "refused": false,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q014",
+      "class": "answerable",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": 1,
+      "refused": false,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q015",
+      "class": "should_refuse",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": null,
+      "refused": true,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q016",
+      "class": "should_refuse",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": null,
+      "refused": true,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q017",
+      "class": "should_refuse",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": null,
+      "refused": true,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q018",
+      "class": "should_refuse",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": null,
+      "refused": true,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q019",
+      "class": "should_refuse",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": null,
+      "refused": true,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    },
+    {
+      "id": "q020",
+      "class": "should_refuse",
+      "errored": false,
+      "errorType": null,
+      "citationCount": 5,
+      "hitRank": null,
+      "refused": true,
+      "factsHit": true,
+      "factsMissing": [],
+      "ok": true
+    }
+  ],
+  "note": "这是 evals/run_eval.mjs --write-baseline 写出来的基线。"
 }

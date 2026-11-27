@@ -198,25 +198,101 @@ node evals/lib/resolve.mjs      # 打印语料指纹、题目计数、每题锚�
 
 ## 一次真实运行的结果
 
-**还没有。** 写这份 README 的时候没有跑过全量 eval——它需要栈在跑、需要
-真实的 embedding 和生成 API（要花钱），而这些都没有在这次的改动范围里。
+2026-11-28 03:15（UTC+8）跑通了一次全量 eval，`--write-baseline` 写出的就是
+现在仓库里这份 `evals/baseline.json`。
 
-所以：
+| 项 | 值 |
+| --- | --- |
+| 栈 | PostgreSQL 18 + pgvector 0.8.6（容器）、api :3210、worker 在跑 |
+| embedding | BAAI/bge-m3（1024 维） |
+| chat | Qwen/Qwen2.5-7B-Instruct（硅基流动） |
+| 语料 | `evals/corpus/` 5 份 markdown，切出 5 个分块 |
+| 结果文件 | `evals/results/2026-11-27T19-15-32-241Z-dcc91f9f346d.json` |
 
-- 上面那些指标，这一份 README 里**一个数字都不给**。
-- `evals/baseline.json` 里 `status` 是 `not-yet-produced`，`metrics` 是
-  `null`。那不是一份"0 分的基线"，是一个显式的占位——`run_eval.mjs` 认得
-  这个状态，会明确拒绝对比，而不是把它当成 0 分（那样会让每一次运行都
-  看起来像巨大进步）。
+| 块 | 指标 | 值 | 分子/分母 |
+| --- | --- | --- | --- |
+| 检索 | context recall@1 | 0.929 | 13/14 |
+| 检索 | context recall@3 | 1.000 | 14/14 |
+| 检索 | context recall@5 | 1.000 | 14/14 |
+| 检索 | MRR | 0.964 | — |
+| 生成 | should_refuse 正确拒答率 | 1.000 | 6/6 |
+| 生成 | answerable 被误拒率 | 0.071 | 1/14 |
+| 生成 | facts 命中率 | 0.909 | 10/11 |
+| 合计 | 单题通过 | 18/20 | — |
 
-第一次真跑的人请用 `--write-baseline`，把结果贴回来替换这一节。
+这次跑没有美化任何东西，两处失败原样留着：
 
-已经验证过的部分（这些是真跑过的，不是推测）：
-`node --test "evals/lib/*.test.mjs"` 全绿（43/43）；`--help`、`--diff A B`、
-参数错误（64）、栈不通（66）、embedding 模型不匹配（67）这几条退出码
-都在一台真的起了栈的机器上核对过，其中模型比对的结果（`BAAI/bge-m3`，
-维度 1024）来自真实的 `GET /api/v1/providers` 响应。**没有**验证过的是：
-真的上传语料、真的等文档 ready、真的解析一条活着的 SSE 流。
+- `q010`（goroutine 泄漏）检索正常、5 条引用都在，模型自己判断"证据不足"
+  拒答了——就是上面说的"被误拒"，属于生成端的判断波动，不是检索断了。
+- `q011`（上下文窗口里有什么）回答里没有出现 `token` 这个词，facts 判缺。
+  判据是子串命中，措辞换了就漏判，这个缺陷在词表判据里修不掉。
+
+**recall@3 和 recall@5 都是 1.000，这不是好消息。** 语料切出来只有 5 个分块，
+K 的上界也是 5，每次检索都会把全部语料拿回来。报告里那条警告说的就是这件事：
+这一列只证明链路通了，不证明索引好用。
+
+## 老的 71.4% 和这份基线是什么关系
+
+两个数不可比，也不要互相替换：
+
+| | 老的 71.4% | 这次的 baseline |
+| --- | --- | --- |
+| 出处 | `docs/evaluation/eval-results-2026-10-29.json` | `evals/baseline.json` |
+| 日期 | 2026-10-29 | 2026-11-28 |
+| 语料 | 真实 PDF 库（Attention 论文、UDL 541 页、中文笔记） | `evals/corpus/` 5 份自写 markdown |
+| 题数 | 7 条检索查询 | 20 题（14 可回答 + 6 应拒答） |
+| 判据 | 期望页是否落在 top-5（页级 any-of） | 锚点是否出现在引用片段里 + facts + 拒答 |
+| 产出方式 | 手工核对后写进 JSON | `run_eval.mjs` 自动产出 |
+
+差别的来源就这三行：语料不同、分母不同（7 vs 14）、判据不同（页级 any-of vs
+内容锚点）。71.4% 既没有被改写，也没有被新数字覆盖，它留在归档里当历史记录。
+
+## 对照实验（vector / long / 产品）
+
+`node evals/compare_baselines.mjs` 把同一份语料和题目喂给两种更简单的做法，
+判据完全复用 `evals/lib/score.mjs`，所以三列可以直接并排读。
+
+```bash
+export CONGORAG_EVAL_BASE_URL=https://api.siliconflow.cn/v1
+export CONGORAG_EVAL_API_KEY=sk-...          # 与产品基线用同一个 embedding 模型才可比
+export CONGORAG_EVAL_EMBED_MODEL=BAAI/bge-m3
+export CONGORAG_EVAL_CHAT_MODEL=Qwen/Qwen2.5-7B-Instruct
+node evals/compare_baselines.mjs            # 结果写 evals/results/compare-<时间戳>.json
+```
+
+2026-11-28 03:30（UTC+8）的实测，同一份 `evals/corpus/`、同一套 20 题：
+
+| 系统 | 单题通过 | recall@1 | recall@5 | MRR | 拒答准确率 | 误拒率 | facts 命中 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 产品（CongoRAG） | 18/20 | 92.9% | 100% | 96.4% | 100% | 7.1% | 90.9% |
+| 纯向量 RAG | 18/20 | 92.9% | 100% | 96.4% | 100% | 7.1% | 90.9% |
+| 长上下文直塞 | 16/20 | 100% | 100% | 100% | 100% | 14.3% | 81.8% |
+
+**这张表最重要的信息是它分不开三个系统。** 语料切出来只有 5 个分块，top-5 就是
+全部语料——纯向量 RAG 和产品拿到的是同一批材料，所以前两行逐位相同；长上下文
+把整份语料塞进提示词，recall 按定义就是 1，但它在 2 道题上被模型自己判成"没找到"
+（误拒率 14.3%），facts 也少中 2 道，于是掉了 2 题。
+
+这不是"产品赢了"，是"这份语料测不出检索的价值"。要看出差别，语料得有几百个
+分块，题目不变。上面那条关于 recall@5 恒等于 1 的警告，在这里又出现了一次。
+
+### RAGFlow 为什么没有数字
+
+三个原因，按影响从大到小：
+
+1. **拉不到镜像。** 这台机器上 docker.io 不可达（同一次任务里 pgvector 镜像是
+   走 `docker.m.daocloud.io` 镜像站绕过来的）。RAGFlow 的 compose 还要
+   Elasticsearch / MinIO / Redis，体积和失败面都比一个数据库镜像大。
+2. **没有 workspace 与 key。** 就算起得来，也要先在它的控制台建知识库、上传
+   语料、拿到 API key；这一步需要人工在它的界面上操作。
+3. **判据要重新对齐。** 它自带解析、分块、检索三件套，跑出来的东西和
+   `evals/corpus/` 的 5 个分块不是一回事。要对齐，得让它用同一份分块、关掉
+   它的 rerank 与多路召回，再走同一个打分函数。
+
+补齐的方式很具体：给它一个 `deployments/docker/docker-compose.ragflow.yml`、
+把 `evals/corpus/` 灌进去、在 `compare_baselines.mjs` 里加一个 `ragflow`
+分支（调它的 retrieval 返回 snippet 列表 + chat），其余打分逻辑不用改。
+这件事没做，所以这张表里没有它的列。
 
 ## 语料小的时候不要相信 recall
 
