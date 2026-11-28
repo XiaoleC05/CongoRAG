@@ -48,7 +48,7 @@ const (
 	// connect-src 只放 'self'，因为前端所有请求都是同源（SSE 也是 fetch 流），
 	// 不需要放行第三方域名。以后真要接外部服务，必须在这里显式加白。
 	contentSecurityPolicy = "default-src 'self'; " +
-		"script-src 'self' 'sha256-Sgw2g2ILIfIIJiVVjLlGNXY2WWw9i78gTwabTEuaAco='; " +
+		"script-src 'self' 'sha256-EbPNqazDBC2Vtuua2Oz929A8Wz9278WumTWymWAoLDQ='; " +
 		"style-src 'self' 'unsafe-inline'; " +
 		"img-src 'self' data: blob:; " +
 		"font-src 'self' data:; " +
