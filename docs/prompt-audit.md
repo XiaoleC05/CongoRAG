@@ -87,7 +87,7 @@
 实现在 `internal/llm/usecase.go`（`Translate`；提示词文本在
 `internal/prompt` 的 `translate.system`）。
 
-> 【采样参数口径（v6.3.0 修正）】上面写的 temperature=0.1 在 v6.3.0 之前
+> 采样参数口径（v6.3.0 修正）。上面写的 temperature=0.1 在 v6.3.0 之前
 > **并未真正生效**：Eino 适配器用 `_ = opts` 把 `WithTemperature` 丢弃了，
 > 模型收到的是默认温度。v6.3.0 起适配置器把 Temperature/MaxTokens 映射成
 > Eino 的 `WithExtraFields`/`WithMaxCompletionTokens`，注册表里登记的采样参数

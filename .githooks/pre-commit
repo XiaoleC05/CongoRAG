@@ -3,7 +3,7 @@
 # 启用方式：git config core.hooksPath .githooks
 # 规则来源见 CONTRIBUTING.md。
 #
-# 【为什么用 git 的 pathspec 而不是 grep】钩子跑在 git 给的最小环境里，PATH
+# 为什么用 git 的 pathspec 而不是 grep。钩子跑在 git 给的最小环境里，PATH
 # 不一定有 grep。用 git diff --cached -- <pathspec> 让 git 自己过滤，少一个
 # 外部命令依赖。
 

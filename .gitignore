@@ -10,7 +10,7 @@ helperDoc/
 # ── 前端构建产物 ──
 # 这是 go:embed 的目标目录，由 `make build-web` 生成。
 #
-# 【整目录忽略，只保留 .gitkeep】
+# 整目录忽略，只保留 .gitkeep
 # 不能只忽略 assets/ 而提交 index.html，index.html 里引用的是带内容哈希的文件名
 # （/assets/index-XXXX.js），哈希每次构建都变。提交了它但没提交 assets/，
 # 全新克隆拿到的 index.html 会指向不存在的文件，浏览器白屏且不报错。

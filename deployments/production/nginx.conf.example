@@ -1,9 +1,9 @@
 # CongoRAG 生产反代示例（nginx）
 #
-# 【为什么仓库里要有这份文件】deployments/production 原先只有 Caddy 示例，
+# 为什么仓库里要有这份文件。deployments/production 原先只有 Caddy 示例，
 # 而多数云主机默认 nginx。这份配置把三个"配错就出事"的点写死：
 #   1. Host 必须转发成回环（Go 侧 OriginCheck 只放行回环 Host）；
-#   2. X-Forwarded-For 必须【覆盖式】写成 $remote_addr（追加式可被伪造绕过限流）；
+#   2. X-Forwarded-For 必须覆盖式写成 $remote_addr（追加式可被伪造绕过限流）；
 #   3. SSE 必须关闭响应缓冲，否则流式回答会被攒成一坨。
 #
 # 用法：把 server_name / ssl 证书 / auth_basic 用户文件 换成自己的，
@@ -33,18 +33,18 @@ server {
         proxy_pass http://congorag_api;
         proxy_http_version 1.1;
 
-        # 【1】Host 必须是回环，否则 OriginCheck 返回 403 forbidden_host。
+        # 1。Host 必须是回环，否则 OriginCheck 返回 403 forbidden_host。
         proxy_set_header Host 127.0.0.1:3210;
         # keepalive 要生效，必须清空 Connection（否则 nginx 仍按短连接转发）。
         proxy_set_header Connection "";
 
-        # 【2】X-Forwarded-For 用 $remote_addr 覆盖，不能追加：
+        # 2。X-Forwarded-For 用 $remote_addr 覆盖，不能追加：
         #      $proxy_add_x_forwarded_for 会把客户端自带的值放最左边，
         #      攻击者轮换该头即可让限流按伪造地址分桶。
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Real-IP $remote_addr;
 
-        # 【3】SSE：关缓冲、放宽读超时。普通接口也走同一 location，
+        # 3。SSE：关缓冲、放宽读超时。普通接口也走同一 location，
         #      这些值对它们没有副作用。
         proxy_buffering off;
         proxy_cache off;

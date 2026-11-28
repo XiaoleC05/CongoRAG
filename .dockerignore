@@ -1,6 +1,6 @@
 # 构建上下文排除清单（配合根目录的 Dockerfile，issue #73）
 #
-# 【这个文件不是可选的】Dockerfile 里有 `COPY web ./web` 和 `COPY . .`，
+# 这个文件不是可选的。Dockerfile 里有 `COPY web ./web` 和 `COPY . .`，
 # 而这两个目录里在开发机上存在一批**绝不能进镜像**的东西：
 #
 #   · web/node_modules、packages/*/node_modules，pnpm 装的是 Windows 平台的
@@ -13,7 +13,7 @@
 #   · helperDoc/，本地设计文档，本来就在 .gitignore 里。
 #   · extract-verify.exe，41 MB 的调试产物。
 #
-# 【排除的是"构建不需要的"，不是"敏感的"】哪怕只是慢一点也该排掉：
+# 排除的是"构建不需要的"，不是"敏感的"。哪怕只是慢一点也该排掉：
 # 构建上下文是被完整打包发给守护进程的，几万个 node_modules 文件会让
 # `docker build` 在真正开始工作之前先卡上几十秒。
 
@@ -46,6 +46,6 @@ apps/api/web/*
 
 # 启动包目录：它是**被分发**的产物，不是构建输入（compose 与 .env.example
 # 由 scripts/startup-package.mjs 组装进 zip，镜像里用不到）。
-# 【注意不要顺手把整个 deployments/ 排掉】Dockerfile 的 migrate 那一层要
+# 注意不要顺手把整个 deployments/ 排掉。Dockerfile 的 migrate 那一层要
 # `COPY deployments/docker/migrate-entrypoint.sh`，排掉它那一层会构建失败。
 deployments/startup

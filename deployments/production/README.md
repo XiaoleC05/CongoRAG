@@ -9,7 +9,7 @@ docker build --target api     -t congorag-api:6.7.1 .
 docker build --target worker  -t congorag-worker:6.7.1 .
 docker build --target migrate -t congorag-migrate:6.7.1 .
 
-# 【镜像 tag 必须和 .env 的 CONGORAG_IMAGE_TAG 一致】compose 里写的是
+# 镜像 tag 必须和 .env 的 CONGORAG_IMAGE_TAG 一致。compose 里写的是
 # `${CONGORAG_IMAGE_TAG:-cup}`；.env.example 默认是 6.7.1。
 # 要换版本就同时改这里的 -t 与 .env 的那一行，否则 compose 会去找一个不存在的镜像。
 ```
@@ -61,7 +61,7 @@ demo.example.com {
     basic_auth {
         reviewer <bcrypt-hash>
     }
-    # 【这两行必须是 reverse_proxy 的子指令】写在站点块顶层 Caddy 会报
+    # 这两行必须是 reverse_proxy 的子指令。写在站点块顶层 Caddy 会报
     # unrecognized directive：header_up 决定上游看到的 Host（Go 侧
     # OriginCheck 只放行回环 Host，默认传递 demo.example.com 会 403）；
     # flush_interval -1 关闭响应缓冲，否则 SSE 的 token 会被攒着不发。

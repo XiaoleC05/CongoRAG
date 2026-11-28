@@ -12,7 +12,7 @@
        必须写在这里而不是根 tsconfig.json——根 tsconfig 是 "files": [] + references
        的 solution 式配置，tsc -b 编的是被引用的项目、用被引用项目自己的 compilerOptions。
 
-       【不要加 "baseUrl"】TypeScript 6.0 对它是硬报错：
+       不要加 "baseUrl"。TypeScript 6.0 对它是硬报错：
          error TS5101: Option 'baseUrl' is deprecated and will stop functioning in TypeScript 7.0.
        不加 baseUrl 时，paths 的值按本文件所在目录解析，所以写 "./src/*"。 */
     "paths": {
