@@ -17,6 +17,6 @@
 -- adkEventToken 分支），一次长回答就是几百到几千行。而剪枝判据就是
 -- created_at 上的一个区间，索引让它变成一次范围扫描 + 一次按主键删除。
 --
--- 【不用 CONCURRENTLY】理由同 0012：CONCURRENTLY 不能在事务里执行，而
+-- 不用 CONCURRENTLY。理由同 0012：CONCURRENTLY 不能在事务里执行，而
 -- golang-migrate 把每条迁移都包在事务里。本项目的规模下这个锁是瞬时的。
 CREATE INDEX run_events_created_at_idx ON run_events (created_at);

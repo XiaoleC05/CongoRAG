@@ -33,7 +33,7 @@ CREATE TABLE llm_providers (
 -- embedding/reasoning），不需要嵌套结构，text[] 能直接用 = ANY() 查询。
 --
 -- embedding_dim 只对 kind = 'embedding' 的行有意义，默认 0 表示"还没探测"。
--- 【这是维度的唯一存放处】document_chunks / memories 的 embedding 列本身会被
+-- 这是维度的唯一存放处。document_chunks / memories 的 embedding 列本身会被
 -- ALTER 成 halfvec(N)，维度已经在列类型里了，行内再存一次是冗余，
 -- 这里的 embedding_dim 记的是"探测结果"这个事实，不是给检索用的。
 CREATE TABLE llm_models (

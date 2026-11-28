@@ -15,7 +15,7 @@
 -- 新索引的最左列就是那两个单列索引的唯一列，它们被完全覆盖。留着只会让
 -- 每一次 INSERT 多维护一棵索引树。
 --
--- 【外键级联删除的查找也走新索引】documents.knowledge_base_id 与
+-- 外键级联删除的查找也走新索引。documents.knowledge_base_id 与
 -- agent_runs.agent_id 上的 ON DELETE CASCADE 查的是同一列，新索引的最左
 -- 前缀就能服务它。
 CREATE INDEX documents_kb_created_id_idx

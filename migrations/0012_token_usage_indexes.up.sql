@@ -5,12 +5,12 @@
 --   model_id   ... ON DELETE CASCADE
 --   message_id ... ON DELETE SET NULL
 --
--- 引用列没有索引时，Postgres 执行级联动作【只能对该表做全表扫描】，不是
+-- 引用列没有索引时，Postgres 执行级联动作只能对该表做全表扫描，不是
 -- "慢一点"，而是"删一个模型、删一个会话都要扫完整张用量表"：
 --   * 删会话 → 级联删 messages 的每一行，每删一行扫一遍 token_usage
 --   * DeleteModel（internal/llm/usecase.go）做的是同一件事
 -- 开发库实测 `EXPLAIN SELECT 1 FROM token_usage WHERE model_id='…'` 就是
--- Seq Scan。而这是全库唯一一张【每调用一次模型涨一行、必然越来越大】的表。
+-- Seq Scan。而这是全库唯一一张每调用一次模型涨一行、必然越来越大的表。
 --
 -- message_id 上的索引同时也是"按消息反查用量"的入口。这里只按最直接的形状
 -- 建，不做 (message_id, created_at) 之类的复合索引，现在没有那种查询。
@@ -22,7 +22,7 @@
 -- token_usage (created_at DESC)"）。既然这条迁移已经要动这张表，就把同一批
 -- "行数涨上来才痛"的索引一次加完，省一次迁移。
 --
--- 【不用 CONCURRENTLY】CONCURRENTLY 不能在事务里执行，而 golang-migrate 每条
+-- 不用 CONCURRENTLY。CONCURRENTLY 不能在事务里执行，而 golang-migrate 每条
 -- 迁移都包在事务里（0008 当初加索引时同理）。本项目的规模下这个锁是瞬时的；
 -- 真到了需要 CONCURRENTLY 的数据量，该做的是一次带锁时间窗的运维操作，
 -- 而不是把迁移从它的原子性里拿出来。

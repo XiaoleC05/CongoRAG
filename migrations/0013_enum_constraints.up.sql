@@ -3,7 +3,7 @@
 -- ── 1. 补上 CHECK，让数据库自己挡住脏值 ───────────────────────────
 -- 0002 给 llm_models.kind 加过一条 CHECK，理由写在那个迁移里："应用层校验
 -- 漏了的话，这一条兜底"。但同类列里只有它一个享有这条待遇，其余全靠应用层
--- 写对。而枚举列写进脏值的后果【不是报错，是静默的错行为】：
+-- 写对。而枚举列写进脏值的后果不是报错，是静默的错行为：
 --   * documents.status 落进 'Ready' 这类值 → ProcessDocument 的 switch 掉进
 --     default 分支永远返回 ErrConflict，文档既不在 reindexableStatuses 里、
 --     也无法重新排队，UI 上永远停在"处理中"（internal/knowledge/usecase.go）。
@@ -19,7 +19,7 @@
 -- 那几处逐列写死值（而不是 IN (SELECT …) 之类）是刻意的：这一层要的就是一份
 -- 不依赖任何别的东西的独立声明，否则它挡不住"应用层改错了值"这件事。
 --
--- 【加约束会校验一遍已有行】ADD CONSTRAINT … CHECK 默认立即验证，拿
+-- 加约束会校验一遍已有行。ADD CONSTRAINT … CHECK 默认立即验证，拿
 -- ACCESS EXCLUSIVE 锁扫一遍表；这几张表在当前规模下都是瞬时的。已实测过
 -- 开发库里的现有值全部落在合法集合内（documents.status 只有 ready/failed、
 -- agent_runs.status 只有 completed/interrupted 等），所以这条迁移不会因为

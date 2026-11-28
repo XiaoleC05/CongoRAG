@@ -83,11 +83,11 @@
     --sidebar-ring: oklch(0.708 0 0);
 
     /* 语法高亮的语义色（issue #88）。
-       【为什么不是引入 highlight.js 的主题 CSS】那些主题（github.css 之类）
+       为什么不是引入 highlight.js 的主题 CSS。那些主题（github.css 之类）
        是一整套写死的 hex，浅色模式下会废掉，也直接被 README §9 的
        "零硬编码色值"判据拦下。这里只定义"角色"，把角色映射到 hljs 类名
        放在下面 .hljs-* 那段；换主题 = 改这里的几个变量。
-       【为什么和其余 token 不同、不进 @theme inline】只有 .hljs-* 那几条
+       为什么和其余 token 不同、不进 @theme inline。只有 .hljs-* 那几条
        CSS 用它，没有组件需要 text-syntax-keyword 这样的类名，桥接过去
        就是一段没人引用的死配置。等真有组件要用时再加也不迟。 */
     --syntax-comment: oklch(0.55 0.02 265);
@@ -178,7 +178,7 @@
 /*
  * 会话消息里的 Markdown 排版（issue #87）与代码高亮（issue #88）
  *
- * 【为什么不写在组件里】Tailwind 的 preflight 把所有元素的 margin 清零、
+ * 为什么不写在组件里。Tailwind 的 preflight 把所有元素的 margin 清零、
  * 去掉 ul/ol 的 list-style。不补回来的话 Markdown 的输出会挤成一坨、
  * 列表连圆点都没有，那是"渲染了但看不出是 Markdown"。而"行内 code"和
  * "代码块里的 code"需要两条一进一出的规则，写成 JSX 里的 [&_code]:… 任意
@@ -186,10 +186,10 @@
  * 静默 bug；写成 CSS 选择器（.chat-markdown pre code 比 .chat-markdown code
  * 多一个元素）就没有这个不确定性。
  *
- * 【必须用 .chat-markdown 前缀】这些选择器只能作用在消息正文里，
+ * 必须用 .chat-markdown 前缀。这些选择器只能作用在消息正文里，
  * 裸写 p / ul / table 会波及页面其余部分。
  *
- * 【为什么放 @layer components 而不是层外】放在层外会压过所有工具类，
+ * 为什么放 @layer components 而不是层外。放在层外会压过所有工具类，
  * 那么组件上想用一个 font-mono 之类的类名就再也写不动了。放进 components
  * 层是"默认样式、可被工具类覆盖"的语义，正是这里想要的。
  */
@@ -200,7 +200,7 @@
   }
 
   /*
-   * 【不用再补一条"最后一块去掉下边距"】Tailwind 的 space-y-3 生成的是
+   * 不用再补一条"最后一块去掉下边距"。Tailwind 的 space-y-3 生成的是
    * `> :not(:last-child) { margin-block-end: 12px }`（在编译产物里核过），
    * 最后一块本来就没有下边距，气泡自己的 py-2.5 就是底边距，不会出现
    * "底部比顶部厚"。多写一条是没人会走的死规则。
@@ -256,12 +256,12 @@
   /*
    * hljs 类名 → 上面定义的语义 token。
    *
-   * 【类名从哪来】lowlight 用 <https://github.com/highlightjs/highlight.js/commit/51806aa>
+   * 类名从哪来。lowlight 用 <https://github.com/highlightjs/highlight.js/commit/51806aa>
    * 的规则拼类名：作用域 title.function_ 会变成两个类 hljs-title 和
    * function_（第一个带 hljs- 前缀，其余按下标补下划线）。这份清单是拿
    * 本仓库实际产出的 HTML 对过的，不是照抄某个主题的 CSS。
    *
-   * 【没写的类名】hljs-params / hljs-subst / hljs-punctuation / hljs-operator
+   * 没写的类名。hljs-params / hljs-subst / hljs-punctuation / hljs-operator
    * 故意不配色，它们是代码的骨架，跟着正文前景色走更安静。
    */
   .hljs-comment,
@@ -340,13 +340,13 @@
 /*
  * 减弱动态效果（prefers-reduced-motion，issue #93）
  *
- * 【为什么不放进 @layer base】Tailwind 把工具类放在 @layer utilities 里。
+ * 为什么不放进 @layer base。Tailwind 把工具类放在 @layer utilities 里。
  * 分层样式之间比的是"层"而不是选择器优先级：@layer base 里的规则永远输给
  * utilities 里的 .animate-pulse。这条规则要能压住工具类，就必须留在层外
  * （未分层的样式优先级高于任何分层样式），再配合 !important 压 inline 之外
  * 的一切。别顺手把它挪进 @layer base，那样它会静默失效。
  *
- * 【为什么是全局一条，而不是逐个组件关动画】
+ * 为什么是全局一条，而不是逐个组件关动画
  *   - 业务代码只用了 animate-spin / animate-pulse / transition-*，一条全局规则全覆盖；
  *   - shadcn 组件的进出场动画来自 tw-animate-css：它定义 --animate-in / --animate-out
  *     两个主题变量（动画名 enter / exit，时长取 var(--tw-duration)），再由
@@ -354,20 +354,20 @@
  *     所以同样被这条规则压住，不需要去改 src/components/ui/ 下的生成代码
  *     （改了也会被下次 shadcn 生成覆盖）。
  *
- * 【为什么压时长而不是写 animation: none】两个原因：
+ * 为什么压时长而不是写 animation: none。两个原因：
  *   1. Radix 的 Presence（弹窗、下拉、tooltip 什么时候真正卸载）是听 animationend
  *      决定的。没有动画名它只能立刻卸载，功能上不算错，但等于让"有动画"和
  *      "没动画"走两条不同的代码路径，以后踩坑只会踩在其中一条上。
- *   2. 0.01ms 的动画仍然会走完一遍，元素最后停在【终态】。终态就是状态本身：
+ *   2. 0.01ms 的动画仍然会走完一遍，元素最后停在终态。终态就是状态本身：
  *      弹窗在、toast 在、光标在。"点了没反应"恰恰是把动画直接删掉的结果。
  *   用 0.01ms 而不是 0s：时长为 0 的动画在部分浏览器里不触发 animation 事件，
  *   那等于把上面第 1 条的好处丢掉了（这也是社区里那条"0.01ms"写法的由来）。
  *
- * 【animation-iteration-count: 1 是必需的】spinner（animate-spin）和骨架屏
+ * animation-iteration-count: 1 是必需的。spinner（animate-spin）和骨架屏
  * （animate-pulse）都是 infinite。只压时长的话它们会以极高的频率反复重放，
  * 看起来静止、实际一直在跑，白烧 CPU。
  *
- * 【压停之后状态还看得见吗】逐项检查过，结论记在 web/README.md 的规范 §21：
+ * 压停之后状态还看得见吗。逐项检查过，结论记在 web/README.md 的规范 §21：
  *   - 弹窗 / 抽屉 / 下拉：瞬间出现、瞬间消失，仍然"出现了"；
  *   - toast：sonner 自己带 prefers-reduced-motion 规则（对 toast 直接
  *     animation/transition: none），它自己处理，这里不重复；
@@ -389,7 +389,7 @@
     scroll-behavior: auto !important;
   }
 
-  /* 【流式光标必须有兜底】它是"这一轮还在生成"的唯一标志：消息气泡末尾
+  /* 流式光标必须有兜底。它是"这一轮还在生成"的唯一标志：消息气泡末尾
      （components/conversation/MessageBubble.tsx）和 Agent 时间线末尾
      （pages/AgentDetailPage.tsx）那个 `h-4 w-1.5` 的方块。
      上面那条规则会把它停在第 100% 帧，这里写死是为了不依赖关键帧的终态：

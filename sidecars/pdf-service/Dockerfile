@@ -1,6 +1,6 @@
 # PDF 学术解析 sidecar（科研助手）
 #
-# 【为什么单独一个镜像】解析依赖 PyMuPDF + RapidOCR（torch-free 的 onnx
+# 为什么单独一个镜像：解析依赖 PyMuPDF + RapidOCR（torch-free 的 onnx
 # 版本），和 Go 镜像的构建链路完全不同；放同一个镜像里会让 api 镜像多出
 # 几百 MB 的 Python 依赖。sidecar 通过 HTTP 契约被 worker 调用，见
 # docs/sse-protocol.md 与 internal/pdfparse 的注释。

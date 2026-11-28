@@ -5,7 +5,7 @@
 -- 执行记录（agent_runs）、执行步骤（agent_run_steps）。
 
 -- ── 工具目录 ────────────────────────────────────────────────────
--- 【为什么是种子数据表,不是纯 Go 常量】创建 Agent 的表单要展示"当前
+-- 为什么是种子数据表,不是纯 Go 常量。创建 Agent 的表单要展示"当前
 -- 有哪些工具可选"，这件事如果只活在 Go 代码里,前端没有端点可查。
 -- 真正的工具实现（Invoke 那部分）仍然是 Go 代码（internal/agent/tool_*.go），
 -- 这张表只是"目录"，不是"实现"。
@@ -22,7 +22,7 @@ INSERT INTO tools (name, description, side_effect_level) VALUES
     ('conversation_search', '在指定会话的历史消息里按关键词查找相关内容', 'READ_ONLY');
 
 -- ── Agent 本体 ──────────────────────────────────────────────────
--- 【tool_names 是数组列,不是 agent_tools junction 表】v1.0 的工具集
+-- tool_names 是数组列,不是 agent_tools junction 表。v1.0 的工具集
 -- 很小（3 个），Agent 对工具的选择是"这几个名字里选几个"，用数组列
 -- 存被选中的工具名，比多一张纯粹为了多对多关系存在的表更直接，
 -- 这个规模下建 junction 表的收益（比如查"哪些 Agent 用了这个工具"）
@@ -38,7 +38,7 @@ CREATE TABLE agents (
 );
 
 -- ── 执行记录 ────────────────────────────────────────────────────
--- 【没有 message_id 列】代码架构设计 §5.10 的 Run 结构体原稿带一个
+-- 没有 message_id 列。代码架构设计 §5.10 的 Run 结构体原稿带一个
 -- MessageID字段,隐含"每次 Agent 执行都从一条会话消息触发"的假设，
 -- 但这一轮的契约是独立的 POST /agents/{id}/runs,不经过 conversation
 -- 包,没有对应的消息可挂。Agent 执行嵌入聊天流程是本轮范围之外的整合,

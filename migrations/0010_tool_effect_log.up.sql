@@ -5,7 +5,7 @@
 --   INSERT INTO tool_effect_log(step_id, effect_key) VALUES ($1, $2);
 --   -- UNIQUE (step_id, effect_key)
 --
--- ── 这张表是 resume 正确性的【裁判】，不是审计日志 ──────────────
+-- ── 这张表是 resume 正确性的裁判，不是审计日志 ──────────────
 -- 判读方向文档写得很清楚，而且特意提醒过别搞反：
 --
 --   * 看到唯一冲突 23505 = 工具被重复执行了 = resume 没生效  ❌

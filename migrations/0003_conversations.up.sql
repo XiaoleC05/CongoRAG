@@ -7,10 +7,10 @@
 -- ── 会话 ────────────────────────────────────────────────────────
 --
 -- knowledge_base_id 可空，这是方案文档没有明确定义、这一轮实现时
--- 补上的决策：一个会话【可选】关联一个知识库。关联了，Send 时会用它
+-- 补上的决策：一个会话可选关联一个知识库。关联了，Send 时会用它
 -- 做检索增强；没关联，就是一次不带 RAG 的纯对话。
 --
--- 【ON DELETE SET NULL 不是 CASCADE】删除一个知识库不应该删掉引用过它
+-- ON DELETE SET NULL 不是 CASCADE。删除一个知识库不应该删掉引用过它
 -- 的历史会话，那些对话记录本身还有价值（用户可能还想回看），只是
 -- 之后再发消息不会再检索到已删除知识库的内容。这和 knowledge_base
 -- 删除文档时的级联硬删（那是知识库内部的从属关系）是不同的关系性质。
@@ -92,7 +92,7 @@ CREATE TABLE token_usage (
 CREATE INDEX token_usage_provider_id_idx ON token_usage (provider_id);
 
 -- ── SSE 事件：会话维度 ──────────────────────────────────────────
--- 【只有会话维度,没有 run 维度】普通聊天不创建 Run（M4-A 才有 Run），
+-- 只有会话维度,没有 run 维度。普通聊天不创建 Run（M4-A 才有 Run），
 -- 这里只服务 conversation.EventSink 的续传（GET /conversations/{id}/events）。
 -- run 维度的 run_events/run_counters 留给 M4-B（代码架构设计 §8.6）。
 --
@@ -110,7 +110,7 @@ CREATE TABLE conversation_events (
 -- next_event_id 是"下一个要分配的 id"，从 1 开始，发号逻辑见
 -- internal/conversation/postgres.go 的 NextEventID。
 --
--- 【id 会因为事务回滚而出现空洞,这是接受的取舍】计数和写消息在同一个
+-- id 会因为事务回滚而出现空洞,这是接受的取舍。计数和写消息在同一个
 -- 事务里递增，事务回滚时已经分配出去的 id 不会被复用到下一次，
 -- 见 docs/sse-protocol.md 的说明。
 CREATE TABLE conversation_counters (

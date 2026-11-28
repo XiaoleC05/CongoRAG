@@ -9,7 +9,7 @@
 -- （只有 conversation_id 和 event_id 两列），所以起点必须在预留这个键的
 -- 时候就记下来：那一刻该会话已经发到几号了，之后的就是本轮的事件。
 --
--- 【不能照旧文档用 after_event_id = 0】event_id 是按会话发号的
+-- 不能照旧文档用 after_event_id = 0。event_id 是按会话发号的
 -- （docs/sse-protocol.md「事件与续传」），0 意味着把此前每一轮的 token
 -- 全部重放一遍，而客户端会把它们拼进同一个正在生成的气泡里。
 --

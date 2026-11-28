@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # measure_recall.sh 的自测（issue #127）。
 #
-# 【为什么用假 docker / 假 curl】这要验的是脚本的**管道与退出码**：
+# 为什么用假 docker / 假 curl。这要验的是脚本的**管道与退出码**：
 # "psql 成功但一行都没有"（空库）与"psql 失败"必须走出两条不同的路，而这条
 # 分叉以前被 grep 的退出码吃掉了，两种情形都会让赋值语句在 set -e 下终止
 # 脚本，于是 "N/A（分块数为 0）" 那条分支永远到不了。
@@ -95,7 +95,7 @@ expect_status() { # expect_status <期望：zero|nonzero> <实际退出码> <说
   fi
 }
 
-# 【必须 cd 进去、用相对路径调脚本】脚本自己用 `dirname "$0"` 拼出
+# 必须 cd 进去、用相对路径调脚本。脚本自己用 `dirname "$0"` 拼出
 # .recall-scratch，再把这个路径交给 node 去读 resp.json。在 Git-Bash 下用
 # 绝对路径（/d/05_Code/...）调它的话，node 会把它当 Windows 路径解析成
 # D:\d\05_Code\...，于是"curl 写了、node 读不到"，那正是脚本里那段关于

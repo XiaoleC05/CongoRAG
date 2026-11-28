@@ -1,13 +1,13 @@
 # CongoRAG 科研助手一键部署（demo / 省赛评审用）
 #
-# 【和另外两份 compose 的区别】
+# 和另外两份 compose 的区别
 #   · deployments/docker/docker-compose.yml   开发期依赖（只有 postgres）
 #   · deployments/startup/docker-compose.yml  交付形态（postgres+migrate+api+worker）
 #   · 这一份                                   再多一个 **pdf-service**
 #     （PDF 学术解析 sidecar），并把 api/worker 指向它，参赛作品的核心能力
 #     （页码/坐标/章节）依赖它，缺了它 PDF 上传会 failed。
 #
-# 【怎么用】
+# 怎么用
 #   docker build --target api     -t congorag-api:v6 .
 #   docker build --target worker  -t congorag-worker:v6 .
 #   docker build --target migrate -t congorag-migrate:v6 .
