@@ -1,6 +1,6 @@
 # CongoRAG 前端
 
-React SPA。产物被 `go:embed` 打进 api 二进制，由 Go 进程在 `:3210` 直接提供——**没有 Node 服务器，没有 SSR**。
+React SPA。产物被 `go:embed` 打进 api 二进制，由 Go 进程在 `:3210` 直接提供。**没有 Node 服务器，也没有 SSR**。
 
 **新增页面前先读完这份文档。** 里面的约定是为了让后面每个模块长得一样，不是建议。
 
@@ -49,7 +49,7 @@ web/
     └── lib/                纯函数工具（errors / format / validation / utils）
 ```
 
-**放哪的判据**：
+判断一段代码放在哪里，看这张表：
 
 | 东西 | 放哪 |
 | --- | --- |
@@ -81,14 +81,14 @@ const { data } = useQuery({
 const { data, isPending, error } = useKnowledgeBases()
 ```
 
-**为什么**：缓存 key、错误转换、路径拼写只在一个地方。key 字面量散在多处时，拼错一处不会报错，只会让界面"点了没反应"。
+这么做的理由：缓存 key 与错误转换、路径拼写只在一个地方。key 字面量散在多处时，拼错一处不会报错，只会让界面"点了没反应"。
 
-**约定的 hook 形状**：
+hook 的形状约定成这样：
 
 - 读：`useXxx()` → 返回 TanStack Query 的结果
 - 写：`useXxxMutations()` → 返回 `{ create, rename, remove }` 之类的 mutation 对象
 
-**文件命名**：`useXxx.ts` 用 camelCase，和导出的 hook 同名。项目里已有的 `use-mobile.ts` 是 shadcn 生成的，不动它，但**新写的都按 camelCase**。
+文件名跟着 hook 名走：`useXxx.ts` 用 camelCase，和导出的 hook 同名。项目里已有的 `use-mobile.ts` 是 shadcn 生成的，不动它，但**新写的都按 camelCase**。
 
 ### 2. 页面必须处理三种状态
 
@@ -108,16 +108,16 @@ return <Grid data={data} />
 onSuccess: () => queryClient.invalidateQueries({ queryKey: KNOWLEDGE_BASES_KEY })
 ```
 
-不作废的话，数据改成功了但页面不刷新——**用户点了按钮没反应，而且不报错**。
+不作废的话，数据改成功了页面也不刷新，**用户点了按钮没反应，而且不报错**。
 
-**缓存 key 的写法**：
+缓存 key 这么写：
 
 ```ts
 export const KNOWLEDGE_BASES_KEY = ['knowledge-bases']          // 列表
 export const knowledgeBaseKey = (id: string) => ['knowledge-bases', id]  // 单条
 ```
 
-用 `invalidateQueries({ queryKey: KNOWLEDGE_BASES_KEY })` 会**按前缀**失效——所有以它开头的 key（含单条）一起作废。这是想要的：删掉一条之后详情缓存也该失效。
+用 `invalidateQueries({ queryKey: KNOWLEDGE_BASES_KEY })` 会**按前缀**失效，所有以它开头的 key（含单条）一起作废。这是想要的：删掉一条之后详情缓存也该失效。
 
 ### 4. 错误展示统一走 `ErrorText`，按 `type` 分支
 
@@ -152,8 +152,8 @@ error 的话，客户端只能拿到一个笼统的 type（这一条在设计上
 见 `internal/agent/usecase.go` 里 `ResumePlan` 的注释）。
 
 **它们也会出现在 SSE 的 error 帧上**（比如恢复跑到一半才失败），
-所以 `platform.SSEErrorType` 里同样有这三档——`lib/errors.ts` 的 `MESSAGES`
-要能认它们，否则会落到兜底分支显示后端原文。
+所以 `platform.SSEErrorType` 里同样有这三档。`lib/errors.ts` 的 `MESSAGES`
+要能认出它们，否则会落到兜底分支显示后端原文。
 
 **这张表和 `apps/api/internal/api/problem.go` 的 `classify()` 一一对应。** 那边加一条 sentinel，这边要跟着补；漏了不会报错，只会落到兜底分支显示后端原文。
 
@@ -168,7 +168,7 @@ type KnowledgeBase = Schemas['KnowledgeBase']
 
 **永远不要手写和后端数据结构对应的 interface。** 它必须和 `contracts/openapi.yaml` 一致；手写的会悄悄过期。
 
-接口不够用时，改 `contracts/openapi.yaml` 再 `make generate`——不要在前端贴一个"临时的"类型。
+接口不够用时，改 `contracts/openapi.yaml` 再 `make generate`，别在前端贴一个"临时的"类型。
 
 ### 6. 表单校验：客户端省往返，后端才是强制点
 
@@ -182,7 +182,7 @@ const clientError = validateName(name)
 
 **客户端校验只是省一次白跑的往返。真正的强制在后端。** 前端漏了不会出安全问题，后端漏了才会。
 
-契约里的 `minLength` / `maxLength` **不会**被生成器变成 Go 的运行时校验——`oapi-codegen` 生成的只是结构体字段。所以上限必须在 usecase 里显式写（见 `internal/knowledge/usecase.go` 的 `cleanName`）。
+契约里的 `minLength` / `maxLength` **不会**被生成器变成 Go 的运行时校验，`oapi-codegen` 生成的只是结构体字段。所以上限必须在 usecase 里显式写（见 `internal/knowledge/usecase.go` 的 `cleanName`）。
 
 **长度上限的数字有三处必须一致**，而且没有代码生成能帮你同步：
 
@@ -273,7 +273,7 @@ formatDateTime(kb.updatedAt)
 - **不抢用户已经拿到的焦点**：页面自己 `autoFocus` 的元素（对话页、Agent 详情页的输入框）优先，`RouteFocus` 会跳过。
 - 页面抛错时走 `RouteErrorBoundary`，那一帧 `RouteFocus` 已经不在了（连页面一起被换掉），播报靠报错 `Alert` 自己的 `role="alert"`——这条路径不需要焦点管理，别去给它补。
 - **加载态也要有 `h1`**：焦点是在页面挂载那一刻找标题的，标题还没渲染出来就只能落在内容容器上（Agent 详情页就是这样——它的标题是 agent 的名字，名字还没拉回来）。这不是缺陷，但新页面尽量先把标题渲染出来（静态文案，或者像知识库详情页那样用占位），播报才稳定。
-- **整页只有一个 `main` 地标**：shadcn 的 `SidebarInset` 自己就是 `<main>`，所以 `AppLayout` 里的滚动容器是 `div`——再套一个就有两个 main，读屏软件按地标跳转的人会撞见两个"主要内容区"（这个重复是 issue #94 顺手修掉的，`AppLayout.test.tsx` 有断言钉住）。
+- **整个页面只留一个 `main` 地标**：shadcn 的 `SidebarInset` 自己就是 `<main>`，所以 `AppLayout` 里的滚动容器是 `div`——再套一个就有两个 main，读屏软件按地标跳转的人会撞见两个"主要内容区"（这个重复是 issue #94 顺手修掉的，`AppLayout.test.tsx` 有断言钉住）。
 - 判据：`AppLayout.test.tsx` 的焦点用例有三条（进入页面、切换路由、不抢输入框焦点）。手工验收：Tab 到侧栏 → 回车 → 下一次 Tab 应该从新页面的内容开始。
 
 ### 15. 响应式：每一页都要显式决定窄屏行为
@@ -290,7 +290,7 @@ formatDateTime(kb.updatedAt)
 | 平板 | `640–1023px`（`sm:` 生效、`lg:` 之前） | 这一档**仍然用卡片的形态**，见下面"为什么表格等到 `lg:`" |
 | 桌面 | `>=1024px`（`lg:` 起） | 侧栏展开占 256px，正文这时才有 720px |
 
-侧栏另外有一条自己的分界：`hooks/use-mobile.ts` 的 `MOBILE_BREAKPOINT = 768`，`<768px` 时 shadcn 的 `Sidebar` 变成 Sheet 抽屉（点 `button[data-sidebar="trigger"]` 打开）。它落在平板档的中间——**这不是遗漏**：导航的形态和正文的形态是两件事，导航在 768px 就该收起来了。**已实测**（390px 下点触发器，`[role="dialog"]` 从 0 变 1），不用再查。
+侧栏另外有一条自己的分界：`hooks/use-mobile.ts` 的 `MOBILE_BREAKPOINT = 768`，`<768px` 时 shadcn 的 `Sidebar` 变成 Sheet 抽屉（点 `button[data-sidebar="trigger"]` 打开）。它落在平板档的中间，**这不是遗漏**：导航的形态和正文的形态是两件事，导航在 768px 就该收起来了。**已实测**（390px 下点触发器，`[role="dialog"]` 从 0 变 1），不用再查。
 
 #### 逐页结论
 
@@ -310,7 +310,7 @@ formatDateTime(kb.updatedAt)
 
 #### 表格的降级路径：成对渲染，不用 JS 判断断点
 
-三张表（文档列表、模型表、用量表）都是**同一个结构**：一份 `<table>` 加一份卡片列表，
+三张表（文档列表、模型表与用量表）共用**同一个结构**：一份 `<table>` 加一份卡片列表，
 用 `lg:hidden` / `hidden lg:table` 切换，重复的内容抽成行内小件（`FilenameCell` /
 `StatusCell` / `ModelCell` / `ModelRowActions` / `KindBadge`）。
 
@@ -320,15 +320,15 @@ formatDateTime(kb.updatedAt)
   所以按文件名 `getByText` 会撞上两个节点；`KnowledgeBaseDetailPage.test.tsx` 里
   相应的查询改成了 `findAllBy*` / `within(表格)`，并写明理由。
 - **为什么阈值是 `lg:`（1024）而不是 `sm:`（640）**：这是实测量出来的。六列表格的
-  min-content 宽度是 510px（文档）/ 581px（模型），还要加侧栏展开的 256px 和页面
-  `p-6` 的 48px。640 和 768 都排不下——**768px 下实测仍溢出**（文档列表
+  min-content 宽度是 510px（文档）/ 581px（模型），还要加侧栏展开的 256 像素和页面
+  `p-6` 的 48 像素。640 和 768 都排不下，**768px 下实测仍溢出**（文档列表
   `scrollWidth 816 > 768`，设置页 `887 > 768`）。这两处溢出在改动之前就存在
   （旧构建上量出来的数字一模一样），只是第一次测量只覆盖了 390px。
 
 #### 引用角标：点击是悬停的等价物
 
 `CitationBadge` 是**受控**的 `HoverCard`（同一个 `open` / `onOpenChange`），触发器是
-`<sup>` 里包的真 `button`：悬停、聚焦（键盘 Tab）、点击三条路写同一个状态。
+`<sup>` 里包的真 `button`，悬停、聚焦（按 Tab）与点击都写同一个状态。
 不换成 `Popover` 是因为 `HoverCard` 在聚焦时本来就会开，换掉等于把桌面上的悬停体验
 和键盘可达一起丢。跟三件事有关的实测：
 
@@ -336,7 +336,7 @@ formatDateTime(kb.updatedAt)
   issue 报的），改动后 `1`，再点一下回到 `0`。
 - **命中区**：Tailwind 的 preflight 把 `sup` 设成 `line-height: 0`（"上标不影响行高"），
   角标的盒子高度实测是 **0px**。0 高的盒子没有命中面积，能点中靠的是文字的字形盒
-  （坐标点上去命中的是 sup 的文字，宽 10px、高 9px）——做触屏目标太小。所以给
+  （坐标点上去命中的是 sup 的文字，宽 10 像素、高 9 像素），做触屏目标太小。所以给
   `sup` 一个 `leading-none`、给按钮前后 2px/上下 6px 的 padding（负 margin 把占位
   扣回去，排版一个像素没动），命中区变成 21px 高，`elementFromPoint` 返回的就是
   这个 button 自己。
@@ -524,7 +524,7 @@ contracts/openapi.yaml
                                     pages/
 ```
 
-**改接口的顺序**：先改 `contracts/openapi.yaml` → `make generate` → 两边的类型一起变 → 编译/类型检查会告诉你哪里要跟着改。
+改接口按这个顺序：先改 `contracts/openapi.yaml` → `make generate` → 两边的类型一起变 → 编译/类型检查会告诉你哪里要跟着改。
 
 不要在前端绕过这份契约自己拼请求。
 

@@ -1,7 +1,7 @@
 # CongoRAG 启动包
 
-这个包里是四个已经打包好的镜像和一份 compose 文件。**不需要装 Go、不需要
-装 Node、不需要在本机编译**——只要能跑 Docker。
+这个包里是四个打包好的镜像和一份 compose 文件，只要能跑 Docker 就行。不用装 Go，
+不用装 Node，也不必在本机编译。
 
 ## 需要什么
 
@@ -25,26 +25,25 @@ docker compose up -d
 
 然后打开 <http://127.0.0.1:3210>。
 
-`docker compose ps` 应该看到四个服务，其中 `congorag-migrate` 是 `Exited (0)`
-——它是**一次性**的迁移容器，跑完就退出，那是正常的，不是崩溃。
+`docker compose ps` 应该看到四个服务，其中 `congorag-migrate` 显示 `Exited (0)`。
+它是**一次性**的迁移容器，跑完就退出，不是崩溃。
 `congorag-api` 要等到显示 `(healthy)` 才真的可用（首次约十几秒）。
 
 ## 第一步之后要做的事
 
 ### 4. 配模型
 
-界面会引导你走这一步。需要填的是：API 地址（例如 `https://api.siliconflow.cn/v1`）、
-API Key、以及两个模型名——一个 chat 模型（要支持工具调用）和一个 embedding 模型
+界面会引导你走这一步。要填的有 API 地址（例如 `https://api.siliconflow.cn/v1`）、
+API Key 和两个模型名：一个 chat 模型（要支持工具调用），一个 embedding 模型
 （维度必须和已有的向量一致，否则检索会报错）。
 
 这些值存在数据库里，API Key 用主密钥加密。主密钥在数据卷里（`/data/master.key`），
-**它丢了的话那些 Key 全部作废**——见下面的「备份」。
+**它丢了那些 Key 全部作废**，所以备份必须带上数据卷。
 
 ### 5. 上传文档
 
 上传之后文档是异步处理的（parse → chunk → embed → index），由 `congorag-worker`
-消费。上传完没反应的话先看 `docker compose logs worker`——最常见的原因是模型
-还没有配好。
+消费。上传完没反应，先看 `docker compose logs worker`。十有八九是模型还没配好。
 
 ## 备份
 
@@ -69,13 +68,13 @@ node upgrade.mjs --dir . --dry-run   # 先看一眼要做什么
 node upgrade.mjs --dir .
 ```
 
-`upgrade.mjs` 会先备份、**校验备份可用之后**才跑迁移，任一步失败即中止。
+`upgrade.mjs` 会先备份，**校验备份可用之后**才跑迁移，任一步失败即中止。
 回滚用 `node rollback.mjs --dir . --yes`。完整步骤与它为什么这么排见
 `docs/upgrading.md`。
 
-> 升级脚本是 `.mjs`，需要宿主机有 **Node.js ≥ 22**。这是包里唯一一个
-> 运行时要求——不想装 Node 的话，可以照 `docs/upgrading.md` 的「手工升级」
-> 一节自己敲那几条命令，效果一样，只是没有"备份成功才迁移"这层保证。
+> 升级脚本是 `.mjs`，要求宿主机有 **Node.js ≥ 22**，这是包里唯一的运行时要求。
+> 不想装 Node 的话，照 `docs/upgrading.md` 的「手工升级」一节自己敲那几条命令，
+> 效果一样，只是少了「备份成功才迁移」这层保证。
 
 ## 常用命令
 
@@ -95,20 +94,20 @@ docker compose exec postgres psql -U postgres -d congorag   # 连库排障
 1. **容器起来了、日志也打印了 listening，但外面连接被拒。**
    检查 `docker-compose.yml` 里 api 的 `CONGORAG_LISTEN_ADDR` 是不是
    `0.0.0.0:3210`。程序的默认值是 `127.0.0.1:3210`（安全考虑），容器里用
-   回环地址的话宿主机的端口映射转发不进来——而**没有任何报错**。
+   回环地址，宿主机的端口映射就转发不进来，而且**没有任何报错**。
    这一项在 compose 和 `.env.example` 里都写着，别删。
 
 2. **健康检查通过，但页面空白。**
-   说明 api 二进制里的前端产物是空的——正常发布的镜像不会这样（构建期有一道
-   断言拦它）。先 `docker compose logs api` 看有没有 `MountSPA` 的警告；
-   再确认你导入的镜像和 compose 里写的 tag 一致（`docker images | grep congorag`）。
+   说明 api 二进制里的前端产物是空的。正常发布的镜像不会这样，构建期有一道
+   断言拦它。先 `docker compose logs api` 看有没有 `MountSPA` 的警告；再确认
+   你导入的镜像和 compose 里写的 tag 一致（`docker images | grep congorag`）。
 
 ## 这个包和仓库的关系
 
 包里的 `docker-compose.yml` 来自仓库的 `deployments/startup/docker-compose.yml`，
-升级脚本来自 `scripts/`。仓库里还有一套 `deployments/docker/docker-compose.yml`
-——那是**开发期**用的，只有 PostgreSQL 一个服务，api 跑在宿主机上。两个文件
-不要混用。
+升级脚本来自 `scripts/`。仓库里还另有一套
+`deployments/docker/docker-compose.yml`，那是**开发期**用的，只有 PostgreSQL
+一个服务，api 跑在宿主机上。两个文件不要混用。
 
 ## 已知限制：不含 PDF 解析 sidecar
 

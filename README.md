@@ -3,14 +3,14 @@
 可溯源、抗幻觉的论文阅读与写作工作台。
 
 上传一篇论文，问它问题。系统先检索证据，再逐句生成带页码和原文位置的回答；点引用就回到 PDF 那一页。
-它也支持中英对照阅读、arXiv 追踪、引用图谱和写作草稿。所有生成都走同一套引用与校验。
+它也支持中英对照阅读与 arXiv 追踪，还有引用图谱和写作草稿。所有生成都走同一套引用与校验。
 
 当前版本 **v6.7.2**（2026-11-18）。在线演示：<https://congorag.cloud>。
 
 当前 main 是唯一维护主线，不再保留单独的基线分支或"科研能力增量"目录。
 历史版本见 [CHANGELOG.md](CHANGELOG.md)。
 
-比赛用的技术文档、演示视频、自检清单与评测报告只留在本地 `docs/submission/`，
+比赛用的技术文档和演示视频，自检清单与评测报告也只留在本地 `docs/submission/`，
 不进版本库（规则与拦截方式见 [CONTRIBUTING.md](CONTRIBUTING.md)）。
 
 ## 作者
@@ -85,8 +85,8 @@ api 进程默认只监听 127.0.0.1:3210，不对局域网开放。API Key 用 A
 
 ## 项目背景与模块
 
-CongoRAG 按一条主线实现六个模块：文献解析、抗幻觉问答、阅读翻译、arXiv 检索推荐、
-引用图谱、学术写作与可视化。六个模块共用同一套检索、引用与证据校验；技术选型、评测数据与模块实现细节见 [docs/modules.md](docs/modules.md)，
+CongoRAG 按一条主线实现六个模块：文献解析、抗幻觉问答与阅读翻译，
+arXiv 检索推荐、引用图谱与学术写作可视化。六个模块共用同一套检索、引用与证据校验；技术选型、评测数据与模块实现细节见 [docs/modules.md](docs/modules.md)，
 工程与写作 skill 的采用记录见 [docs/skills.md](docs/skills.md)。
 
 - **文献解析**：PDF 块级页码 / 坐标 / 章节，扫描件 OCR，超长文档；上传语义去重与版本差异。
@@ -99,7 +99,7 @@ CongoRAG 按一条主线实现六个模块：文献解析、抗幻觉问答、�
 ## 数据流
 
 两条链路共用同一个数据库：写入侧是异步的（上传即返回，worker 慢慢处理），
-读取侧是同步的（提问当场检索、组装上下文、边生成边下发）。
+读取侧是同步的：提问当场检索，组装上下文，边生成边下发。
 
 ```mermaid
 flowchart TB
@@ -148,11 +148,11 @@ flowchart TB
   上传 SimHash 语义去重、v1/v7 版本差异摘要、首页元信息块（标题/作者/机构）、
   单篇/批量上传（多选 + 进度）
 - **M2 抗幻觉问答**：向量 + 中文 bigram FTS + RRF 混合检索、逐句引用校验、
-  无证据固定拒答、多篇对比、作者/机构/超参数/BLEU 等细粒度问答
+  无证据固定拒答与多篇对比，作者/机构/超参数/BLEU 等细粒度问答
 - **M3 阅读与翻译**：PDF.js 阅读器、目录、引用跳转、整页翻译、双语对照、
-  原文/译文滚动同步、划词翻译、中文/English 目标语言
+  原文/译文滚动同步、划词翻译，以及中文/English 目标语言
 - **M4 arXiv 追踪**：arXiv 检索 Agent、最新论文推荐（相关性/新近度/GitHub/
-  会议期刊线索）、赞/踩、PDF 下钻入库、推荐面板 5 分钟自动追踪
+  会议期刊线索）与赞/踩，PDF 下钻入库、推荐面板 5 分钟自动追踪
 - **M5 引用图谱**：参考文献库内匹配、PageRank 基石论文、自动领域综述 + Future Work
 - **M6 写作与可视化**：写作 Copilot（综述/摘要/提纲/完整论文框架 + Graphviz DOT）、
   CSV → 图表 + 学术图注 + Mermaid/TikZ/Matplotlib 代码
@@ -232,8 +232,8 @@ embedding 模型的维度决定向量列的形状：HNSW 索引在 BYOK 引导�
 ### 4. Agent 页：让模型带工具跑多步任务
 
 新建 Agent 时指定用哪个模型、开哪些工具（工具目录来自 `GET /api/v1/tools`，内置
-三个：知识库检索、会话检索、计算器）。每次执行是一条 run。每一步调了哪个工具、传了什么参数、拿到什么结果，都会逐步
-落库，在运行详情页可查。
+知识库检索、会话检索与计算器三个）。每次执行是一条 run。每一步调了哪个工具，
+传了什么参数，拿到什么结果，都会逐步落库，在运行详情页可查。
 
 ## 技术栈
 
@@ -285,8 +285,8 @@ flowchart LR
   W --> LLM
 ```
 
-`internal/` 下的八个业务包：`domain`、`platform`、`llm`、`knowledge`、`retrieval`、
-`ctxmgr`、`conversation`、`agent`。两个进程各自的装配根在
+`internal/` 下的八个业务包：`domain`、`platform`，`llm` 与 `knowledge`、
+`retrieval` 与 `ctxmgr`，`conversation` 与 `agent`。两个进程各自的装配根在
 `apps/*/internal/app/app.go`。依赖方向有几条由编译期保证的约定，改动时不要绕过：
 
 - 业务包（`internal/` 下那八个）不 import gin、不用 `net/http` 状态码表达 API 语义。
@@ -297,11 +297,11 @@ flowchart LR
   `apps/api/internal/app/app.go` 的装配顺序上）
 - 两个进程各有自己的装配根，重复十几行是正常的，不要为此造共享装配包
 
-完整的分层、包依赖图、五条关键请求流与数据模型见
+完整的分层与包依赖图、五条关键请求流以及数据模型见
 [`docs/architecture.md`](docs/architecture.md)；生产部署、反代与故障处置见
 [`docs/deployment.md`](docs/deployment.md)。
 
-设计取舍写在 [`docs/adr/`](docs/adr/) 里（模块化单体、契约版本、两套迁移系统、
+设计取舍写在 [`docs/adr/`](docs/adr/) 里（模块化单体、契约版本，两套迁移系统，
 为什么用 halfvec、为什么客户端不用 EventSource、checkpoint 分层、恢复语义、
 幂等重放窗口）。流式协议的字节格式规范在 [`docs/sse-protocol.md`](docs/sse-protocol.md)，
 平台相关行为怎么测在 [`docs/testing.md`](docs/testing.md)，发布流程在
@@ -381,8 +381,8 @@ Agent 那条流的首帧永远是 `run_started`（`data: {"runId": ...}`），�
 
 错误响应是 `application/problem+json`，形状见契约里的 `Problem` 定义。
 
-三个会无界增长的列表端点（会话消息、知识库下的文档、Agent 运行历史）用 keyset
-游标分页：请求带 `limit` / `cursor`，响应是 `{items, nextCursor}`。`nextCursor` 为
+三个会无界增长的列表端点用 keyset 游标分页：会话消息、知识库下的文档，
+以及 Agent 运行历史。请求带 `limit` / `cursor`，响应是 `{items, nextCursor}`。`nextCursor` 为
 `null` 表示到底了。游标是不透明的，不要解析它，格式随时可能变（见契约里
 `Cursor` 参数的描述）。
 
@@ -430,7 +430,7 @@ E2E 首次运行要先装浏览器：`pnpm --filter web exec playwright install 
 它覆盖桌面 9 页 + 窄屏 3 个场景 + 命令面板交互，全部 `page.route` mock 掉
 `/api/v1/**`（外部域名一律 abort），所以不依赖数据库、模型 Key 与公网。
 压测结果与方法见 [docs/loadtest-report.md](docs/loadtest-report.md)；基准门禁的
-判据（allocs 严格、B/op +5%、ns/op +30% 且 >200ns）见
+判据（allocs 严格、B/op +5% 与 ns/op +30% 且 >200ns）见
 [docs/testing.md](docs/testing.md)。
 
 大部分测试不连数据库。需要真实 PostgreSQL 的集成测试用 `CONGORAG_TEST_DB_URL`
@@ -457,12 +457,12 @@ knowledge / platform / visualize 六个包的纯函数基准，它不连数据�
 看，`make bundle-check` 会拿 [docs/perf/bundle-baseline.json](docs/perf/bundle-baseline.json)
 的基线判是否超预算。
 
-只有 `evals/` 不在这条链路上：它测的是检索质量本身（语料、20 道题、指标脚本），
+只有 `evals/` 不在这条链路上：它测的是检索质量本身（语料、20 道题与指标脚本），
 与 `measure_recall.sh` 测的 HNSW 近似索引误差分工不同，见 [`evals/README.md`](evals/README.md)。
 
-CI 里有八个 job：Go 编译与单元测试（带 `-race`）、契约生成物是否最新、契约本身的
-spectral lint、前端构建与 `go:embed`、在真实 PostgreSQL 服务上跑集成测试，以及
-交付形态的容器装配（构建三个镜像、校验两份 compose、把 migrate 镜像对着一个临时
+CI 里有八个 job：Go 编译与单元测试（带 `-race`）、契约生成物是否最新，契约本身的
+spectral lint、前端构建与 `go:embed`，在真实 PostgreSQL 服务上跑集成测试，以及
+交付形态的容器装配（构建三个镜像、校验两份 compose，把 migrate 镜像对着一个临时
 PostgreSQL 真跑一次）。见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)。
 
 ## 贡献
