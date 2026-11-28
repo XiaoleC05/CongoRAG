@@ -37,7 +37,7 @@ func discardLogger() *slog.Logger {
 // 阻塞到自己的兜底计时器，Shutdown 只能等满 drainCtx，drain 返回
 // DeadlineExceeded，下面第一个断言就失败。
 //
-// handler 里的兜底计时器不是为了让测试通过——它保证回归时这条用例是
+// handler 里的兜底计时器不是为了让测试通过，它保证回归时这条用例是
 // **干净地失败**（0.2 秒）而不是把整个测试二值挂死到 go test 的超时。
 func TestDrain_CancelsInFlightHandlerAndReturnsBeforeTimeout(t *testing.T) {
 	rootCtx, cancelRoot := context.WithCancel(context.Background())
@@ -87,12 +87,12 @@ func TestDrain_CancelsInFlightHandlerAndReturnsBeforeTimeout(t *testing.T) {
 
 // handler 故意无视 ctx（模拟 Emit 往一个接收窗口已满的 socket 写：那次写
 // 会阻塞，而且不受 ctx 取消影响）。这时 Shutdown 到点也等不到 handler
-// 返回，drain 必须走 Close() 把连接掐掉——否则关停就是「永不返回」。
+// 返回，drain 必须走 Close() 把连接掐掉，否则关停就是「永不返回」。
 //
 // 【这条测试钉的是 Close，不是超时返回】Shutdown 自己到点就会返回
 // DeadlineExceeded，所以只断言 drain 报错是钉不住 Close 的：把
 // `_ = httpSrv.Close()` 注释掉，drain 依然报同一个错。真正能区分的是
-// **客户端的连接有没有被掐断**——下面那条断言就是为此写的。
+// **客户端的连接有没有被掐断**，下面那条断言就是为此写的。
 func TestDrain_ForceClosesConnectionWhenHandlerIgnoresCancellation(t *testing.T) {
 	rootCtx, cancelRoot := context.WithCancel(context.Background())
 	defer cancelRoot()
@@ -137,6 +137,6 @@ func TestDrain_ForceClosesConnectionWhenHandlerIgnoresCancellation(t *testing.T)
 			t.Fatal("客户端请求正常结束了（拿到了完整响应），说明连接没有被强制关闭")
 		}
 	case <-time.After(2 * time.Second):
-		t.Fatal("drain 已经返回，但客户端连接还开着——Close 兜底没有生效")
+		t.Fatal("drain 已经返回，但客户端连接还开着，Close 兜底没有生效")
 	}
 }

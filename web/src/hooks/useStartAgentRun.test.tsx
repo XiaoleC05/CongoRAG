@@ -28,7 +28,7 @@ const postMock = api.POST as unknown as Mock
 const AGENT_ID = 'a-1'
 const RUN_ID = '55555555-5555-4555-8555-555555555555'
 
-/** 失败的 run 同样会落库——它必须出现在"历史运行"里。 */
+/** 失败的 run 同样会落库，它必须出现在"历史运行"里。 */
 const failedRun: AgentRun = {
   id: '33333333-3333-4333-8333-333333333333',
   agentId: AGENT_ID,
@@ -74,7 +74,7 @@ describe('useStartAgentRun', () => {
 
   // 【这条是 #26 的回归测试】作废缓存原来只写在 case 'done' 里，而 error 帧
   // 和"流没发 done 就关了"都不走那条分支。运行列表的轮询条件是"缓存里已有
-  // pending/running 的行"——刚失败的那次 run 从来没进过那份缓存，于是没有任何
+  // pending/running 的行"，刚失败的那次 run 从来没进过那份缓存，于是没有任何
   // 机制会重新拉列表：后端已经把这一行落库并置为 failed，界面上"历史运行"
   // 却一直空着，只有重新挂载页面才会出现。
   it('运行失败也要作废运行列表缓存，失败的 run 会出现在历史里', async () => {
@@ -136,7 +136,7 @@ describe('useStartAgentRun', () => {
   // ── 取消（issue #79） ────────────────────────────────────────────────
   //
   // 契约里取消是运行层的动作：POST /api/v1/runs/{runId}/cancel 返回取消
-  // **生效之后**的那条 run。而 runId 在此之前根本不在流里——它只出现在
+  // **生效之后**的那条 run。而 runId 在此之前根本不在流里，它只出现在
   // 首帧 run_started 上，所以这一组用例同时钉住"id 从哪来"。
 
   it('run_started 给出 runId；cancel 用它发请求并采用后端返回的终态', async () => {
@@ -177,7 +177,7 @@ describe('useStartAgentRun', () => {
     expect(result.current.runner.runError).toBeNull()
     // 状态用的是后端返回的那条 run（cancelled），不是前端自己推的。
     expect(result.current.runner.status).toBe('cancelled')
-    // 本地这条流也掐掉，不空等一条已经没有意义的连接——而掐断不算错误。
+    // 本地这条流也掐掉，不空等一条已经没有意义的连接，而掐断不算错误。
     expect(signal?.aborted).toBe(true)
   })
 
@@ -202,7 +202,7 @@ describe('useStartAgentRun', () => {
       await result.current.runner.cancel()
     })
 
-    // 没有 id 就没有端点可发——静默什么都不做，比发一个假请求好。
+    // 没有 id 就没有端点可发，静默什么都不做，比发一个假请求好。
     expect(postMock).not.toHaveBeenCalled()
   })
 
@@ -241,7 +241,7 @@ describe('useStartAgentRun', () => {
       await result.current.runner.cancel()
     })
 
-    // 不能因为"点了取消"就把界面画成已取消——那正是"静默说谎"。
+    // 不能因为"点了取消"就把界面画成已取消，那正是"静默说谎"。
     expect(result.current.runner.status).not.toBe('cancelled')
     // 也不用去掐断流：这次运行并不归这次点击处置，让它自己收场。
     expect(signal?.aborted).toBe(false)
@@ -249,7 +249,7 @@ describe('useStartAgentRun', () => {
     expect(vi.mocked(toast.error)).toHaveBeenCalled()
   })
 
-  it('流没走到终态就断了时状态是 interrupted——v4.0 起它真的会落库', async () => {
+  it('流没走到终态就断了时状态是 interrupted，v4.0 起它真的会落库', async () => {
     getMock.mockImplementation(() =>
       Promise.resolve({ data: { items: [], nextCursor: null }, error: undefined }),
     )
@@ -271,7 +271,7 @@ describe('useStartAgentRun', () => {
   })
 
   // 回归（issue #102）：组件卸载（离开页面、切走）之后事件流还在被消费，
-  // 而「取消」按钮所在的页面已经没了——用户没有任何入口叫停它，只能看着
+  // 而「取消」按钮所在的页面已经没了，用户没有任何入口叫停它，只能看着
   // 它烧额度跑完。
   it('卸载时中止在途的运行流', async () => {
     getMock.mockImplementation(() =>

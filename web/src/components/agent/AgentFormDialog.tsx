@@ -54,7 +54,7 @@ const SIDE_EFFECT_LABEL: Record<SideEffectLevel, string> = {
   WRITE_NON_IDEMPOTENT: '写入（不可重复）',
 }
 
-/** 徽章的配色。只读用 outline，会写数据的两档用 secondary——它们更该被看见。 */
+/** 徽章的配色。只读用 outline，会写数据的两档用 secondary，它们更该被看见。 */
 const SIDE_EFFECT_VARIANT: Record<SideEffectLevel, 'outline' | 'secondary'> = {
   READ_ONLY: 'outline',
   WRITE_IDEMPOTENT: 'secondary',
@@ -80,7 +80,7 @@ const inlineOnly = (err: unknown) =>
   err && errorPresentation(err, 'mutation') !== 'toast' ? err : undefined
 
 /**
- * Agent 配置表单（issue #81）——创建与编辑共用。
+ * Agent 配置表单（issue #81），创建与编辑共用。
  *
  * 【为什么合成一个组件】两种模式的字段、校验、错误出口完全一样，差别只有
  * "发给哪个端点"。分成两个文件的话，加一个字段要改两处，漏一处不报错，
@@ -89,7 +89,7 @@ const inlineOnly = (err: unknown) =>
  * 【初始值从 props 读，靠 key 重新挂载来刷新】§8：不要用 useEffect 监听
  * open 再 setState（多一次渲染，oxlint 的 react(set-state-in-effect) 也会报）。
  * 调用方每次都换 key，所以这里 useState 的初始值就是"这一次打开时的真实值"
- * ——连续编辑同一条两次也不会留上一次改到一半的内容。
+ * 连续编辑同一条两次也不会留上一次改到一半的内容。
  *
  * 【"绑定模型"这一项为什么是只读的】Agent 没有 per-agent 的模型绑定：
  * 一次运行用的是**全局当前生效的 chat 模型**（`internal/llm` 里 kind=chat
@@ -100,7 +100,7 @@ const inlineOnly = (err: unknown) =>
  * 显示出来，并指向唯一能改它的地方（设置页）。
  */
 export function AgentFormDialog({ open, onOpenChange, agent }: Props) {
-  // 【三态都要】只取 data 的话，拉不到工具会渲染成**一片空白**——用户会据此
+  // 【三态都要】只取 data 的话，拉不到工具会渲染成**一片空白**，用户会据此
 // 认为这个平台没有工具可勾（编辑场景里更糟：看不见这个 Agent 已经绑了哪些）。
 const { data: tools, isPending: toolsPending, error: toolsError } = useToolCatalog()
   const { data: providers } = useProviders()
@@ -118,11 +118,11 @@ const { data: tools, isPending: toolsPending, error: toolsError } = useToolCatal
   const [selectedTools, setSelectedTools] = useState<string[]>(agent?.toolNames ?? [])
 
   // 【为什么在这里回答"当前模型支不支持工具"】这个弹窗是产生"带工具的 Agent"
-  // 这个决定的地方，提示放在这里最有用——放到别处等于让用户在两次导航之外
+  // 这个决定的地方，提示放在这里最有用，放到别处等于让用户在两次导航之外
   // 才知道自己配错了。useProviders 不会多打一次请求：路由的 RequireProvider
   // 在渲染页面之前就拉过一次，缓存是热的。
   const activeModel = latestChatModel(providers ?? [])
-  // 没有 chat 模型时不禁用工具勾选——那时用户连 provider 都没配好，
+  // 没有 chat 模型时不禁用工具勾选，那时用户连 provider 都没配好，
   // RequireProvider 会先把他带去引导页，这里再报一次"模型不支持工具"是误报。
   const toolCallingUnsupported = activeModel !== null && !activeModel.capabilities.toolCalling
 
@@ -142,13 +142,13 @@ const { data: tools, isPending: toolsPending, error: toolsError } = useToolCatal
     if (clientError) return
 
     // 【整体替换：四个字段全带上，一个都不能省】契约的 UpdateAgentRequest
-    // 里四个字段全部 required，语义是"改完之后的值"——没给的按清空处理。
+    // 里四个字段全部 required，语义是"改完之后的值"，没给的按清空处理。
     // 所以这里必须把当前表单的三个值 + 工具集一起发出去，而不是只发改动过的
     // 那一个（那样会把没发的字段清掉）。
     //
     // 【为什么 description / instruction 不 trim】后端 validateAgentFields
     // 只对 name 做 TrimSpace（internal/agent/usecase.go），另外两个原样落库。
-    // 在这里 trim 会悄悄改掉用户写的东西——提示词里的前导换行和缩进是有意义的。
+    // 在这里 trim 会悄悄改掉用户写的东西，提示词里的前导换行和缩进是有意义的。
     const body: Schemas['UpdateAgentRequest'] = {
       name: name.trim(),
       description,
@@ -173,7 +173,7 @@ const { data: tools, isPending: toolsPending, error: toolsError } = useToolCatal
             <DialogTitle>{editing ? '编辑 Agent' : '创建 Agent'}</DialogTitle>
             <DialogDescription>
               {editing
-                ? '改完之后这些值会整体替换掉原来的配置——清空系统提示词也是在这里做的。'
+                ? '改完之后这些值会整体替换掉原来的配置，清空系统提示词也是在这里做的。'
                 : '给它一个名字、系统提示词，选它能用哪些工具。'}
             </DialogDescription>
           </DialogHeader>
@@ -210,7 +210,7 @@ const { data: tools, isPending: toolsPending, error: toolsError } = useToolCatal
                   为空时不追加 system 消息（`adk/chatmodel.go` 的
                   defaultGenModelInput 里那句 `if instruction != ""`）。
                   这里如实说"留空 = 没有系统提示词"，不说"将使用默认提示词"
-                  ——后端没有这种东西，写了就是编。 */}
+                  ，后端没有这种东西，写了就是编。 */}
               <Label htmlFor="agent-instruction">系统提示词（可选）</Label>
               <textarea
                 id="agent-instruction"
@@ -231,7 +231,7 @@ const { data: tools, isPending: toolsPending, error: toolsError } = useToolCatal
               )}
             </div>
 
-            {/* 只读展示当前生效的模型。**不做成选择框**——契约里 Agent 没有
+            {/* 只读展示当前生效的模型。**不做成选择框**，契约里 Agent 没有
                 模型字段，选了也存不进去（见组件头部注释）。 */}
             <div className="space-y-1.5">
               <p className="text-sm font-medium">生效的模型</p>
@@ -313,7 +313,7 @@ const { data: tools, isPending: toolsPending, error: toolsError } = useToolCatal
                       // 而这个表单是唯一的出口。所以只禁"没勾上的"。
                       //
                       // selectedTools 恒为空，那种条件恒为 false，等于永远放行
-                      // ——它自己就把自己抵消了。零工具 Agent 是合法配置，
+                      // 它自己就把自己抵消了。零工具 Agent 是合法配置，
                       // 正是这里的逃生口。
                       disabled={
                         pending ||
@@ -338,7 +338,7 @@ const { data: tools, isPending: toolsPending, error: toolsError } = useToolCatal
                   对用户意味着什么。 */}
               <p className="text-muted-foreground text-xs">
                 只读：不改任何数据。写入（可重复）：会写，但重复执行结果一样。
-                写入（不可重复）：会写且重复执行会叠加——运行被中断后，平台不会
+                写入（不可重复）：会写且重复执行会叠加，运行被中断后，平台不会
                 自动重放这类工具调用。
               </p>
             </div>

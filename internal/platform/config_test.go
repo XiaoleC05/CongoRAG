@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// 配置读错了大多不报错，只是行为悄悄变了——
+// 配置读错了大多不报错，只是行为悄悄变了，
 // 监听地址变成 0.0.0.0 就是对局域网敞开，而服务照样起得来。
 
 func TestLoadConfig_RequiresDatabaseURL(t *testing.T) {
@@ -43,7 +43,7 @@ func TestLoadConfig_DefaultsWhenOnlyDBURLSet(t *testing.T) {
 
 // 【这一条是安全断言，不是默认值断言】
 //
-// 默认监听地址必须是回环。改成 0.0.0.0 的话，端口对整个局域网打开——
+// 默认监听地址必须是回环。改成 0.0.0.0 的话，端口对整个局域网打开，
 // 服务照常启动、测试照常通过、界面照常能用，没有任何一处会报错。
 // 方案 §1 的部署边界是"本地单机应用"，这条守的就是那句话。
 //
@@ -57,7 +57,7 @@ func TestLoadConfig_DefaultListenAddrIsLoopback(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "127.0.0.1:3210", cfg.ListenAddr,
-		"默认不能绑 0.0.0.0——那会把服务暴露到局域网，且不会有任何报错")
+		"默认不能绑 0.0.0.0，那会把服务暴露到局域网，且不会有任何报错")
 }
 
 func TestLoadConfig_EnvOverridesDefaults(t *testing.T) {
@@ -82,7 +82,7 @@ func TestLoadConfig_EnvOverridesDefaults(t *testing.T) {
 //
 // 它在交付期 compose 里是**宿主机**那一侧的端口：
 // deployments/startup/docker-compose.yml 写的是
-// "127.0.0.1:${CONGORAG_PORT:-3210}:3210"——容器内永远监听 3210，
+// "127.0.0.1:${CONGORAG_PORT:-3210}:3210"，容器内永远监听 3210，
 // CONGORAG_PORT 只决定宿主机哪个端口转发进去。
 //
 // 如果哪天有人"顺手"把它接进 ListenAddr 让它看起来生效，容器里就会去
@@ -124,7 +124,7 @@ func TestEnvOr(t *testing.T) {
 	assert.Equal(t, "fallback", envOr("CONGORAG_DEFINITELY_NOT_SET", "fallback"))
 }
 
-// 上传上限只有"被读成了 0"这一个危险方向——0 在调用侧的约定是"不限"，
+// 上传上限只有"被读成了 0"这一个危险方向，0 在调用侧的约定是"不限"，
 // 一个手滑打进去的 0 会让整条防线无声消失，而配置解析当时不报任何错。
 // 所以非法值一律退回默认值，测试要盯住的正是这一条。
 func TestLoadConfig_MaxUploadBytes(t *testing.T) {

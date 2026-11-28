@@ -28,14 +28,14 @@ import (
 )
 
 // 这一组测试覆盖 HTTP 边界：路由 → 参数绑定 → handler → usecase → 响应。
-// 全程不连数据库——knowledge.KBRepo 是导出的接口，在测试包里实现它就行。
+// 全程不连数据库，knowledge.KBRepo 是导出的接口，在测试包里实现它就行。
 
 // fakeKBRepo 是 KBRepo 的内存实现。
 //
 // 【"找不到"必须和 PgRepo 包一样的层数】
 // 真实的 postgres.go 返回的是 fmt.Errorf("knowledge base %s: %w", id, ErrNotFound)，
 // 不是裸的 sentinel。usecase 在外面再包一层，所以生产环境里到达 handler 的是【两层】。
-// 这里要是返回裸 sentinel，链就只有一层——api 层所有关于 detail 的断言测的
+// 这里要是返回裸 sentinel，链就只有一层，api 层所有关于 detail 的断言测的
 // 就不是真实形状，problem.go 里取哪一层的逻辑在测试里和生产里表现会不一样。
 type fakeKBRepo struct {
 	kbs []*knowledge.KB
@@ -104,7 +104,7 @@ func (f *fakeKBRepo) Delete(ctx context.Context, q platform.Querier, id uuid.UUI
 	return nil
 }
 
-// 下面这一组 noop 类型只是为了满足 knowledge.NewUsecase 现在的九个参数——
+// 下面这一组 noop 类型只是为了满足 knowledge.NewUsecase 现在的九个参数，
 // 这个测试文件只覆盖知识库 CRUD 的 HTTP 行为，从不触发文档相关的方法。
 // 真正测试文档上传/处理逻辑的假实现在 internal/knowledge/usecase_test.go，
 // 那边的假实现是"活的"（记录调用、模拟失败），这里的都是纯粹的哑实现。
@@ -207,7 +207,7 @@ func (noopEnqueuer) EnqueueProcessingBatch(ctx context.Context, q platform.Queri
 }
 
 // noopChunkIndexer 满足 knowledge.ChunkIndexer 的全部三个方法（issue #97
-// 把原来的 IndexDocument 拆成了 EmbedChunks + ReplaceChunks）——api 进程
+// 把原来的 IndexDocument 拆成了 EmbedChunks + ReplaceChunks），api 进程
 // 从不触发文档处理，这里只需要方法集合对得上。
 type noopChunkIndexer struct{}
 
@@ -230,7 +230,7 @@ type noopScheduler struct{}
 func (noopScheduler) RegisterPeriodic(name string, every time.Duration, fn func(ctx context.Context) error) {
 }
 
-// passthroughTxManager 直接调用 fn，不模拟真正的事务——这个文件测的是
+// passthroughTxManager 直接调用 fn，不模拟真正的事务，这个文件测的是
 // HTTP 边界，不是事务边界，DeleteKnowledgeBase 那条测试只关心状态码对不对。
 type passthroughTxManager struct{}
 
@@ -238,7 +238,7 @@ func (passthroughTxManager) InTx(ctx context.Context, fn func(q platform.Querier
 	return fn(nil)
 }
 
-// newTestRouter 挂上由契约生成的路由，但【不挂中间件】——
+// newTestRouter 挂上由契约生成的路由，但【不挂中间件】，
 // 这里测的是 handler 行为，中间件由别的测试覆盖。
 func newTestRouter(repo knowledge.KBRepo) *gin.Engine {
 	return newTestRouterWithUploadLimit(repo, 0)
@@ -248,7 +248,7 @@ func newTestRouter(repo knowledge.KBRepo) *gin.Engine {
 // 上传大小上限设成指定的值。上限本来来自 platform.Config（由装配根填进
 // Deps），测试里给一个小值比真的构造 32MB 请求体快得多。
 //
-// 传 0 表示不限——和 Deps.MaxUploadBytes 的约定一致。
+// 传 0 表示不限，和 Deps.MaxUploadBytes 的约定一致。
 func newTestRouterWithUploadLimit(repo knowledge.KBRepo, maxUploadBytes int64) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
@@ -324,7 +324,7 @@ func TestList_EmptyReturnsArrayNotNull(t *testing.T) {
 	code, body := do(r, http.MethodGet, "/api/v1/knowledge-bases", "")
 
 	require.Equal(t, http.StatusOK, code)
-	// 必须是 []，不能是 null——前端拿到 null 去做 .map() 会崩
+	// 必须是 []，不能是 null，前端拿到 null 去做 .map() 会崩
 	assert.Equal(t, "[]", strings.TrimSpace(body))
 }
 
@@ -409,7 +409,7 @@ func TestCreate_NameTooLongReturns400(t *testing.T) {
 func TestCreate_NameAtLimitIsAccepted(t *testing.T) {
 	r := newTestRouter(&fakeKBRepo{})
 
-	// 按字符数算，不是字节数——中文一个字三字节，按字节算限制会随语言变化
+	// 按字符数算，不是字节数，中文一个字三字节，按字节算限制会随语言变化
 	atLimit := strings.Repeat("知", 200)
 	code, body := do(r, http.MethodPost, "/api/v1/knowledge-bases",
 		`{"name":"`+atLimit+`"}`)
@@ -436,7 +436,7 @@ func TestGet_MalformedUUIDIsRejectedBeforeHandler(t *testing.T) {
 	// 由生成器的包装层拦下，不是走到 handler 才报错
 	require.Equal(t, http.StatusBadRequest, code, body)
 
-	// 【必须看 body】只看状态码的话，包装层返回 {"msg":...} 也测不出来——
+	// 【必须看 body】只看状态码的话，包装层返回 {"msg":...} 也测不出来，
 	// 那和契约声明的 Problem 是两种互不兼容的结构。
 	// 回归测试，见 BindErrorHandler 的注释。
 	var p Problem
@@ -520,7 +520,7 @@ func TestInternalErrorHidesDetail(t *testing.T) {
 
 // 【防退化】platform 里每个 sentinel 都必须在 classify 里有明确映射。
 //
-// 漏掉一个不会编译失败、不会 panic——它会落到 default 分支变成 500，
+// 漏掉一个不会编译失败、不会 panic，它会落到 default 分支变成 500，
 // 而正确答案可能是 409。ErrConflict 就曾经漏在外面。
 //
 // 新增 sentinel 时：先在这张表里加一行，再去 classify 里加分支。
@@ -547,7 +547,7 @@ func TestEverySentinelHasAnExplicitMapping(t *testing.T) {
 		{platform.ErrToolEffectApplied, http.StatusConflict, "tool_effect_already_applied"},
 		{platform.ErrReplayUnsafe, http.StatusConflict, "replay_unsafe"},
 		// 【包自己的 sentinel 也要进这张表】漏掉它不会编译失败、也不会红，
-		// 只会让换 embedding 模型那条路径静默变成 500——而正确答案是 409，
+		// 只会让换 embedding 模型那条路径静默变成 500，而正确答案是 409，
 		// 且前端要靠这个 type 弹确认框（issue #39）。
 		{llm.ErrEmbeddingResetRequired, http.StatusConflict, "embedding_change_requires_reindex"},
 	}
@@ -559,7 +559,7 @@ func TestEverySentinelHasAnExplicitMapping(t *testing.T) {
 			assert.Equal(t, tt.wantType, typ)
 			assert.NotEmpty(t, title)
 			assert.NotEqual(t, http.StatusInternalServerError, code,
-				"落到 default 分支了——classify 里缺这个 sentinel 的分支")
+				"落到 default 分支了，classify 里缺这个 sentinel 的分支")
 		})
 	}
 }
@@ -573,7 +573,7 @@ func (errBoom) Error() string { return "boom: 内部细节不该泄漏" }
 //
 // 这两条测的不是"能不能跑"，是【契约边界】：detail 是给调用方看的，
 // 不该带服务端的内部调用路径，也不该带 Go 的类型名。
-// 两处都是不报错的问题——漏了只是响应体变难看、多暴露一点实现。
+// 两处都是不报错的问题，漏了只是响应体变难看、多暴露一点实现。
 // ────────────────────────────────────────────────────────────────
 
 // usecase 用 %w 一层层往上包，err.Error() 会是整条链：
@@ -621,7 +621,7 @@ func TestBindErrorDetailHidesGoInternals(t *testing.T) {
 // bindErrorDetail 的单元测试。
 //
 // 最后一条是【防退化】的：oapi-codegen 换版本后前缀文案可能变，
-// 那时 CutPrefix 匹配不上，会走兜底分支——这条测试保证兜底不会退回
+// 那时 CutPrefix 匹配不上，会走兜底分支，这条测试保证兜底不会退回
 // err.Error()（退回去就等于这个函数白写）。
 func TestBindErrorDetail(t *testing.T) {
 	tests := []struct {
@@ -712,7 +712,7 @@ func TestUploadDocument_OversizeRejected(t *testing.T) {
 	assert.Contains(t, *p.Detail, "1024", "报错要带上真实的上限值，方便用户知道该切多小")
 }
 
-// 上限之内的上传照常受理——上面那条测试的 400 必须是"太大"造成的，
+// 上限之内的上传照常受理，上面那条测试的 400 必须是"太大"造成的，
 // 不是这个路由本来就坏。
 func TestUploadDocument_WithinLimitAccepted(t *testing.T) {
 	r := newTestRouterWithUploadLimit(&fakeKBRepo{}, 4096)
@@ -725,7 +725,7 @@ func TestUploadDocument_WithinLimitAccepted(t *testing.T) {
 }
 
 // 上限为 0 表示不限（测试里的默认接线就是这样），此时超大请求体不会被
-// 这个中间层拦——生产装配填的一定是正的配置值，见 platform.Config。
+// 这个中间层拦，生产装配填的一定是正的配置值，见 platform.Config。
 func TestUploadDocument_ZeroLimitMeansUnlimited(t *testing.T) {
 	r := newTestRouterWithUploadLimit(&fakeKBRepo{}, 0)
 	body, contentType := multipartUpload(t, "big.txt", bytes.Repeat([]byte("x"), 8192))
@@ -745,7 +745,7 @@ func TestUploadDocument_ZeroLimitMeansUnlimited(t *testing.T) {
 // 真的测到"上限"的关键：name 太长时 knowledge.cleanName 自己就会给 400，
 // 加不加请求体上限都是 400，用例变成自证的。多出来的那个字段名不在契约里，
 // gin 默认忽略未知字段（EnableDecoderDisallowUnknownFields 默认 false），
-// 所以【没有上限时这条请求会 201】——只有加上限它才变红。
+// 所以【没有上限时这条请求会 201】，只有加上限它才变红。
 func oversizeKBNameBody(fillerLen int) string {
 	return `{"name":"ok","filler":"` + strings.Repeat("x", fillerLen) + `"}`
 }
@@ -754,7 +754,7 @@ func oversizeKBNameBody(fillerLen int) string {
 //
 // 没有上限时 ShouldBindJSON 会一路读到 EOF，一个几百 MB 的 body 整个进内存
 // （本机脚本跑飞、前端 bug 都可能触发）。上传那条路一直有上限，其余九个
-// JSON 端点没有——这条钉的是"十处都走 bindJSON，上限只加在一个地方"。
+// JSON 端点没有，这条钉的是"十处都走 bindJSON，上限只加在一个地方"。
 func TestJSONBody_OversizeRejected(t *testing.T) {
 	r := newTestRouter(&fakeKBRepo{})
 
@@ -774,7 +774,7 @@ func TestJSONBody_OversizeRejected(t *testing.T) {
 		"报错要带上真实的上限值，方便调用方知道该缩到多小")
 }
 
-// 上限之内的 JSON body 照常受理——上面那条 400 必须是"太大"造成的，
+// 上限之内的 JSON body 照常受理，上面那条 400 必须是"太大"造成的，
 // 不是 body 形状本来就绑不上。
 func TestJSONBody_WithinLimitAccepted(t *testing.T) {
 	r := newTestRouter(&fakeKBRepo{})
@@ -790,7 +790,7 @@ func TestJSONBody_WithinLimitAccepted(t *testing.T) {
 // 不能被 bindJSON 的 1 MiB 顺手也管住（32 MiB 的文件上传必须照常受理）。
 //
 // 【为什么这条单列】两条上限用的是同一个 http.MaxBytesReader，很容易在
-// 收敛时"顺手统一"，把上传偷偷降成 1 MiB——而那是编译和现有测试都发现
+// 收敛时"顺手统一"，把上传偷偷降成 1 MiB，而那是编译和现有测试都发现
 // 不了的对外行为变更。
 func TestUploadDocument_NotSubjectToJSONBodyLimit(t *testing.T) {
 	r := newTestRouterWithUploadLimit(&fakeKBRepo{}, 32<<20)

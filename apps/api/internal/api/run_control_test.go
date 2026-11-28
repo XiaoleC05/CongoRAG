@@ -29,7 +29,7 @@ import (
 // run 级重订阅、取消、恢复，以及检索调试。
 //
 // 【假实现为什么可以只实现一两个方法】它们都内嵌了对应的 port 接口，
-// 没实现的方法被调用时会在 nil 接口上 panic——测试写错了会立刻炸，
+// 没实现的方法被调用时会在 nil 接口上 panic，测试写错了会立刻炸，
 // 比静默返回零值好。这也是本仓库既有的做法（见 server_test.go 顶部的
 // fakeKBRepo 注释）。
 
@@ -129,7 +129,7 @@ func newRunningRun() *agent.Run {
 }
 
 // 补发事件：帧的 id / event / data 都要原样出来，而且**补完就结束响应**
-// （不持有连接等新事件——与会话维度那条同一条语义）。
+// （不持有连接等新事件，与会话维度那条同一条语义）。
 func TestSubscribeRunEvents_ReplaysPersistedFrames(t *testing.T) {
 	run := newRunningRun()
 	repo := &fakeAgentRepo{run: run, events: []agent.RunEvent{
@@ -146,7 +146,7 @@ func TestSubscribeRunEvents_ReplaysPersistedFrames(t *testing.T) {
 	assert.Contains(t, body, "id: 1\nevent: run_started\n")
 	assert.Contains(t, body, "id: 2\nevent: token\n")
 	assert.Contains(t, body, `"text":"你好"`)
-	// 【响应必须在这里结束】不会挂在那里等新事件——那正是"补发"与"实时推送"
+	// 【响应必须在这里结束】不会挂在那里等新事件，那正是"补发"与"实时推送"
 	// 的区别，客户端不该指望这个端点帮它等后续内容。
 	assert.Contains(t, w.Header().Get("Content-Type"), "text/event-stream")
 }
@@ -168,7 +168,7 @@ func TestSubscribeRunEvents_HonoursAfterEventID(t *testing.T) {
 	assert.Contains(t, w.Body.String(), "id: 2\n")
 }
 
-// run 不存在时必须是 404 Problem，而不是 200 + 空流——后者和"这条 run
+// run 不存在时必须是 404 Problem，而不是 200 + 空流，后者和"这条 run
 // 没有任何事件"完全同形。
 func TestSubscribeRunEvents_UnknownRun_Is404(t *testing.T) {
 	r := newRunControlRouter(&fakeAgentRepo{}, nil, nil)
@@ -179,7 +179,7 @@ func TestSubscribeRunEvents_UnknownRun_Is404(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 
-// 取消成功时返回的是**取消之后**的状态（不是取消前的快照）——
+// 取消成功时返回的是**取消之后**的状态（不是取消前的快照），
 // 否则前端只能靠轮询判断"到底停下来没有"。
 func TestCancelAgentRun_ReturnsPostCancelState(t *testing.T) {
 	run := newRunningRun()
@@ -250,7 +250,7 @@ func TestResumeAgentRun_RefusalsAreProblemsNotFrames(t *testing.T) {
 			r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/v1/runs/"+run.ID.String()+"/resume", nil))
 
 			require.Equal(t, http.StatusConflict, w.Code,
-				"拒绝必须发生在切进 SSE 模式之前——进了流就只能推一帧笼统的 error")
+				"拒绝必须发生在切进 SSE 模式之前，进了流就只能推一帧笼统的 error")
 			assert.Contains(t, w.Body.String(), `"type":"`+tc.wantType+`"`)
 			assert.Contains(t, w.Header().Get("Content-Type"), "application/problem+json")
 		})
@@ -270,7 +270,7 @@ func (f *fakeChunkRepo) Search(ctx context.Context, q platform.Querier, kbID uui
 }
 
 // SearchLexical 是混合检索的第二路。这条用例只关心向量那一路的映射，
-// 所以词法返回空——融合后退化为向量结果，与纯向量检索的展示一致。
+// 所以词法返回空，融合后退化为向量结果，与纯向量检索的展示一致。
 func (f *fakeChunkRepo) SearchLexical(ctx context.Context, q platform.Querier, kbID uuid.UUID, tsQuery string, topK int) ([]domain.Chunk, error) {
 	return nil, nil
 }
@@ -279,7 +279,7 @@ func (f *fakeChunkRepo) SearchLexical(ctx context.Context, q platform.Querier, k
 // 走完"把 query 变成向量"，而不需要联网、也不需要真的配一个 provider。
 //
 // 【三个都内嵌了接口】只实现这条路真正会用到的那几个方法，其余被调用时
-// 会在 nil 接口上 panic——测试写错会立刻炸。
+// 会在 nil 接口上 panic，测试写错会立刻炸。
 type fakeEmbedConfigRepo struct {
 	llm.ConfigRepo
 	model *llm.Model
@@ -311,7 +311,7 @@ func (fakeEmbedder) Dim() int { return 3 }
 // newSearchUsecase 造一个"能真的算出一个向量"的检索 Usecase。
 //
 // 【为什么必须给它一个 embedding 模型】Usecase.Search 的第一步就是把 query
-// 变成向量——那条路径走不到的话，测的就不是检索端点，而只是一次参数校验。
+// 变成向量，那条路径走不到的话，测的就不是检索端点，而只是一次参数校验。
 func newSearchUsecase(chunks []domain.Chunk) *retrieval.Usecase {
 	embedModel := &llm.Model{ID: uuid.New(), ModelID: "test-embed", Kind: llm.KindEmbedding}
 	return retrieval.NewUsecase(
@@ -372,7 +372,7 @@ func TestSearchKnowledgeBase_NoHits_IsEmptyArrayNotNull(t *testing.T) {
 	assert.NotContains(t, w.Body.String(), `"hits":null`)
 }
 
-// topK 越界返回 400，不静默夹取——调试视图上"只命中这么多"与
+// topK 越界返回 400，不静默夹取，调试视图上"只命中这么多"与
 // "被服务端截断"是两件必须分得开的事。
 func TestSearchKnowledgeBase_TopKOutOfRange_Is400(t *testing.T) {
 	kb := &knowledge.KB{ID: uuid.New(), Name: "库"}
@@ -442,7 +442,7 @@ func (f *fakeConvRepo) ListConversations(ctx context.Context, q platform.Querier
 	return f.convs, false, nil
 }
 
-// 列表端点必须沿用 v3.0 那条分页信封（items + nextCursor），不是裸数组——
+// 列表端点必须沿用 v3.0 那条分页信封（items + nextCursor），不是裸数组，
 // 两种形状并存会让前端多一套解析。
 func TestListConversations_UsesPageEnvelope(t *testing.T) {
 	conv := &conversation.Conversation{
@@ -466,7 +466,7 @@ func TestListConversations_UsesPageEnvelope(t *testing.T) {
 	assert.Nil(t, got.NextCursor, "没有下一页时是 null，前端据此收起「加载更多」")
 }
 
-// 没有任何会话时 items 必须是空数组不是 null——同一条约定。
+// 没有任何会话时 items 必须是空数组不是 null，同一条约定。
 func TestListConversations_Empty_IsEmptyArray(t *testing.T) {
 	uc := conversation.NewUsecase(&fakeConvRepo{}, nil, nil, nil, nil, nil, nil, nil)
 

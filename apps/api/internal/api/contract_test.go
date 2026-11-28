@@ -1,7 +1,7 @@
 package api
 
 // 契约里声明的状态码，和 classify 实际会返回的状态码，是两处独立写下的
-// 同一个约定——这里那条约定只有一条：父行不存在（ErrNotFound / ErrForeignKey）
+// 同一个约定，这里那条约定只有一条：父行不存在（ErrNotFound / ErrForeignKey）
 // 一律映射成 404（见 problem.go 的 classify）。契约漏写一个状态码，不会有
 // 任何东西报错，只是让按声明状态集写代码的调用方少处理一个分支。
 
@@ -73,7 +73,7 @@ func contractOperationResponses(t *testing.T, operationID string) map[string]boo
 			continue
 		}
 		// 缩进回到方法那一级（或更浅）＝这个 operation 结束了。
-		// 空行和注释不算——契约里在 responses 中间插了一行注释。
+		// 空行和注释不算，契约里在 responses 中间插了一行注释。
 		if trimmed != "" && !strings.HasPrefix(trimmed, "#") && indent < opIndent {
 			break
 		}
@@ -93,7 +93,7 @@ func contractOperationResponses(t *testing.T, operationID string) map[string]boo
 }
 
 // 【这条测试拦的是什么】契约写"这个操作只会返回 202/400/500"，而它真的会
-// 返回 404——按声明状态集写重试 / 跳转 / 日志分支的调用方会漏掉那个分支。
+// 返回 404，按声明状态集写重试 / 跳转 / 日志分支的调用方会漏掉那个分支。
 // 三个操作都会碰到"父行不存在"：上传到已删除的知识库（外键违规）、删除
 // 不存在的文档（ErrNoRows）、给已删除的知识库建会话（外键违规），而
 // classify 把这两种情况都映射成 404（issue #25）。
@@ -115,7 +115,7 @@ func TestContractDeclares404WhenParentRowIsMissing(t *testing.T) {
 			require.NotEmpty(t, codes, "契约里找不到 operationId %s 的 responses", tt.operationID)
 
 			assert.True(t, codes["404"],
-				"%s 会返回 404（%s），契约必须声明它——classify 把 ErrNotFound 和外键违规都映射成 404",
+				"%s 会返回 404（%s），契约必须声明它，classify 把 ErrNotFound 和外键违规都映射成 404",
 				tt.operationID, tt.why)
 		})
 	}

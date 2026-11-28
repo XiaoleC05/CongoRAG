@@ -1,4 +1,4 @@
-// 连真实 PostgreSQL 的集成测试——v4.0 加的那批 SQL。
+// 连真实 PostgreSQL 的集成测试，v4.0 加的那批 SQL。
 //
 // 【为什么这批 SQL 特别需要真库】它们全部是**新的写路径**，而它们都用假
 // repo 的单测覆盖着：假实现复刻的是"我以为的语义"。真库才拦得住下面这一类
@@ -50,7 +50,7 @@ func seedRun(t *testing.T, pool *pgxpool.Pool, status RunStatus, stateVersion in
 }
 
 // 【MaxStepSeq 在空表上不能炸】`max(seq)` 对空集返回 NULL，直接 Scan 进
-// int 会报类型错——而"这条 run 一步都还没跑"是最常见的状态。
+// int 会报类型错，而"这条 run 一步都还没跑"是最常见的状态。
 func TestPgRepo_MaxStepSeq_EmptyRunIsZero(t *testing.T) {
 	pool := testdb.Require(t)
 	run := seedRun(t, pool, RunRunning, CurrentStateSchemaVersion)
@@ -80,7 +80,7 @@ func TestPgRepo_MaxStepSeq_ReturnsLargest(t *testing.T) {
 }
 
 // 【UNIQUE (run_id, seq) 真的在挡重复编号】它是恢复路径从 1 重编号那个缺陷
-// 的唯一防线——而那道防线本身是"静默生效"的（失败只被记成日志）。
+// 的唯一防线，而那道防线本身是"静默生效"的（失败只被记成日志）。
 func TestPgRepo_InsertStep_DuplicateSeqIsConflict(t *testing.T) {
 	pool := testdb.Require(t)
 	ctx := context.Background()
@@ -102,7 +102,7 @@ func TestPgRepo_InsertStep_DuplicateSeqIsConflict(t *testing.T) {
 //	第一次记 = 正常路径
 //	第二次记 = 23505，且必须被分流成 ErrToolEffectApplied（不是 ErrDuplicateKey）
 //
-// 这条同时钉住了"显式命名的约束名和 pgerr.go 里那个常量对得上"——
+// 这条同时钉住了"显式命名的约束名和 pgerr.go 里那个常量对得上"，
 // 对不上的话分流静默失效，而恢复路径的整个判据就没了。
 func TestPgRepo_ToolEffectLog_DuplicateIsDetected(t *testing.T) {
 	pool := testdb.Require(t)
@@ -124,7 +124,7 @@ func TestPgRepo_ToolEffectLog_DuplicateIsDetected(t *testing.T) {
 	err = repo.RecordToolEffect(ctx, pool, step.ID, key)
 	require.Error(t, err)
 	assert.ErrorIs(t, err, platform.ErrToolEffectApplied,
-		"约束名对不上时这里会变成 ErrDuplicateKey——恢复路径的判据就没了")
+		"约束名对不上时这里会变成 ErrDuplicateKey，恢复路径的判据就没了")
 	assert.NotErrorIs(t, err, platform.ErrDuplicateKey)
 }
 
@@ -148,13 +148,13 @@ func TestPgRepo_DeleteRunCascadesToStepsAndEffects(t *testing.T) {
 	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM agent_run_steps WHERE run_id = $1`, run.ID).Scan(&steps))
 	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM tool_effect_log WHERE step_id = $1`, step.ID).Scan(&effects))
 	assert.Zero(t, steps, "step 要跟着 run 走")
-	assert.Zero(t, effects, "效果账本要跟着 step 走——留着它就是一份指向不存在步骤的账")
+	assert.Zero(t, effects, "效果账本要跟着 step 走，留着它就是一份指向不存在步骤的账")
 }
 
 // ── 状态扫描与 checkpoint 回收 ──────────────────────────────────
 
 // 【启动扫描的两条 UPDATE 必须在同一个事务里】否则会留下"run 已经不是
-// running 了、但它的 step 还在 running"的中间态——而那个中间态正是恢复
+// running 了、但它的 step 还在 running"的中间态，而那个中间态正是恢复
 // 要判读的现场，读到它会再收尾一遍。
 func TestPgRepo_InterruptRunningRuns_MarksBothRunAndSteps(t *testing.T) {
 	pool := testdb.Require(t)
@@ -175,7 +175,7 @@ func TestPgRepo_InterruptRunningRuns_MarksBothRunAndSteps(t *testing.T) {
 	// 一条**早就** interrupted 的 run：它不该出现在返回值里。
 	//
 	// 早先的实现是"改完再 SELECT 一次 status = interrupted"，于是库里所有
-	// 历史上被中断过的 run 都会跟着回来——跑了两周的库重启时，日志会把几周
+	// 历史上被中断过的 run 都会跟着回来，跑了两周的库重启时，日志会把几周
 	// 前的运行说成"这次升级掐断的"。
 	stale := seedRun(t, pool, RunInterrupted, CurrentStateSchemaVersion)
 
@@ -228,7 +228,7 @@ func TestPgRepo_ClearTerminalRunCheckpoints_OnlyClearsSnapshot(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, cleared.StateSnapshot)
 	assert.Equal(t, RunCompleted, cleared.Status, "只清快照，不动状态")
-	assert.Equal(t, "算一下", cleared.Input, "也不动 input——历史还有价值")
+	assert.Equal(t, "算一下", cleared.Input, "也不动 input，历史还有价值")
 
 	kept, err := repo.GetRun(ctx, pool, waiting.ID)
 	require.NoError(t, err)
@@ -237,7 +237,7 @@ func TestPgRepo_ClearTerminalRunCheckpoints_OnlyClearsSnapshot(t *testing.T) {
 
 // ── run 维度的事件流 ────────────────────────────────────────────
 
-// 发号从 1 开始、单调递增，`after_event_id` 是严格大于——断线续传的语义
+// 发号从 1 开始、单调递增，`after_event_id` 是严格大于，断线续传的语义
 // 全压在这三条上，而它们在假 repo 里是照抄的。
 func TestPgRepo_RunEvents_NumberingAndCursor(t *testing.T) {
 	pool := testdb.Require(t)
@@ -311,7 +311,7 @@ func TestPgRepo_UpdateAgent(t *testing.T) {
 }
 
 // 幂等键的作用域是 (endpoint, key)，而那张表的主键约束名被
-// pgerr.go 的常量直接引用——这条在真库上确认它仍然命中 ErrIdempotentHit。
+// pgerr.go 的常量直接引用，这条在真库上确认它仍然命中 ErrIdempotentHit。
 func TestPgIdempotencyStore_ReserveAndHit(t *testing.T) {
 	pool := testdb.Require(t)
 	ctx := context.Background()
@@ -345,8 +345,8 @@ func TestPgIdempotencyStore_ReserveAndHit(t *testing.T) {
 
 // 【这条测试的形状就是当初漏掉它的原因】同一个效果会被算两次：
 //
-//	执行工具时——参数来自 Eino 的事件，是**原始字节**
-//	恢复时    ——参数从 `agent_run_steps.tool_args` 读回来，而那是 **jsonb**
+//	执行工具时，参数来自 Eino 的事件，是**原始字节**
+//	恢复时    ，参数从 `agent_run_steps.tool_args` 读回来，而那是 **jsonb**
 //	             （Postgres 会重写它：冒号/逗号后加空格、键按长度重排）
 //
 // 早先 `EffectKey` 直接哈希原始字节，于是两侧算出的键必然不同，
@@ -362,7 +362,7 @@ func TestPgRepo_EffectJudgementSurvivesJSONBRoundTrip(t *testing.T) {
 
 	// 【故意用紧凑、键序 "a","b","operator" 的原始字节】jsonb 读回来会变成
 	// `{"a": 1, "b": 2, "operator": "+"}`（加了空格、键序也可能变），
-	// 两者逐字节不同——这正是当初判据失效的地方。
+	// 两者逐字节不同，这正是当初判据失效的地方。
 	rawArgs := json.RawMessage(`{"a":1,"b":2,"operator":"+"}`)
 
 	step := &Step{ID: uuid.New(), RunID: run.ID, Seq: 1, Type: StepTypeTool,
@@ -386,7 +386,7 @@ func TestPgRepo_EffectJudgementSurvivesJSONBRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, applied, "读到这一步记过账 → 恢复必须跳过重放")
 
-	// ② 两侧算出的键也必须一致——唯一约束那道兜底靠它。
+	// ② 两侧算出的键也必须一致，唯一约束那道兜底靠它。
 	assert.Equal(t, EffectKey("calculator", rawArgs), EffectKey("calculator", readBack),
 		"EffectKey 必须先规范化再哈希，否则两侧永远不同、23505 那道兜底永远不响")
 }
@@ -397,12 +397,12 @@ func TestPgRepo_EffectJudgementSurvivesJSONBRoundTrip(t *testing.T) {
 // 事件一行都不能少。
 //
 // 【为什么必须真库】判据全压在一句 `DELETE ... WHERE created_at < $1` 上，
-// 而真表的 created_at 是数据库默认值——只能靠一条 UPDATE 把被测的那几条
+// 而真表的 created_at 是数据库默认值，只能靠一条 UPDATE 把被测的那几条
 // 挪到窗口之外（生产代码里没有改这一列的入口，这是刻意的）。假 repo 那边
 // 是把同一个判据抄了一遍，抄错方向（比如写成 >）它照样绿。
 //
 // 这条也顺带钉住 migrations/0014 那条索引的存在：没有它，这句 DELETE 是
-// 一次全表顺序扫描——而这是全库增长最快的表（每个流式 token 一行）。
+// 一次全表顺序扫描，而这是全库增长最快的表（每个流式 token 一行）。
 func TestPgRepo_PruneRunEvents_OnlyDeletesOutsideTheWindow(t *testing.T) {
 	pool := testdb.Require(t)
 	ctx := context.Background()
@@ -472,7 +472,7 @@ func TestPgRepo_PruneToolEffectLog_OnlyTerminalRuns(t *testing.T) {
 	pushUpdatedAt(t, done, old)
 	doneStep := stepLedger(t, done)
 
-	// 同样旧、但被中断：一行都不能动——它随时可能被用户点恢复。
+	// 同样旧、但被中断：一行都不能动，它随时可能被用户点恢复。
 	interrupted := seedRun(t, pool, RunInterrupted, CurrentStateSchemaVersion)
 	pushUpdatedAt(t, interrupted, old)
 	interruptedStep := stepLedger(t, interrupted)

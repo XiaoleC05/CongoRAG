@@ -10,7 +10,7 @@ import (
 
 // 分页游标的编解码（issue #45）。
 //
-// 它对客户端是不透明字符串，所以"解不出来"是唯一允许的失败方式——解码器
+// 它对客户端是不透明字符串，所以"解不出来"是唯一允许的失败方式，解码器
 // 绝不能猜。一页数据少几行或多几行都不会报错，只会让用户看到重复或缺失的
 // 记录，那是最难归因的一类缺陷。
 
@@ -48,7 +48,7 @@ func TestCursor_MalformedInputsAreInvalidArgument(t *testing.T) {
 	}
 }
 
-// 空串不是"格式坏的游标"——调用方必须自己用"传没传"来判断，走到解码器
+// 空串不是"格式坏的游标"，调用方必须自己用"传没传"来判断，走到解码器
 // 的空串一律按坏值处理（否则一个空游标会被当成合法的第一页起点，
 // 掩盖调用方的逻辑错误）。
 func TestCursor_EmptyStringIsRejected(t *testing.T) {
@@ -58,7 +58,7 @@ func TestCursor_EmptyStringIsRejected(t *testing.T) {
 	assert.ErrorIs(t, err, ErrInvalid)
 }
 
-// 排序键里含分隔符是编码器不该产生、解码器也不该接受的情况——
+// 排序键里含分隔符是编码器不该产生、解码器也不该接受的情况，
 // 用 Cut（只切第一个）意味着后面的部分会原样留在并列键里，不会崩。
 func TestCursor_SeparatorInsideSortKeyDoesNotPanic(t *testing.T) {
 	got, err := DecodeCursor(EncodeCursor("a|b", "c"))
@@ -66,7 +66,7 @@ func TestCursor_SeparatorInsideSortKeyDoesNotPanic(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "a", got.SortKey)
 	assert.Equal(t, "b|c", got.Tiebreak,
-		"Cut 只切第一个分隔符，多出来的部分留在并列键里——排序键是时间戳或数字，不会出现这种情况")
+		"Cut 只切第一个分隔符，多出来的部分留在并列键里，排序键是时间戳或数字，不会出现这种情况")
 }
 
 // b64 只做 base64 那一层，让上面那几个用例能精确表达"坏在哪一步"。

@@ -3,13 +3,13 @@
  * 回滚脚本（issue #74）。
  *
  * 把 upgrade.mjs 备份下来的那一份还原回去：数据库 dump 还原 + 数据卷还原 +
- * 镜像 tag 退回去。三件事必须一起做——只还原数据库会得到"文档记录指向
+ * 镜像 tag 退回去。三件事必须一起做，只还原数据库会得到"文档记录指向
  * 已经不存在的原始文件"，只退镜像 tag 会得到"旧二进制对着新 schema"。
  *
  * 【这个脚本会销毁当前数据，所以它要求 --yes】还原数据库用的是
  * DROP DATABASE + CREATE DATABASE + pg_restore，不是"覆盖一下"：
  * 迁移之后新产生的数据（新会话、新文档、新向量）会被丢掉。这是回滚的
- * 定义，不是缺陷——但它必须是一个显式的动作，不能因为少打一个参数就发生。
+ * 定义，不是缺陷，但它必须是一个显式的动作，不能因为少打一个参数就发生。
  *
  * 用法：
  *   node scripts/rollback.mjs --dir deployments/startup --dry-run
@@ -87,7 +87,7 @@ if (!existsSync(compose.composeFile)) {
 
 const backupRoot = defaultBackupRoot(dir)
 // 【不能写成 `resolve(argValue(...)) || pickNewestBackup(...)`】resolve('')
-// 返回的是当前工作目录——一个真值。那样写的话"没传 --backup"会静默地
+// 返回的是当前工作目录，一个真值。那样写的话"没传 --backup"会静默地
 // 变成"用当前目录当备份"，然后在找不到 manifest.json 时给出一个和真实
 // 原因无关的报错。先判空，再 resolve。
 const backupArg = argValue('--backup', '')
@@ -100,7 +100,7 @@ if (backupArg) {
   const picked = pickNewestBackup(backupRoot)
   // 【清单损坏时必须拦下来，不能跳过它去选更旧的一份】回滚是最后一次机会：
   // 悄悄退回到一份更旧的备份，用户以为在还原 A、实际还原了 B，比直接报错
-  // 糟得多。原来的写法是在 sort 的比较器里 JSON.parse——目录下任何一份清单
+  // 糟得多。原来的写法是在 sort 的比较器里 JSON.parse，目录下任何一份清单
   // 坏掉都会以解析异常崩在"选备份"这一步，看不出是哪个文件、也不知道还能
   // 怎么办。这里把文件、原因、两条出路一起给出来。
   if (picked.corrupt.length) {
@@ -125,13 +125,13 @@ info(`备份目录：${backupDir}`)
 const manifestPath = join(backupDir, 'manifest.json')
 if (!existsSync(manifestPath)) {
   fail(
-    `${manifestPath} 不存在——这不是本项目产出的备份目录。\n` +
+    `${manifestPath} 不存在，这不是本项目产出的备份目录。\n` +
       '  没有清单就无法知道这份备份来自哪个版本、对应哪个卷，回滚会靠猜。',
   )
 }
 // 【清单读不出来要停在"能读懂这句话"的地方】文件在、但内容坏了（写了一半、
 // 被同步盘截断、手工编辑出错）时，裸的 JSON.parse 会抛一个带 node 内部路径的
-// SyntaxError 栈——用户看到的是 `file:///.../rollback.mjs:110:23`，而不是
+// SyntaxError 栈，用户看到的是 `file:///.../rollback.mjs:110:23`，而不是
 // "这份备份的清单坏了、你该换哪一份"。上面那条选备份的报错会把人指到 --backup，
 // 所以这条路径同样不能是一个未捕获的异常。
 let manifest
@@ -148,7 +148,7 @@ ok(`清单：${manifest.fromVersion} → ${manifest.toVersion}（备份于 ${man
 
 // 【校验哈希，不是"文件在就行"】备份是在灾难发生**之前**做的，所以它有
 // 整整一段时间可以被各种东西损坏（磁盘、同步盘、手工挪动、tc 拷贝中断）。
-// 回滚是最后一次机会——这时才发现备份是坏的，等于没有备份。校验一次哈希
+// 回滚是最后一次机会，这时才发现备份是坏的，等于没有备份。校验一次哈希
 // 的成本是几秒，换到的是"这份备份确实还是当初那一份"。
 for (const [label, entry] of [
   ['数据库 dump', manifest.database],
@@ -162,7 +162,7 @@ for (const [label, entry] of [
   }
   const actual = sha256File(p)
   if (actual !== entry.sha256) {
-    fail(`${label} 的 sha256 和清单对不上。\n  清单 ${entry.sha256}\n  实际 ${actual}\n  备份已损坏，回滚中止——用另一份备份。`)
+    fail(`${label} 的 sha256 和清单对不上。\n  清单 ${entry.sha256}\n  实际 ${actual}\n  备份已损坏，回滚中止，用另一份备份。`)
   }
   ok(`${label} 校验通过（${(size / 1024 / 1024).toFixed(2)} MiB）`)
 }
@@ -178,7 +178,7 @@ info(`.env：${envPath}`)
 const toImage = `congorag-api:${manifest.fromVersion}`
 if (!imageExists(toImage)) {
   fail(
-    `本地没有 ${toImage}——但回滚要退回的就是它。\n` +
+    `本地没有 ${toImage}，但回滚要退回的就是它。\n` +
       '  启动包是离线分发的：把升级时用的那份旧 tarball 重新 `docker load` 进来，\n' +
       '  `docker images | grep congorag` 能看到导进来的 tag。',
   )
@@ -233,7 +233,7 @@ try {
 } catch (err) {
   fail(`停容器失败：${String(err.stderr ?? err.message).trim()}`)
 }
-ok('已停（postgres 留着不动——要往它里面还原）')
+ok('已停（postgres 留着不动，要往它里面还原）')
 
 // ── 3. 还原数据库 ───────────────────────────────────────────────
 
@@ -241,7 +241,7 @@ step('还原数据库')
 
 try {
   // 【先掐掉残留连接】DROP DATABASE 只要有**任何一个**活动连接就会失败，
-  // 而失败信息是 "database congorag is being accessed by other users"——
+  // 而失败信息是 "database congorag is being accessed by other users"，
   // 它不会告诉你是谁。除了 api/worker，还可能有：用户自己开的 psql、
   // 之前 `docker compose exec` 留下的会话、连接池里还没超时的那几条。
   pgSqlOn(
@@ -287,12 +287,12 @@ const tarName = manifest.dataVolume.file
 try {
   // 【一条 sh 里做两件事，中间不落空】清空 + 解包必须连着做：分两条命令的话，
   // 中间失败会留下一个"空卷"，而那一刻用户看到的现象（文档全没了）和
-  // "回滚失败"完全一样——但实际上它只是还没解包，是可以救的。
+  // "回滚失败"完全一样，但实际上它只是还没解包，是可以救的。
   // 放在同一条 sh 的 && 里，失败时用户至少知道"卷是空的，重跑一次"。
   //
   // 【通配符覆盖点开头的文件】/data 里有 .gitkeep 之类的隐藏文件吗？没有，
   // 但 master.key 未来可能被改成点开头的名字，而且 rm 的 * 不匹配点开头是
-  // 一个经典的坑——多写两个模式让它不可能漏。
+  // 一个经典的坑，多写两个模式让它不可能漏。
   run('docker', [
     'run', '--rm',
     '-v', `${volumeName}:/data`,
@@ -333,4 +333,4 @@ console.log(`  数据库      已从 ${manifest.createdAt} 的备份还原`)
 console.log(`  数据卷      已还原（${volumeName}）`)
 console.log('')
 console.log('  打开界面确认数据回来了。')
-console.log('  【提醒】这次回滚丢掉了迁移之后新产生的数据——那是回滚的定义。')
+console.log('  【提醒】这次回滚丢掉了迁移之后新产生的数据，那是回滚的定义。')

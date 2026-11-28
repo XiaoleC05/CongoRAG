@@ -76,7 +76,7 @@ func (f *fakeRepo) DeleteByDocument(ctx context.Context, q platform.Querier, doc
 }
 
 // searchResult 让测试直接摆放"这次 Search 该返回什么"，不需要真的模拟
-// pgvector 的余弦距离计算——那部分只有连真实 Postgres 才测得出意义
+// pgvector 的余弦距离计算，那部分只有连真实 Postgres 才测得出意义
 // （见 llm 包 postgres_integration_test.go 同样的取舍）。
 func (f *fakeRepo) Search(ctx context.Context, q platform.Querier, kbID uuid.UUID, vec []float32, model string, topK int) ([]domain.Chunk, error) {
 	f.lastSearchKBID = kbID
@@ -99,7 +99,7 @@ func (f *fakeRepo) SearchLexical(ctx context.Context, q platform.Querier, kbID u
 }
 
 // fakeRegistry 只实现 EmbedChunks 真正用到的 Embedder；其余方法
-// 用不到，返回错误而不是零值——用到了就会在测试里立刻炸出来。
+// 用不到，返回错误而不是零值，用到了就会在测试里立刻炸出来。
 var _ llm.Registry = (*fakeRegistry)(nil)
 
 type fakeRegistry struct {
@@ -156,7 +156,7 @@ func (f *fakeRegistry) ResolveChatEndpoint(ctx context.Context, modelID string) 
 }
 
 // fakeEmbedder 返回确定性的向量（每个文本一个长度为 1 的向量，值是文本长度），
-// 不需要真的算语义——这一层测的是"embed 完之后有没有正确落库"，
+// 不需要真的算语义，这一层测的是"embed 完之后有没有正确落库"，
 // 不是"embedding 算得准不准"。
 type fakeEmbedder struct {
 	dim       int
@@ -183,7 +183,7 @@ func (e *fakeEmbedder) Dim() int { return e.dim }
 
 var _ llm.ConfigRepo = (*fakeConfigRepo)(nil)
 
-// fakeConfigRepo 只需要 ListModels——activeEmbeddingModel 只调这一个方法。
+// fakeConfigRepo 只需要 ListModels，activeEmbeddingModel 只调这一个方法。
 type fakeConfigRepo struct {
 	models  []*llm.Model
 	failErr error
@@ -247,7 +247,7 @@ func chatModel(id uuid.UUID, createdAt time.Time) *llm.Model {
 }
 
 // embedAndReplace 复刻 knowledge.ProcessDocument 的调用顺序：先 EmbedChunks
-// 再 ReplaceChunks（生产代码里这两步中间夹着一个事务，这里不测事务本身——
+// 再 ReplaceChunks（生产代码里这两步中间夹着一个事务，这里不测事务本身，
 // 那是 knowledge 包的测试范围）。
 //
 // 【为什么要这个辅助函数】issue #97 把 IndexDocument 拆成两半之后，
@@ -300,7 +300,7 @@ func TestEmbedChunks_NoEmbeddingModelConfigured(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// EmbedChunks + ReplaceChunks —— 先删后插的幂等性 + 落库内容
+// EmbedChunks + ReplaceChunks ， 先删后插的幂等性 + 落库内容
 // ════════════════════════════════════════════════════════════════
 
 func TestEmbedThenReplace_Success(t *testing.T) {
@@ -364,7 +364,7 @@ func TestReplaceChunks_EmptyChunks_StillClearsOldOnes(t *testing.T) {
 // 返回之后：embedding 是对上游的 HTTP 调用，调用方（knowledge.ProcessDocument）
 // 曾经把整条索引路径包在写事务里，那段往返的每一秒都占着连接池的一个
 // 连接。拆分之后这一半只发网络请求、不碰库（除了那次 ListModels 读），
-// 于是"上游失败时旧分块一条都没被动过"成了可断言的性质——以前这条性质
+// 于是"上游失败时旧分块一条都没被动过"成了可断言的性质，以前这条性质
 // 是靠事务回滚给的，现在靠"写只在另一半里"给。
 func TestEmbedChunks_Fails_LeavesExistingChunksUntouched(t *testing.T) {
 	model := embeddingModel(uuid.New(), "embed-1", time.Now())
@@ -380,7 +380,7 @@ func TestEmbedChunks_Fails_LeavesExistingChunksUntouched(t *testing.T) {
 	_, _, err := uc.EmbedChunks(context.Background(), nil, docID, []domain.Chunk{{Content: "a"}})
 
 	require.Error(t, err)
-	require.Contains(t, repo.chunks, docID, "embedding 失败时不该先删掉旧分块——文档还要靠它们被检索到")
+	require.Contains(t, repo.chunks, docID, "embedding 失败时不该先删掉旧分块，文档还要靠它们被检索到")
 	assert.Equal(t, "上一次成功索引的分块", repo.chunks[docID][0].Content)
 }
 
@@ -400,7 +400,7 @@ func TestEmbedChunks_Fails(t *testing.T) {
 // 分批：provider 对单次请求的 input 条数有上限
 // ────────────────────────────────────────────────────────────────
 
-// cappedEmbedder 模拟"单次请求最多收 max 条 input"，超了就报错——
+// cappedEmbedder 模拟"单次请求最多收 max 条 input"，超了就报错，
 // OpenAI 的 /v1/embeddings 就是这样（input 数组上限 2048），而 eino 的
 // embedder 是直通，调用方给多少条它一次发多少条。
 //
@@ -463,7 +463,7 @@ func TestEmbedChunks_LargeDocument_IsBatched(t *testing.T) {
 	assert.Equal(t, chunks, repo.chunks[docID])
 }
 
-// 分批不能改变"上游返回条数不对就报错"这条防线——每一批都要查。
+// 分批不能改变"上游返回条数不对就报错"这条防线，每一批都要查。
 func TestEmbedChunks_BatchedMismatchStillFails(t *testing.T) {
 	model := embeddingModel(uuid.New(), "embed-1", time.Now())
 	repo := newFakeRepo()
@@ -481,7 +481,7 @@ func TestEmbedChunks_BatchedMismatchStillFails(t *testing.T) {
 	assert.ErrorIs(t, err, platform.ErrUpstream)
 }
 
-// embedder 返回的向量数量和送进去的文本数量不一致——必须显式报错，
+// embedder 返回的向量数量和送进去的文本数量不一致，必须显式报错，
 // 不能假装对齐、把某一段的向量错配给另一段。
 func TestEmbedChunks_EmbedderReturnsMismatchedCount(t *testing.T) {
 	model := embeddingModel(uuid.New(), "embed-1", time.Now())
@@ -537,7 +537,7 @@ func TestDeleteByDocument_PropagatesError(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// Search —— conversation.ChunkSearcher 的实现
+// Search ， conversation.ChunkSearcher 的实现
 // ════════════════════════════════════════════════════════════════
 
 func TestSearch_Success(t *testing.T) {
@@ -626,7 +626,7 @@ func TestSearch_LexicalFailureFallsBackToVector(t *testing.T) {
 }
 
 // TopK <= 0（调用方没指定）时应该退回 Usecase 的默认值，
-// 不能把 0 原样传给 Repo.Search——LIMIT 0 会让查询直接返回空结果。
+// 不能把 0 原样传给 Repo.Search，LIMIT 0 会让查询直接返回空结果。
 func TestSearch_DefaultsTopKWhenNotSpecified(t *testing.T) {
 	model := embeddingModel(uuid.New(), "embed-1", time.Now())
 	repo := newFakeRepo()

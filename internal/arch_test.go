@@ -3,18 +3,18 @@
 // 【为什么是「只有一个测试文件的包」】守卫检查的是 internal/ 下所有一级包之间的
 // import 边，它不属于其中任何一个包：放进 knowledge 或 platform，等于让被检查者
 // 自己给自己打分；而新建 internal/arch/ 目录又要多一个非测试文件。Go 允许一个
-// 目录里只有 *_test.go（Go 1.26 实测：go test、go vet、go build ./... 都能正常
+// 目录里只有 *_test.go（Go 1.26 实测：go test / go vet / go build ./... 都能正常
 // 处理），所以 internal/arch_test.go 是这件事的最小落点。
 //
 // 【为什么用 go/parser 而不是 go list 或「编译后看 import」】两道理由：
 //  1. 守卫读的是源码的静态事实，不该为了检查依赖方向去构建整个仓库。go/parser
 //     只读文件，不碰数据库、不碰网络，断网机器与没有 Docker 的本机都能跑；
 //  2. 重构期间源码可能暂时编译不过（正在挪文件、正在改签名），但这个守卫仍然
-//     应该能回答「依赖方向有没有被破坏」——基于类型信息的实现做不到这一点。
+//     应该能回答「依赖方向有没有被破坏」，基于类型信息的实现做不到这一点。
 //
 // 【测试自身不依赖数据库/网络】：输入只有仓库里的 .go 文件 AST 和 go.mod 的
-// module 行。没有任何 HTTP 调用、pgx、testcontainers。找不到仓库根时跳过并说明
-// （见 guardRepoRoot），而不是猜一个目录去扫——扫错层的守卫会静默失效。
+// module 行。没有任何 HTTP 调用，也不碰 pgx 或 testcontainers。找不到仓库根时跳过并说明
+// （见 guardRepoRoot），而不是猜一个目录去扫，扫错层的守卫会静默失效。
 package internal
 
 import (
@@ -47,7 +47,7 @@ const (
 // allowedInternalEdges 是「internal 包依赖方向表」的可执行版本。
 //
 // 【为什么是显式边表，而不是层级数字】README 的「依赖方向」只写了三条原则
-// （业务包不 import gin / 不知道 HTTP 状态码、消费方声明 port、两个装配根），
+// （业务包不 import gin、不知道 HTTP 状态码，port 由消费方声明，装配根只有两个），
 // ADR-001 引用的「代码架构设计 §2.1 方向表」在仓库里没有落成文件。把每条允许
 // 的边单独写出来，失败信息才能指出「哪条边不请自来、该去哪解释」；换成层级
 // 序号之后，「为什么允许 ctxmgr→llm」这种问题会被压成一个数字，新增边时也
@@ -59,7 +59,7 @@ const (
 // 约定：key 是 from（import 别人的包），value 是允许它 import 的 internal 一级包。
 var allowedInternalEdges = map[string][]string{
 	// agent 是最高层的业务编排：用 llm/平台能力、arxiv 的检索客户端、domain 的
-	// 中性类型。它不 import knowledge/retrieval/conversation 的实现——需要的行为
+	// 中性类型。它不 import knowledge/retrieval/conversation 的实现，需要的行为
 	// 都由本包声明 port（见 internal/agent/port.go）。唯一的例外是流式事件类型，
 	// 见 documentedDirectionExceptions。
 	"agent": {"arxiv", "domain", "llm", "platform"},
@@ -94,7 +94,7 @@ var allowedInternalEdges = map[string][]string{
 	"visualize": {"platform"},
 
 	// prompt 是提示词注册表：纯字符串与元数据，不依赖任何内部包（叶子）。
-	// 需要提示词的包 import 它，它不 import 任何人——依赖方向永远是单向的。
+	// 需要提示词的包 import 它，它不 import 任何人，依赖方向永远是单向的。
 	"prompt": {},
 
 	// domain / platform / tokenize / grounding / testdb 没有出边：
@@ -107,12 +107,12 @@ var allowedInternalEdges = map[string][]string{
 // 【白名单不是偷懒】agent→conversation 不是随手写的：agent 的 Start/consumeEvents/
 // Resume 全都要用 conversation.EventSink 与 conversation.Event 这对 SSE 边界类型
 // （agent/usecase.go 共 11 处）。conversation 是会话流的产出方、agent 是运行流的
-// 产出方，两条流最终都由 apps/api 的 sseSink 转发——共享的是流式协议的形状，
+// 产出方，两条流最终都由 apps/api 的 sseSink 转发，共享的是流式协议的形状，
 // 不是 conversation 的业务实现。把它们搬走是正解，但会牵动 conversation/agent/
 // api 三处 20+ 个引用，放在 R3（异常/SSE 加固）同一轮做更稳。
 //
 // 每条白名单必须写清「为什么允许」和「怎么消掉」：没有还债路径的白名单会变成
-// 永久豁免。并且白名单条目必须仍然存在——边被消掉而条目没删时测试会失败，
+// 永久豁免。并且白名单条目必须仍然存在，边被消掉而条目没删时测试会失败，
 // 逼着清理（见 TestArchDependencyDirection 的「白名单过期」分支）。
 type directionException struct {
 	from string
@@ -122,7 +122,7 @@ type directionException struct {
 
 	// allowedSelectors 把白名单从「整个包」收窄到「这个包里的哪些符号」。
 	// 没有它的话，agent 以后 import conversation 取任何东西（业务用例、Repo、
-	// 常量）都会因为这条边被放行——白名单就成了一个洞。显式列符号之后，
+	// 常量）都会因为这条边被放行，白名单就成了一个洞。显式列符号之后，
 	// 只有 Event/EventSink 这两个流式边界类型可以通过。
 	allowedSelectors []string
 }
@@ -146,7 +146,7 @@ var documentedDirectionExceptions = []directionException{
 //
 // 【为什么只有 platform 例外】README 的「依赖方向」写着「业务包不 import gin」，
 // 而 platform 恰恰是 Gin 中间件（OriginCheck/Recovery/RequestID）、RFC 7807
-// Problem 与 SSE 错误分类的实现处——它是 internal 与 HTTP 框架的唯一边界。
+// Problem 与 SSE 错误分类的实现处，它是 internal 与 HTTP 框架的唯一边界。
 // 这条例外应当在 R1 的文档更新里写进 README/ADR，否则文档与实际互相打脸。
 // 除 platform 外的任何 internal 包 import gin 都直接失败：业务包只认 platform
 // 的 sentinel 与类型，不知道框架存在。
@@ -157,7 +157,7 @@ var ginAllowedImporters = map[string]string{
 // httpStatusAllowedImporters 是允许使用 net/http 状态码常量的包。
 //
 // 【判据是「状态码语义」，不是「import 了 net/http」】arxiv/llm/pdfparse 是出网
-// HTTP 客户端：它们必须看 resp.StatusCode 才知道上游成功没有——那是客户端语义，
+// HTTP 客户端：它们必须看 resp.StatusCode 才知道上游成功没有，那是客户端语义，
 // 不是本服务 API 的状态码。platform 是状态码的唯一映射点（Classify/中间件/
 // Problem）。业务包把错误往上抛 sentinel，由 apps/api 交给 platform 映射成
 // status+type，所以它们不该出现 http.StatusXxx。
@@ -202,7 +202,7 @@ var documentedHTTPStatusExceptions = []httpStatusException{
 // parsedGoFile 是扫描结果里的一只文件：仓库内相对路径（报错用）+ AST。
 //
 // fset 跟着文件一起带：AST 节点只记偏移量，把偏移量翻成 file:line 必须用
-// 解析它的那个 FileSet——守卫报错时的行号因此一定指向真实的源码位置。
+// 解析它的那个 FileSet，守卫报错时的行号因此一定指向真实的源码位置。
 type parsedGoFile struct {
 	rel  string
 	file *ast.File
@@ -214,7 +214,7 @@ type parsedGoFile struct {
 // go test 会把工作目录切到包目录（这里是 <repo>/internal），所以不能假设 cwd
 // 就是仓库根。用 runtime.Caller(0) 拿到本文件自己的绝对路径再上溯两层最稳；
 // 内联/裁剪路径导致 Caller 不可用时，退化成从 cwd 逐级向上找 go.mod。
-// 两者都失败就 t.Skip：宁可明确跳过，也不猜一个目录去扫——扫错层的守卫
+// 两者都失败就 t.Skip：宁可明确跳过，也不猜一个目录去扫，扫错层的守卫
 // 会「零违规」地全绿，比没有守卫更危险。
 func guardRepoRoot(t *testing.T) string {
 	t.Helper()
@@ -375,7 +375,7 @@ type selectorRef struct {
 // selectorRefs 返回文件里 localName.X 形态的全部选择器引用。
 //
 // 用途是把方向白名单收窄到符号级：agent import conversation 本身可以被批准，
-// 但「用了 conversation.Event」和「用了 conversation.Usecase」是两件事——
+// 但「用了 conversation.Event」和「用了 conversation.Usecase」是两件事，
 // 前者是两条流共享的协议形状，后者是依赖会话业务实现。
 func selectorRefs(parsed parsedGoFile, localName string) []selectorRef {
 	var refs []selectorRef
@@ -489,7 +489,7 @@ func displayFunc(name string) string {
 
 // TestArchDependencyDirection 断言 internal 一级包之间只存在方向表允许的 import 边。
 //
-// 失败时逐条列出：哪个包 import 了哪个包、发生在哪个文件哪一行、为什么不允许、
+// 失败时逐条列出：哪个包 import 了哪个包、发生在哪个文件哪一行，以及为什么不允许、
 // 以及「有意的架构调整该去改哪里」。
 func TestArchDependencyDirection(t *testing.T) {
 	root := guardRepoRoot(t)
@@ -534,7 +534,7 @@ func TestArchDependencyDirection(t *testing.T) {
 					}
 					// 空白 import 与 dot-import 都要拒绝：前者说明不了用途，后者会让
 					// selectorRefs 一个引用都匹配不到（conversation.Event 变成裸 Event），
-					// 白名单于是静默通过——恰好是这道守卫要防的「白名单变洞」。
+					// 白名单于是静默通过，恰好是这道守卫要防的「白名单变洞」。
 					if localName == "_" || localName == "." {
 						violations = append(violations, fmt.Sprintf(
 							"白名单越界：internal/%s 的 %s:%d 用空白/dot import 引入了 internal/%s。\n"+
@@ -582,7 +582,7 @@ func TestArchDependencyDirection(t *testing.T) {
 		if !usedExceptions[edgeKey{ex.from, ex.to}] {
 			violations = append(violations, fmt.Sprintf(
 				"白名单过期：internal/%s -> internal/%s 这条 import 边已经不存在了。\n"+
-					"  说明它已经被消掉——请删除 documentedDirectionExceptions 里的条目"+
+					"  说明它已经被消掉，请删除 documentedDirectionExceptions 里的条目"+
 					"（原收敛计划：%s），并同步 ADR。",
 				ex.from, ex.to, ex.how))
 		}
@@ -592,7 +592,7 @@ func TestArchDependencyDirection(t *testing.T) {
 }
 
 // ────────────────────────────────────────────────────────────────
-// 守卫 2：internal 包不得 import gin（platform 例外）
+// 守卫 2：internal 包不得 import gin（`platform` 例外）
 // ────────────────────────────────────────────────────────────────
 
 // TestArchInternalPackagesDoNotImportGin 断言除 platform 外，internal 一级包的
@@ -757,10 +757,10 @@ func TestArchTestdbIsOnlyImportedFromTests(t *testing.T) {
 
 // TestArchScannerSeesAllPackages 是扫描器的自检。
 //
-// 【为什么必须有这条】守卫类测试最危险的失效方式不是「报错」，而是扫描器
-// 自己坏了（定位目录失败、前缀写错、ReadDir 行为变化）却「零违规」地全绿。
+// 【为什么必须有这条】守卫类测试最危险的失效方式，是扫描器坏了却给出「零违规」。
+// 定位目录失败、前缀写错、ReadDir 行为变化，都会走到这个结局。
 // 这里断言：至少发现 8 个一级包、README 列出的八个业务包都在、每个包至少
-// 一个生产文件——任何一项不成立，另外三条守卫就不可信。
+// 一个生产文件，任何一项不成立，另外三条守卫就不可信。
 func TestArchScannerSeesAllPackages(t *testing.T) {
 	root := guardRepoRoot(t)
 	pkgs := listInternalPackages(t, root)

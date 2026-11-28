@@ -14,11 +14,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// 这一组测试用真实文件系统（t.TempDir），不是内存假实现——
+// 这一组测试用真实文件系统（t.TempDir），不是内存假实现，
 // WriteTemp 失败时的清理、tmp/ 的清扫都是 os 层面的行为，
 // 假实现里没有句柄、没有删除失败这回事，测不到。
 
-// failAfterFirstRead 第一次 Read 正常给数据，第二次返回错误——
+// failAfterFirstRead 第一次 Read 正常给数据，第二次返回错误，
 // 复刻"写到一半写端出错"（磁盘写满 ENOSPC 是最典型的一种）。
 type failAfterFirstRead struct {
 	first bool
@@ -34,7 +34,7 @@ func (r *failAfterFirstRead) Read(p []byte) (int, error) {
 
 // 【这条是#22的回归测试】WriteTemp 写失败时要把半成品删掉。原来的顺序是
 // 先 os.Remove 再由 defer 关句柄，而 Windows 上文件在打开状态下删不掉
-// （没有 FILE_SHARE_DELETE），删除错误又被 `_ =` 吞掉——半成品会永久留在
+// （没有 FILE_SHARE_DELETE），删除错误又被 `_ =` 吞掉，半成品会永久留在
 // tmp/ 里，且对 FileStore.List 不可见（它只扫 rootDir 顶层）。
 //
 // 【这条测试只有在 Windows 上才会在修复前变红】POSIX 允许 unlink 一个仍被
@@ -60,7 +60,7 @@ func TestWriteTemp_WriteFails_LeavesNoTempFile(t *testing.T) {
 // fakeTempFile 记录自己被关了几次，好让断言能说出「删的时候关了没有」。
 //
 // Close 是幂等的（真实代码在修复路径上会显式关一次、defer 再关一次），
-// 所以这里只累加计数，不做"已经关过就报错"那种断言——那会让假实现自己的
+// 所以这里只累加计数，不做"已经关过就报错"那种断言，那会让假实现自己的
 // 语义干扰被测的顺序。
 type fakeTempFile struct {
 	name       string
@@ -78,7 +78,7 @@ func (f *fakeTempFile) Name() string { return f.name }
 // 【这条是与平台无关的回归测试，钉住「先关句柄再删」这个顺序】
 //
 // 为什么必须有它：上面那条 TestWriteTemp_WriteFails_LeavesNoTempFile 只在
-// Windows 上才会在修复前变红，而 CI 跑的是 ubuntu-latest——那段顺序在 CI 上
+// Windows 上才会在修复前变红，而 CI 跑的是 ubuntu-latest，那段顺序在 CI 上
 // 从来没有门禁，改回旧写法不会被任何东西发现，只有开发者的本机会红。
 //
 // 做法是把顺序本身抽成 closeAndRemoveTempFile，再用假句柄 + 假删除函数
@@ -103,12 +103,12 @@ func TestCloseAndRemoveTempFile_ClosesBeforeRemoving(t *testing.T) {
 	assert.Equal(t, 1, removeCalls, "删除必须被尝试一次")
 	assert.Equal(t, f.name, removedName, "删的必须是这个句柄指向的文件")
 	assert.Equal(t, 1, closeCallsAtRemove,
-		"删除发生时句柄必须已经关掉——Windows 上句柄未关时的 os.Remove 会以共享冲突失败")
+		"删除发生时句柄必须已经关掉，Windows 上句柄未关时的 os.Remove 会以共享冲突失败")
 }
 
 // 关闭失败不等于不删：半成品留在 tmp/ 里没有任何好处，调用方负责把它记进
 // 日志，SweepTemp 是最后一道兜底。这条语义现有代码就是对的，只是从来没被
-// 任何断言钉住过——将来有人为了"让错误更干净"加一句 early return 就会静默
+// 任何断言钉住过，将来有人为了"让错误更干净"加一句 early return 就会静默
 // 改变行为。
 func TestCloseAndRemoveTempFile_RemoveStillAttemptedWhenCloseFails(t *testing.T) {
 	f := &fakeTempFile{name: "tmp/upload-abc123", closeErr: errors.New("close failed")}
@@ -135,7 +135,7 @@ func TestWriteTemp_Success_ReturnsPathAndSizeAndKeepsFile(t *testing.T) {
 }
 
 // 【这条是#22的另一半】tmp/ 里的陈旧半成品要有人扫。只删自己造的文件
-// （tmpFilePrefix），且只删够旧的——太新的可能正属于一次进行中的上传。
+// （tmpFilePrefix），且只删够旧的，太新的可能正属于一次进行中的上传。
 func TestSweepTemp_RemovesOnlyOldUploadFiles(t *testing.T) {
 	fs := NewLocalFileStore(t.TempDir())
 	require.NoError(t, os.MkdirAll(fs.tmpDir(), 0o755))

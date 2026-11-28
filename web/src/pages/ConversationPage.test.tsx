@@ -166,7 +166,7 @@ describe('停止生成（issue #79）', () => {
     fireEvent.click(await screen.findByRole('button', { name: '停止生成' }))
     await waitFor(() => expect(signal?.aborted).toBe(true))
 
-    // 重试入口和"已停止生成"在同一行——用户按下停止之后最可能的下一步
+    // 重试入口和"已停止生成"在同一行，用户按下停止之后最可能的下一步
     const retry = await screen.findByRole('button', { name: '重试' })
     expect(screen.getByText('已停止生成')).toBeTruthy()
 
@@ -188,7 +188,7 @@ describe('重新生成（issue #90）', () => {
     renderPage()
     await screen.findByText(answer.content)
 
-    // 失败的那一轮才给「重试」，成功的回答给的是「重新生成」——两个入口
+    // 失败的那一轮才给「重试」，成功的回答给的是「重新生成」，两个入口
     // 不是同一件事，不能同时出现。
     expect(screen.getByRole('button', { name: '重新生成' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: '重试' })).toBeNull()
@@ -207,7 +207,7 @@ describe('重新生成（issue #90）', () => {
     expect(screen.getByText(answer.content)).toBeTruthy()
   })
 
-  it('重新生成用的是新的幂等键——不是同一次尝试的重放', async () => {
+  it('重新生成用的是新的幂等键，不是同一次尝试的重放', async () => {
     mockHistory([question, answer])
     vi.mocked(streamChat).mockResolvedValue(null)
 
@@ -232,7 +232,7 @@ describe('重新生成（issue #90）', () => {
     }
   })
 
-  // 失败的那一轮：入口是「重试」，而且点它要真的重新调一次模型（新键）——
+  // 失败的那一轮：入口是「重试」，而且点它要真的重新调一次模型（新键），
   // 复用同一个键是"把上一轮的事件补发一遍"，而上一轮记下来的终态就是那条
   // error 帧，用户会立刻再看到同一个错误。
   it('失败的那一轮给的是「重试」，且不是同键重放', async () => {
@@ -254,7 +254,7 @@ describe('重新生成（issue #90）', () => {
   // README §16：返回 Promise 的操作要看得见"正在做"，并且不能重复提交。
   it('重试进行中：那一行显示「重试中…」，按钮不再可点', async () => {
     mockHistory([question, failedAnswer])
-    // 这次让它挂着不结束——那就是"正在重试"。
+    // 这次让它挂着不结束，那就是"正在重试"。
     vi.mocked(streamChat).mockImplementation(() => new Promise<number | null>(() => {}))
 
     renderPage()
@@ -262,7 +262,7 @@ describe('重新生成（issue #90）', () => {
     fireEvent.click(screen.getByRole('button', { name: '重试' }))
 
     expect(await screen.findByText('重试中…')).toBeTruthy()
-    // 按钮本身没了——防重复提交不靠"点了没反应"
+    // 按钮本身没了，防重复提交不靠"点了没反应"
     expect(screen.queryByRole('button', { name: '重试' })).toBeNull()
     // 整页的发送位置换成了停止，用户随时能收回这次重试
     expect(screen.getByRole('button', { name: '停止生成' })).toBeTruthy()
@@ -273,7 +273,7 @@ describe('重新生成（issue #90）', () => {
 //
 // 这个标记原来写在**请求发出之前**：一次根本没到服务端的重新生成（后端没起、
 // 代理断了）会在界面上同时留下红色「生成失败」和旧回答下面的「已被重新生成」
-// ——两句互相矛盾，而那一轮从没被重新生成过、也没有任何新分支。
+// 两句互相矛盾，而那一轮从没被重新生成过、也没有任何新分支。
 describe('重新生成：失败时不改标记（issue #90）', () => {
   it('请求出错时，旧回答不标「已被重新生成」', async () => {
     mockHistory([question, answer])
@@ -283,7 +283,7 @@ describe('重新生成：失败时不改标记（issue #90）', () => {
     // **自己把错误吃下来交给 onError**（`lib/streamChat.ts` 的 catch：
     // 没被中止就调 onError），只有中止那一条路不调。用一个会 throw 的假实现
     // 测出来的是"假实现和真实现不一样"，不是产品行为。
-    // 签名是 (conversationId, text, idempotencyKey, callbacks, signal)——
+    // 签名是 (conversationId, text, idempotencyKey, callbacks, signal)，
     // 少写一个参数的话 `callbacks` 收到的是那个幂等键字符串，`onError` 是
     // undefined，报出来的是"类型不对"而不是产品行为。
     vi.mocked(streamChat).mockImplementation(async (_id, _text, _key, callbacks) => {
@@ -299,7 +299,7 @@ describe('重新生成：失败时不改标记（issue #90）', () => {
 
     // 报错出现了（这一轮确实失败了）。
     expect(await screen.findByText('生成失败')).toBeTruthy()
-    // 而旧回答**没有**被标成"已被重新生成"——它没有被替代过。
+    // 而旧回答**没有**被标成"已被重新生成"，它没有被替代过。
     expect(screen.queryByText('已被重新生成')).toBeNull()
   })
 })

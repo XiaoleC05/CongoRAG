@@ -32,8 +32,8 @@ const residual = (err: unknown) =>
 /**
  * 设置页：provider / 模型管理（issue #83）。
  *
- * 【它和引导页的分工】OnboardingPage 是"首次配置"——一个都还没有的时候
- * 挡在主界面前的那一步；这一页是"日常管理"——已经能用之后回来看配了什么、
+ * 【它和引导页的分工】OnboardingPage 是"首次配置"，一个都还没有的时候
+ * 挡在主界面前的那一步；这一页是"日常管理"，已经能用之后回来看配了什么、
  * 再加一条。两者共用同一批端点（`GET / POST /api/v1/providers`），
  * 所以字段、校验、换 embedding 模型的确认流程都应当一致；差别只在这一页
  * 不再挡路，也不负责"配置完就进主界面"。
@@ -45,7 +45,7 @@ const residual = (err: unknown) =>
  *     （`DELETE /api/v1/models/{id}`）。
  *   - 不能：改 / 删**接入本身**（Base URL、API Key 那一层）。
  *     `/api/v1/providers` 下只有 get 和 post 两个操作，既没有 PATCH 也
- *     没有 DELETE。**没有端点就不放入口**——界面上的每个按钮背后都必须
+ *     没有 DELETE。**没有端点就不放入口**，界面上的每个按钮背后都必须
  *     有一个真实存在的端点，做一个点了没反应的按钮，用户只会以为是自己
  *     点错了。这一条不是"暂时没做"：provider 下挂着模型与用量记录，
  *     删它会连带删掉这些，而真实需求是"换个 Key 继续用同一个 provider"，
@@ -89,7 +89,7 @@ export default function SettingsPage() {
           和"新增接入"挤在一行会把说明压成一条窄柱，读起来比多占一行更糟。
           【阈值是 lg（1024）】和知识库详情页同一个实测结论：768px 上侧栏展开
           占 256px、p-6 再吃掉 48px，正文只剩 512px，而这一页的说明文字要
-          583px——640（sm）就横排会在平板上溢出（实测 887 > 768）。 */}
+          583px，640（sm）就横排会在平板上溢出（实测 887 > 768）。 */}
       <header className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h1 className="text-xl font-semibold">设置</h1>
@@ -144,11 +144,11 @@ export default function SettingsPage() {
                 很小，省掉的是一轮"这里为什么不能改"的困惑。
                 【Base URL / Key 那一层的口径】provider 本身没有 PATCH/DELETE
                 （契约里 /api/v1/providers 只有 get / post），所以换 Key 的
-                唯一路径是新增一条接入——这不是"暂时没做"，是有意的：
+                唯一路径是新增一条接入，这不是"暂时没做"，是有意的：
                 provider 下挂着模型与用量记录，删它会连带删掉这些。 */}
             <p className="text-muted-foreground mt-4 text-xs">
               模型条目可以改（名字、能力、上下文窗口），也可以删。接入本身
-              （Base URL / API Key）改不了，只能新增一条——同一类模型里
+              （Base URL / API Key）改不了，只能新增一条，同一类模型里
               生效的是保存时间最新的那一条。
             </p>
           </section>
@@ -193,11 +193,11 @@ export default function SettingsPage() {
  * 【判据是"同 kind 里 createdAt 最新的那一个"】契约里没有"当前选中"这个
  * 标记，后端按 `internal/llm/model.go` 的 `LatestByKind` 现算。前端复刻
  * 同一段（`lib/activeModel.ts` 的 `latestChatModel` + `useProviders.ts` 的
- * `latestEmbeddingModel`）——**三处必须一起改**，不跟改的后果是这里显示
+ * `latestEmbeddingModel`），**三处必须一起改**，不跟改的后果是这里显示
  * 一个过期的模型名，不报错、只是信息是假的。
  *
  * 【向量维度为什么要单独露出来】引导页写着"这一步需要几秒钟"（探测维度），
- * 但探测结果之前没有任何地方能回看——用户没法确认"库里现在的向量列是什么
+ * 但探测结果之前没有任何地方能回看，用户没法确认"库里现在的向量列是什么
  * 形状"。issue #83 点名要补的就是这一格。
  */
 function CurrentModels({ providers }: { providers: ProviderWithModels[] }) {
@@ -249,7 +249,7 @@ function CurrentModels({ providers }: { providers: ProviderWithModels[] }) {
  * 按厂商分组。
  *
  * 【分组键取 baseUrl 的主机名】契约里 `ProviderWithModels` 没有厂商字段
- * （只有 baseUrl / createdAt / models），所以"厂商"是推出来的——见
+ * （只有 baseUrl / createdAt / models），所以"厂商"是推出来的，见
  * ProviderGroup.tsx 的注释：这是近似，只影响排版。
  *
  * 【保持后端的顺序】组的顺序按某个 provider 第一次出现的顺序定，
@@ -257,7 +257,7 @@ function CurrentModels({ providers }: { providers: ProviderWithModels[] }) {
  * 更接近他的记忆（最新配的通常是他现在关心的）。
  *
  * 【URL 解析失败时不抛异常】baseUrl 是用户手填的，历史数据里可能有
- * 不合法的值（比如少了协议头）。`new URL` 抛异常会把整页打挂——
+ * 不合法的值（比如少了协议头）。`new URL` 抛异常会把整页打挂，
  * 退化成"用原始字符串当组名"，至少还能看见这条配置。
  */
 function groupByVendor(
@@ -299,7 +299,7 @@ function SkeletonList() {
  *
  * 【实际很难走到】主界面的路由守卫（router.tsx 的 RequireProvider）在
  * 一个 provider 都没有时会把人送回引导页，所以正常路径上这一页至少有
- * 一条。留着它是因为"进不来"和"进来之后崩掉"是两件事——数据真的为空时
+ * 一条。留着它是因为"进不来"和"进来之后崩掉"是两件事，数据真的为空时
  * 上面那张表会渲染成一片空白。留着出口（新增接入）比留一个死胡同好。
  */
 function EmptyState({ onAdd }: { onAdd: () => void }) {

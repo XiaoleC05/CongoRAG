@@ -19,7 +19,7 @@ import (
 // 每条测试对应 helperDoc 里点名的一种失败模式，缺一条就等于没验收。
 
 // newTestBox 用一个固定的随机密钥构造一个 box，绕开 resolveMasterKey 的
-// 文件系统 I/O——这里只测 Seal/Open 本身的密码学性质。
+// 文件系统 I/O，这里只测 Seal/Open 本身的密码学性质。
 func newTestBox(t *testing.T) SecretBox {
 	t.Helper()
 	key := make([]byte, masterKeyBytes)
@@ -30,7 +30,7 @@ func newTestBox(t *testing.T) SecretBox {
 	return box
 }
 
-// 基本往返：加密再解密，必须拿回原文。这是其余测试的前提——
+// 基本往返：加密再解密，必须拿回原文。这是其余测试的前提，
 // 如果连这条都不过，后面的失败测试就没有意义。
 func TestSecretBox_SealOpen_RoundTrip(t *testing.T) {
 	box := newTestBox(t)
@@ -46,7 +46,7 @@ func TestSecretBox_SealOpen_RoundTrip(t *testing.T) {
 
 // 测试 1（清单第一条）：同一段明文加密两次，密文必须不同。
 //
-// 这条抓的是 nonce 复用——如果 Seal 每次用固定 nonce 或从计数器取,
+// 这条抓的是 nonce 复用，如果 Seal 每次用固定 nonce 或从计数器取,
 // 相同输入会产生相同密文，攻击者不用破解算法就能看出"这两个用户
 // 用了同一个 Key"。加密算法本身正确、测试却会一直绿,直到这里加上
 // 这条断言。
@@ -60,14 +60,14 @@ func TestSecretBox_Seal_NondeterministicAcrossCalls(t *testing.T) {
 		ciphertext, err := box.Seal(plaintext)
 		require.NoError(t, err)
 		key := string(ciphertext)
-		assert.False(t, seen[key], "第 %d 次加密的密文和之前某一次重复了——nonce 可能被复用了", i)
+		assert.False(t, seen[key], "第 %d 次加密的密文和之前某一次重复了，nonce 可能被复用了", i)
 		seen[key] = true
 	}
 }
 
 // 测试 2（清单第二条）：用错误的主密钥解密，必须返回 error，不能是垃圾明文。
 //
-// 两个不同密钥构造出的 aesGCMBox 之间没有任何关系——用 B 的密钥去解
+// 两个不同密钥构造出的 aesGCMBox 之间没有任何关系，用 B 的密钥去解
 // A 加密的密文，GCM 的认证标签校验不通过，必须报错。
 func TestSecretBox_Open_WrongKeyFails(t *testing.T) {
 	boxA := newTestBox(t)
@@ -83,7 +83,7 @@ func TestSecretBox_Open_WrongKeyFails(t *testing.T) {
 
 // 测试 3（清单第三条）：密文改一个字节，解密必须失败。
 //
-// 这条验证的是 GCM 的认证标签真的在起作用——如果 Open 只解密不校验
+// 这条验证的是 GCM 的认证标签真的在起作用，如果 Open 只解密不校验
 // 标签（比如错误地用了不校验完整性的模式），篡改后的密文会"解密"出
 // 一段乱码但不报错，调用方拿到的是被动过的数据却以为是合法的。
 func TestSecretBox_Open_TamperedCiphertextFails(t *testing.T) {
@@ -126,7 +126,7 @@ func TestSecretBox_SealOpen_EmptyPlaintext(t *testing.T) {
 // ────────────────────────────────────────────────────────────────
 
 // ① 环境变量非空时，优先用它，即使文件路径上还有另一把密钥。
-// 这条防的是"改错了优先级"——如果实现里两个 if 顺序写反，
+// 这条防的是"改错了优先级"，如果实现里两个 if 顺序写反，
 // 用户显式配置的 CONGORAG_MASTER_KEY 会被文件里的旧密钥悄悄覆盖。
 func TestResolveMasterKey_EnvTakesPriorityOverFile(t *testing.T) {
 	dir := t.TempDir()
@@ -164,7 +164,7 @@ func TestResolveMasterKey_ReadsExistingFile(t *testing.T) {
 }
 
 // ③ 文件不存在时自动生成，且两次启动（两次调用 resolveMasterKey）
-// 读到的是同一把密钥——这是"密钥固定下来"这句话的可执行验证：
+// 读到的是同一把密钥，这是"密钥固定下来"这句话的可执行验证：
 // 如果每次都重新生成，之前加密的所有 API Key 全部变得解不开。
 func TestResolveMasterKey_GeneratesAndPersists(t *testing.T) {
 	dir := t.TempDir()
@@ -181,14 +181,14 @@ func TestResolveMasterKey_GeneratesAndPersists(t *testing.T) {
 	assert.Equal(t, first, second, "第二次必须读到同一把密钥，不能每次启动都生成新的")
 }
 
-// ③ 的并发版本：全新安装（没有 data/master.key）时两个进程同时启动——
+// ③ 的并发版本：全新安装（没有 data/master.key）时两个进程同时启动，
 // 文档里写明的 `make dev` 和 `make dev-worker` 各占一个终端，或者 api 与
 // worker 两个容器同时起。同一个路径上只能有一把密钥，而且每个调用拿到的
 // 必须是磁盘上那把。
 //
 // 【修复前这条一定失败】原实现是每个调用各 rand.Read 一把、再用
 // O_CREATE|O_TRUNC 覆盖写：8 个调用会返回 8 把不同的密钥，只有最后写入者
-// 那把留在磁盘上，落败方保留一把不落任何介质的密钥——它封的密文（BYOK 的
+// 那把留在磁盘上，落败方保留一把不落任何介质的密钥，它封的密文（BYOK 的
 // provider API Key）重启后永远解不开，用户只能重填。
 func TestResolveMasterKey_ConcurrentGenerationConvergesToOneKey(t *testing.T) {
 	dir := t.TempDir()
@@ -216,7 +216,7 @@ func TestResolveMasterKey_ConcurrentGenerationConvergesToOneKey(t *testing.T) {
 		require.NoError(t, errs[i], "第 %d 个进程解析主密钥失败", i)
 		require.Len(t, keys[i], masterKeyBytes)
 		assert.Equal(t, keys[0], keys[i],
-			"第 %d 个进程拿到的密钥和第一个不一样——落败方会持有不落磁盘的密钥", i)
+			"第 %d 个进程拿到的密钥和第一个不一样，落败方会持有不落磁盘的密钥", i)
 	}
 
 	// 磁盘上那把必须就是所有人拿到的那把（"绝不返回不在磁盘上的密钥"）。
@@ -232,7 +232,7 @@ func TestResolveMasterKey_ConcurrentGenerationConvergesToOneKey(t *testing.T) {
 }
 
 // 落在"文件已创建、内容还没写完"窗口里的读者必须等它写完，而不是把空文件
-// 当成损坏的密钥直接返回错误——修复前这条读法会报
+// 当成损坏的密钥直接返回错误，修复前这条读法会报
 // must decode to 32 bytes, got 0，进程启动即失败。
 func TestReadPersistedMasterKey_WaitsForInFlightWrite(t *testing.T) {
 	dir := t.TempDir()
@@ -254,7 +254,7 @@ func TestReadPersistedMasterKey_WaitsForInFlightWrite(t *testing.T) {
 }
 
 // 但等待要有上限：一个真正空着（或写了一半就崩了）的 master.key 不能把
-// 启动流程挂死，也不能悄悄生成一把新的——必须报出"这个文件不是一把密钥"。
+// 启动流程挂死，也不能悄悄生成一把新的，必须报出"这个文件不是一把密钥"。
 func TestReadPersistedMasterKey_EmptyFileFailsBounded(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "master.key")
 	require.NoError(t, os.WriteFile(path, nil, 0o600))
@@ -270,7 +270,7 @@ func TestReadPersistedMasterKey_EmptyFileFailsBounded(t *testing.T) {
 // 测试 4（清单第四条）：自动生成的 master.key 权限必须是 0600。
 //
 // 【平台差异见 secretbox.go 顶部的注释】Windows 不模拟 POSIX 权限位，
-// os.WriteFile 请求的 0600 在这台机器上不会真的生效——这不是代码的 bug,
+// os.WriteFile 请求的 0600 在这台机器上不会真的生效，这不是代码的 bug,
 // 是这台开发机的平台限制。生产部署目标是 Linux 容器,这条断言在那里才
 // 有意义，所以严格校验只在非 Windows 上跑；Windows 上退化成"文件确实
 // 被创建了"这条弱得多的检查，避免用一个平台差异冒充代码错误。
@@ -300,7 +300,7 @@ func TestResolveMasterKey_InvalidHexFails(t *testing.T) {
 }
 
 // 长度不对（比如给了一个 16 字节的 AES-128 密钥）必须报错，
-// 不能默默截断或补零凑成 32 字节——那样密钥的实际强度和用户以为的不一致。
+// 不能默默截断或补零凑成 32 字节，那样密钥的实际强度和用户以为的不一致。
 func TestResolveMasterKey_WrongLengthFails(t *testing.T) {
 	shortKey := make([]byte, 16)
 	_, err := rand.Read(shortKey)

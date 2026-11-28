@@ -3,7 +3,7 @@
 // 【为什么这条必须连真库】契约（contracts/openapi.yaml 的知识库列表）
 // 承诺"按创建时间倒序"，而这个承诺完整地落在 postgres.go 里那一句
 // `ORDER BY created_at DESC` 上。单元测试用的是 fakeRepo，它的 List
-// 直接返回 `Create` 按插入顺序 append 的切片——**恰好是相反的升序**，
+// 直接返回 `Create` 按插入顺序 append 的切片，**恰好是相反的升序**，
 // 所以"新知识库排在最前"这件事在单测里从来没有被验证过。
 //
 // 【它挡的是什么】把 `ORDER BY created_at DESC` 整句删掉、或者写成 ASC，
@@ -57,7 +57,7 @@ func TestIntegration_List_ReturnsNewestFirst(t *testing.T) {
 	// 它挡的是"ORDER BY 只对某一段生效"这类写错（比如排序被写进了子查询）。
 	for i := 1; i < len(got); i++ {
 		require.False(t, got[i].CreatedAt.After(got[i-1].CreatedAt),
-			"第 %d 条（%s @ %s）比第 %d 条（%s @ %s）更新——列表必须按 created_at 倒序",
+			"第 %d 条（%s @ %s）比第 %d 条（%s @ %s）更新，列表必须按 created_at 倒序",
 			i, got[i].Name, got[i].CreatedAt, i-1, got[i-1].Name, got[i-1].CreatedAt)
 	}
 

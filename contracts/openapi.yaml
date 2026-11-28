@@ -5,10 +5,10 @@ info:
   # 契约版本跟产品版本走，由发布脚本在发布前断言它与 tag 一致（ADR-002）。
   #
   # 【兼容性承诺的边界是路径里的 /api/v1，不是这个号】它标记的是"这份契约
-  # 属于哪一个产品版本"，不是稳定性保证——读者不要把它当兼容性承诺读。
+  # 属于哪一个产品版本"，不是稳定性保证，读者不要把它当兼容性承诺读。
   #
   # 【必须加引号】不加的话 YAML 会把 2.0 解析成浮点数，而 info.version 的
-  # 类型是 string——校验会报 "Incorrect type. Expected string"。
+  # 类型是 string，校验会报 "Incorrect type. Expected string"。
   version: "6.7.1"
   description: |
     依靠上下文提供 RAG 服务的全栈开源工具
@@ -21,7 +21,7 @@ servers:
     description: 本地开发
 
 # ══════════════════════════════════════════════════════════════
-# paths —— 有哪些 URL，每个支持什么方法
+# paths ， 有哪些 URL，每个支持什么方法
 #
 # operationId 用来当生成出来的函数名，要有业务含义且全局唯一。
 # 状态码必须加引号：'200' 是字符串，200 会被解析成数字。
@@ -50,7 +50,7 @@ paths:
   #
   # 【为什么和 /healthz 分成两个端点】两个问题、两个消费者、两个结论：
   # 存活探针回答"要不要重启我"，就绪探针回答"要不要给我发流量"。合成一个
-  # 会让编排器在数据库抖动时反复重启实例——那是把一次网络抖动升级成一次
+  # 会让编排器在数据库抖动时反复重启实例，那是把一次网络抖动升级成一次
   # 停机（见 internal/api/server.go 里 Healthz 的注释）。
   #
   # 响应体的形状和 /healthz 保持一致，一个 curl / 一个解析器通吃。
@@ -221,7 +221,7 @@ paths:
                   type: string
                   format: binary
       responses:
-        # 202 = 已接受，但处理还没完成——文档此刻是 queued 状态，
+        # 202 = 已接受，但处理还没完成，文档此刻是 queued 状态，
         # 真正的 parse/chunk/embed/index 由 worker 异步做。
         # 不是 201：201 暗示"资源已经完整创建好了"，这里只是排上了队。
         '202':
@@ -404,7 +404,7 @@ paths:
   # ── 知识库：整库重新索引 ────────────────────────────────────
   #
   # 粒度与单文档那条的区别只在范围：一个库里的全部文档一起重排。
-  # 判断该用哪一条的判据是「影响面」——换 embedding 模型影响全库（走
+  # 判断该用哪一条的判据是「影响面」，换 embedding 模型影响全库（走
   # createProvider 那条路，服务端自己决定要重建多少），而"这个库的向量
   # 看着不对"是局部怀疑，用这一条。
   /api/v1/knowledge-bases/{id}/reindex:
@@ -436,7 +436,7 @@ paths:
   #
   # 【为什么需要它】这是 RAG 项目里唯一能直接看见检索质量的地方：用户能
   # 看到的通常只有最终答案和 citation 徽标，"为什么这个问题答错了"完全
-  # 无法自查——是没检索到、排序不对，还是检索对了而生成跑偏。离线 eval
+  # 无法自查，是没检索到、排序不对，还是检索对了而生成跑偏。离线 eval
   # 是批量测量，这个是单次在线探查，两者测的层次不同。
   #
   # 【按知识库限定范围】与 POST /knowledge-bases/{id}/reindex 同一条既有
@@ -472,7 +472,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         # 检索要先把 query 变成向量，而这一步模型侧会失败（Key 不对、
-        # 配额用完、网络不通）——那和聊天路径上的上游故障是同一类，
+        # 配额用完、网络不通），那和聊天路径上的上游故障是同一类，
         # 502 而不是 500：错的不是我们，排查方向也不同。
         '502':
           description: 上游模型服务出错
@@ -486,7 +486,7 @@ paths:
   # ── 写作 Copilot（科研助手 M6）────────────────────────────────
   #
   # 【它和聊天的区别】聊天是"一问一答"；写作 Copilot 的输出是**可直接
-  # 编辑的草稿**——相关工作综述、章节提纲、摘要初稿。它复用同一套检索与
+  # 编辑的草稿**，相关工作综述、章节提纲、摘要初稿。它复用同一套检索与
   # 引用数据，但提示词要求模型按学术写作的体例组织段落并逐句标注 [n]。
   /api/v1/knowledge-bases/{id}/writing:
 
@@ -617,7 +617,7 @@ paths:
   # 与任务超时（32 MiB / 30 分钟）卡住了一份大文档，也需要只重跑那一份。
   #
   # 【为什么要重建整库而不是只重建丢失的】清空发生在换模型那一刻，之后
-  # 哪一份缺向量是可以查出来的——但"只补缺的"会让库里的向量来自两个不同
+  # 哪一份缺向量是可以查出来的，但"只补缺的"会让库里的向量来自两个不同
   # 时间点，而模型的向量空间只对同一批数据稳定。全量重建是唯一能保证
   # 检索结果一致的选项，代价由用户确认（见 createProvider 的 409）。
   /api/v1/documents/{id}/reindex:
@@ -634,7 +634,7 @@ paths:
       operationId: reindexDocument
       summary: 重新索引一份文档（重新切分、向量化、入库）
       responses:
-        # 202：和上传一样，只是"排上了队"——真正干活的是 worker，
+        # 202：和上传一样，只是"排上了队"，真正干活的是 worker，
         # 文档此刻是 queued 状态，前端已有的轮询会自然跟上。
         '202':
           description: 已排入处理队列
@@ -725,7 +725,7 @@ paths:
   #
   # 【为什么单独一个端点，不复用 /documents/{id}】后者返回 JSON 元信息，
   # 混在一起要么给 JSON 塞 base64（体积 ×1.33、前端还得解），要么按
-  # Accept 头分叉响应类型——都不如一个明确的二进制端点干净。
+  # Accept 头分叉响应类型，都不如一个明确的二进制端点干净。
   /api/v1/documents/{id}/file:
 
     parameters:
@@ -896,7 +896,7 @@ paths:
 
         【为什么排序键不是 createdAt】这个列表的用处是"回到刚才那个会话"，
         而一个三天前建的会话可能刚刚才被用过。按创建时间排会让它沉到列表
-        底部，用户每次都得往下翻——列表的意义正好没了。
+        底部，用户每次都得往下翻，列表的意义正好没了。
 
         【形状与另外三个列表一致】items + nextCursor，不是裸数组
         （v3.0 把三个列表端点统一成了这个形状，新端点跟着走，
@@ -955,7 +955,7 @@ paths:
       summary: 删除一个会话（连带它的消息、事件与摘要）
       description: |
         级联硬删：消息、SSE 事件、计数器、摘要都跟着走。这与删除知识库的
-        做法一致——方案定的是级联硬删，不留软删状态（软删会让"删了还在
+        做法一致，方案定的是级联硬删，不留软删状态（软删会让"删了还在
         被检索到"这种事发生）。
 
         删掉之后这条会话的消息再也拉不回来，**包括其中的回答与引用**。
@@ -1072,7 +1072,7 @@ paths:
         '200':
           description: |
             SSE 流。把 event_id > after_event_id 的事件补发一遍，然后结束响应。
-            【它不持有连接等新事件】——那条承诺从来没有被实现，本地单机场景
+            【它不持有连接等新事件】，那条承诺从来没有被实现，本地单机场景
             下也没有意义。要看某一轮后续的内容用 POST messages 的幂等键补发
             （见 docs/sse-protocol.md「幂等与断线的闭环」）。
           content:
@@ -1138,7 +1138,7 @@ paths:
   #
   # 【为什么只做按模型聚合】按会话聚合要 JOIN messages，而只有聊天主路径
   # 会填 message_id（摘要压缩、记忆抽取、文档索引都说明不了归属，留着
-  # NULL）——按会话加起来会天然少于总量，那个不一致几乎必然被用户发现。
+  # NULL），按会话加起来会天然少于总量，那个不一致几乎必然被用户发现。
   # 先把这个限制摆在明面上，等真要做的时候再决定 NULL 行怎么归属。
   #
   # 不做前端页面：那属于后续工作，这里只保证"能答出我用了多少"。
@@ -1146,7 +1146,7 @@ paths:
   #
   # 【为什么是 /models/{id} 而不是嵌在 provider 下面】模型的 id 是全局唯一的
   # （llm_models 的主键），而"它属于哪个 provider"这件事是配置的一部分、
-  # 不是路径的一部分——把 provider 编进路径会多出一个"移动模型到另一个
+  # 不是路径的一部分，把 provider 编进路径会多出一个"移动模型到另一个
   # provider"的语义，而那个动作没有意义（模型名只在它自己的接入点下有效）。
   /api/v1/models/{id}:
 
@@ -1205,7 +1205,7 @@ paths:
         ⚠️ **它的 token 用量记录会跟着一起删掉。** `token_usage.model_id`
         的外键是 `ON DELETE CASCADE`（migrations/0003），所以这条模型的
         历史用量（`GET /api/v1/usage` 里那些数字）一并消失。**这是既有的
-        表结构决定的，不是这次新引入的行为**——前端在确认框里要写明这一点。
+        表结构决定的，不是这次新引入的行为**，前端在确认框里要写明这一点。
       responses:
         '204':
           description: 删掉了
@@ -1351,7 +1351,7 @@ paths:
       summary: 改一个 Agent 的配置（名称 / 描述 / system prompt / 工具集）
       description: |
         **整体替换，不是字段级合并**：请求体里给的字段就是改完之后的值，
-        没给的字段按"清空"处理（这与 PATCH 的一般约定不同，是有意的——
+        没给的字段按"清空"处理（这与 PATCH 的一般约定不同，是有意的，
         `instruction` 与 `toolNames` 的语义是"这个 Agent 现在是什么"，
         留空本身就表示"没有"；字段级合并会让"想清空 system prompt"
         这件事表达不出来）。
@@ -1409,7 +1409,7 @@ paths:
     post:
       operationId: startAgentRun
       summary: |
-        启动一次 Agent 执行，响应是 SSE 流（text/event-stream）——
+        启动一次 Agent 执行，响应是 SSE 流（text/event-stream），
         和 sendMessage 同一个模式,帧格式见 docs/sse-protocol.md。
 
         **流的首帧永远是 `run_started`**（data: {"runId": ...}），
@@ -1434,7 +1434,7 @@ paths:
 
             保留窗口与会话消息那条路径共用同一个值（24 小时，见
             docs/adr/008-idempotency-replay-window.md）。过期之后同一个键
-            可以重新执行——这是有意的产品语义，不是缺陷。
+            可以重新执行，这是有意的产品语义，不是缺陷。
           schema:
             type: string
             maxLength: 255
@@ -1480,7 +1480,7 @@ paths:
       summary: |
         补发一条 run 已经记录的事件（run 维度的断线重订阅）。
 
-        **补发完已有的历史就结束响应**，不持有连接等新事件——与会话维度那条
+        **补发完已有的历史就结束响应**，不持有连接等新事件，与会话维度那条
         GET /conversations/{id}/events 是同一条语义。要看后续内容就再连一次。
 
         `after_event_id` 省略时从 0 开始，也就是把这条 run 的事件从头补发
@@ -1522,7 +1522,7 @@ paths:
       summary: |
         取消一次在途的 Agent 运行。
 
-        取消后 run 的状态是 `cancelled`（不是 `failed`）——两者对用户的含义
+        取消后 run 的状态是 `cancelled`（不是 `failed`），两者对用户的含义
         完全不同：前者是他自己要求的，后者是出错了。已经跑到终态的 run
         不可取消（409 conflict），没跑完的那一步保持 `interrupted`
         （取消发生在 run 层，step 没有 cancelled 这一态）。
@@ -1560,14 +1560,14 @@ paths:
         首帧同样是 run_started。
 
         **先检查再开流**：所有拒绝理由都在这条请求变成流之前判掉，
-        所以下面那三种 409 是正常的 Problem 响应，而不是流里的一帧——
+        所以下面那三种 409 是正常的 Problem 响应，而不是流里的一帧，
         客户端能按 type 给出准确的下一步提示。
 
         拒绝的三种情况：
         - `conflict`：只有 interrupted 的 run 可以恢复（别的状态要么已经
           结束、要么正在跑）。
         - `state_schema_version_mismatch`：这条 run 的快照是旧版本的代码
-          写的，结构已经不兼容——明确拒绝并提示重新发起，而不是硬解出
+          写的，结构已经不兼容，明确拒绝并提示重新发起，而不是硬解出
           一个半截状态。
         - `tool_effect_already_applied` / `replay_unsafe`：没跑完的那一步
           不允许被平台自动重放（副作用可能已经生效，或工具自己声明了
@@ -1612,7 +1612,7 @@ paths:
           $ref: '#/components/responses/InternalError'
 
 # ══════════════════════════════════════════════════════════════
-# components —— 可复用的东西，被上面的 $ref 引用
+# components ， 可复用的东西，被上面的 $ref 引用
 # ══════════════════════════════════════════════════════════════
 components:
 
@@ -1623,7 +1623,7 @@ components:
     #
     # 「可审计的提示词资产」：每个 Prompt 的当前生效版本、历史版本、内容哈希、
     # 变更原因、引用的代码位置与变量。字段设计见 docs/adr/010-prompt-registry.md。
-    # content 是完整提示词文本（含 {{var}} 占位符）——对审计者可见，不做隐藏。
+    # content 是完整提示词文本（含 {{var}} 占位符），对审计者可见，不做隐藏。
 
     PromptEntry:
       type: object
@@ -1753,7 +1753,7 @@ components:
           format: uuid
           nullable: true
           description: |
-            可选关联的知识库——关联了，发消息时会做检索增强；
+            可选关联的知识库，关联了，发消息时会做检索增强；
             不关联就是一次不带 RAG 的纯对话。方案文档没有定义这个字段，
             是实现时补上的决策（见 internal/conversation/model.go 的注释）。
         createdAt:
@@ -1922,7 +1922,7 @@ components:
             最多返回多少个命中分块。省略时用 5。
 
             【越界返回 400，不静默夹取】夹取会让人以为"只命中这么多"，
-            而实际是被服务端截断了——调试视图上这个区别很关键。
+            而实际是被服务端截断了，调试视图上这个区别很关键。
       example:
         query: CongoRAG 的向量检索用的是什么类型？
         topK: 5
@@ -1954,7 +1954,7 @@ components:
         # ── 科研助手「科研助手」：学术定位信息 ──────────────────────
         #
         # 【为什么 required + nullable】这四个字段对 md/txt 文档没有意义，
-        # 但对 PDF 必须出现——直接标 optional 的话生成的 Go 字段是指针、
+        # 但对 PDF 必须出现，直接标 optional 的话生成的 Go 字段是指针、
         # JSON 里省略，前端要同时处理"字段缺失"和"值为 null"两种空态。
         # 统一成"始终出现、没有就是 null"，前端一条分支就够。
         page:
@@ -2390,7 +2390,7 @@ components:
             $ref: '#/components/schemas/KnowledgeSearchHit'
           description: |
             按相似度从高到低。可能是空数组（这个知识库没有任何向量，
-            或者 query 与所有分块都不相关）——空数组与"检索失败"是两件事，
+            或者 query 与所有分块都不相关），空数组与"检索失败"是两件事，
             前者前端应显示"没有命中"，后者是一个 4xx/5xx。
 
     Document:
@@ -2426,7 +2426,7 @@ components:
             它也是"文档到底处理完没有"的第二个信号：status 是 ready 但
             chunkCount 是 0，说明切分或向量化那一轮实际上什么都没产出。
 
-            未处理完的文档是 0——不是 null。null 会让前端多写一条分支，
+            未处理完的文档是 0，不是 null。null 会让前端多写一条分支，
             而"还没有分块"和"没有这个字段"对用户是同一件事。
         createdAt:
           type: string
@@ -2437,7 +2437,7 @@ components:
         pageCount:
           type: integer
           description: |
-            PDF 页数；md/txt 文档是 0（不是 null——"没有页概念"与"未知"
+            PDF 页数；md/txt 文档是 0（不是 null。"没有页概念"与"未知"
             对前端是同一个分支，少一个空态）。
         parser:
           type: string
@@ -2446,7 +2446,7 @@ components:
           type: string
           description: |
             上传时语义去重：如果正文与同库另一份文档高度重合，这里是那份
-            旧文档的 id；为空表示没有检测到重复（不是"未检测"——未处理完
+            旧文档的 id；为空表示没有检测到重复（不是"未检测"，未处理完
             的文档也不会带这个字段）。
         duplicateFilename:
           type: string
@@ -2470,7 +2470,7 @@ components:
             保留新版本。操作不可撤销。
           x-enum-varnames: [DocumentDuplicateResolutionKeepBoth, DocumentDuplicateResolutionReplaceOld]
 
-    # 整库重建的响应。只报"这次真的排进去多少份"——不报总量、不报进度，
+    # 整库重建的响应。只报"这次真的排进去多少份"，不报总量、不报进度，
     # 那些由前端轮询文档列表（受影响的行会显示为 queued）自己看。
     ReindexAccepted:
       type: object
@@ -2479,13 +2479,13 @@ components:
         enqueued:
           type: integer
           description: |
-            本次真的排进队列的文档数。已经在排队或正在处理的文档不计入——
+            本次真的排进队列的文档数。已经在排队或正在处理的文档不计入，
             它们本来就会被重新处理一遍。
 
     # ── 分页信封 ──────────────────────────────────────────────
     #
     # 三个会无界增长的列表用同一形状：items + nextCursor。
-    # nextCursor 为 null 表示「到底了」——前端据此把「加载更多」按钮收起来，
+    # nextCursor 为 null 表示「到底了」，前端据此把「加载更多」按钮收起来，
     # 而不是让它一直亮着、点了没反应。
 
     DocumentPage:
@@ -2546,7 +2546,7 @@ components:
             打开就该看到最近发生的事，而不是一年前的那一句。
 
     # 请求体和响应体是两个 schema，不复用 KnowledgeBase：
-    # 创建时客户端只该传 name——id 和两个时间戳由服务端生成。
+    # 创建时客户端只该传 name，id 和两个时间戳由服务端生成。
     # 复用的话，生成的类型里会多出三个客户端不该填的字段。
     CreateKnowledgeBaseRequest:
       type: object
@@ -2573,7 +2573,7 @@ components:
     Capabilities:
       type: object
       description: |
-        模型声明支持的能力，全部由用户手动勾选——OpenAI 兼容 API
+        模型声明支持的能力，全部由用户手动勾选，OpenAI 兼容 API
         不保证能自动查询这些（技术方案 §五）。embedding 这一位不在这里：
         它由服务端根据这个模型是 chatModel 还是 embeddingModel 自动决定，
         不需要用户勾选。
@@ -2588,7 +2588,7 @@ components:
           type: boolean
           # 【默认值是 true，而且这个默认值真的参与判断】引导页的「支持工具
           # 调用」复选框默认勾选，服务端的模型门控会读这一位（issue #38）。
-          # 默认不勾等于默认禁掉所有带工具的 Agent——那是升级即坏。
+          # 默认不勾等于默认禁掉所有带工具的 Agent，那是升级即坏。
           #
           # 注意 oapi-codegen 不会替服务端应用这里的 default，所以
           # apps/api/internal/api/server.go 的 fromAPICapabilities 里也显式
@@ -2644,12 +2644,12 @@ components:
           minLength: 1
           maxLength: 200
           description: |
-            只要模型名——维度不用填，服务端用这个字段连同 baseUrl/apiKey
+            只要模型名，维度不用填，服务端用这个字段连同 baseUrl/apiKey
             发一次真实的 embedding 请求探测出来。
           example: BAAI/bge-m3
         allowEmbeddingReset:
           type: boolean
-          # 【注意：带 default 会被生成成非可选字段】本仓已记录的行为——
+          # 【注意：带 default 会被生成成非可选字段】本仓已记录的行为，
           # openapi-typescript 对有 default 的字段不会生成 `?`，所以前端
           # 必须总是显式传它。这是有意的：这个字段的语义不允许"没传"和
           # "传了 false"被混为一谈。
@@ -2717,7 +2717,7 @@ components:
           nullable: true
           description: |
             这一次真的被重新排队的文档数。只有 POST /providers 在确实执行了
-            重建时才是一个数字；GET /providers 恒为 null——它描述的是"这一次
+            重建时才是一个数字；GET /providers 恒为 null，它描述的是"这一次
             请求做了什么"，不是一个可以持久化的状态。
 
     # ── Token 用量 ────────────────────────────────────────────
@@ -2732,7 +2732,7 @@ components:
         totalCompletionTokens:
           type: integer
           format: int64
-        # 【绝不能是 null】没有用量时它是空数组，不是 null——前端拿到 null
+        # 【绝不能是 null】没有用量时它是空数组，不是 null，前端拿到 null
         # 去做 .map() 会直接崩（和 toAPIKBList 那条是同一个约定）。
         byModel:
           type: array
@@ -2763,7 +2763,7 @@ components:
           format: int64
           description: |
             调用次数。**哪怕上游没回 usage 也会计一次**（那一行的 token 记 0）
-            ——行数代表调用次数，是可观测事实。
+            ，行数代表调用次数，是可观测事实。
         promptTokens:
           type: integer
           format: int64
@@ -2836,7 +2836,7 @@ components:
             type: string
           example: [calculator]
 
-    # 改一个 Agent。**required 里是全部可改字段**——见契约里那个 operation
+    # 改一个 Agent。**required 里是全部可改字段**，见契约里那个 operation
     # 的 description：这是整体替换，没给的字段按"清空"处理。
     UpdateAgentRequest:
       type: object
@@ -2866,7 +2866,7 @@ components:
           type: string
           minLength: 1
           description: |
-            模型名（比如 `gpt-4o-mini`）。**embedding 模型不能改这一项**——
+            模型名（比如 `gpt-4o-mini`）。**embedding 模型不能改这一项**，
             见契约里 updateModel 的 description。
         capabilities:
           $ref: '#/components/schemas/Capabilities'
@@ -2996,7 +2996,7 @@ components:
       required: false
       description: |
         一页最多返回多少条。省略时用 50；允许 1..200，越界返回 400
-        （不静默夹取——那会让你以为拿满了，实际少了一半）。
+        （不静默夹取，那会让你以为拿满了，实际少了一半）。
       schema:
         type: integer
         minimum: 1
@@ -3030,7 +3030,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
 
-    # 409：请求本身合法，但和库里已有的状态冲突。来源有两处——
+    # 409：请求本身合法，但和库里已有的状态冲突。来源有两处，
     # 重新索引一份已在排队/正在处理的文档，以及下面那条专门的
     # embedding_change_requires_reindex。detail 会写清楚冲突在哪。
     Conflict:
@@ -3040,7 +3040,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
 
-    # 换 embedding 模型时，库里的向量不属于新模型——检索只会认当前生效
+    # 换 embedding 模型时，库里的向量不属于新模型，检索只会认当前生效
     # 模型产生的向量，直接改配置会让那些分块一条都查不到（文档仍显示
     # ready、检索静默返回零条，见 internal/llm/postgres.go 的
     # alterVectorColumns）。

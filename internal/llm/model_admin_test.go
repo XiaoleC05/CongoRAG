@@ -100,7 +100,7 @@ func TestUpdateModel_RejectsNonPositiveNumbers(t *testing.T) {
 }
 
 // 【embedding 模型不能改名】向量列的维度是引导时按那个模型探测出来并
-// ALTER 到表上的，改名字会让列里那些向量和配置对不上——那是 409 而不是
+// ALTER 到表上的，改名字会让列里那些向量和配置对不上，那是 409 而不是
 // 400：请求本身合法，只是和已有状态冲突。
 func TestUpdateModel_EmbeddingRenameIsConflict(t *testing.T) {
 	uc, repo := newAdminFixture()
@@ -116,7 +116,7 @@ func TestUpdateModel_EmbeddingRenameIsConflict(t *testing.T) {
 	assert.Equal(t, "bge-m3", repo.models[m.ID].ModelID)
 }
 
-// 同名（没真的改）时不该被挡——否则设置页改个 capabilities 都会被拒。
+// 同名（没真的改）时不该被挡，否则设置页改个 capabilities 都会被拒。
 func TestUpdateModel_EmbeddingWithSameNameIsAllowed(t *testing.T) {
 	uc, repo := newAdminFixture()
 	m := seedModel(repo, KindEmbedding, "bge-m3", time.Hour)
@@ -139,7 +139,7 @@ func TestUpdateModel_NotFound(t *testing.T) {
 
 // ── 删除 ────────────────────────────────────────────────────────
 
-// 【当前生效的那个删不掉】判据用的是 LatestByKind——和"哪个模型在生效"
+// 【当前生效的那个删不掉】判据用的是 LatestByKind，和"哪个模型在生效"
 // 是同一套规则。删掉它之后失败点离用户的操作很远（发下一条消息才炸）。
 func TestDeleteModel_ActiveModelIsConflict(t *testing.T) {
 	uc, repo := newAdminFixture()
@@ -154,7 +154,7 @@ func TestDeleteModel_ActiveModelIsConflict(t *testing.T) {
 	assert.True(t, still, "被拒之后那条模型必须还在")
 }
 
-// 不是当前生效的那一条可以删——这正是设置页最常见的动作
+// 不是当前生效的那一条可以删，这正是设置页最常见的动作
 // （把用过的旧模型清掉）。
 func TestDeleteModel_NonActiveModelIsDeleted(t *testing.T) {
 	uc, repo := newAdminFixture()
@@ -181,7 +181,7 @@ func TestDeleteModel_ActiveIsPerKind(t *testing.T) {
 
 	err := uc.DeleteModel(context.Background(), activeEmbedding.ID)
 	require.ErrorIs(t, err, platform.ErrConflict,
-		"它是当前生效的 embedding 模型——有 chat 模型存在这件事跟它没关系")
+		"它是当前生效的 embedding 模型，有 chat 模型存在这件事跟它没关系")
 	assert.Contains(t, err.Error(), string(KindEmbedding))
 
 	require.NoError(t, uc.DeleteModel(context.Background(), oldEmbedding.ID),

@@ -20,11 +20,11 @@ import (
 //
 // 问题：weaviate/tiktoken-go 首次解析某个编码时会去
 // openaipublic.blob.core.windows.net 下载词表，而它的下载是**裸的
-// http.Get**——没有超时、不接 ctx。于是「全新安装 + 离线环境」下第一次
+// http.Get**，没有超时、不接 ctx。于是「全新安装 + 离线环境」下第一次
 // 提问会卡住或失败，而且错误来自 tiktoken 而不是用户配的模型。
 //
 // 这个文件接管整条取用路径：自己看缓存、自己下载（带超时）、自己解析。
-// 进程启动时用 WarmupTokenizers 把两张表都准备好，失败就拒绝启动——把
+// 进程启动时用 WarmupTokenizers 把两张表都准备好，失败就拒绝启动，把
 // 问题暴露在启动那一刻，而不是用户敲完第一句话之后。
 // ════════════════════════════════════════════════════════════════
 
@@ -36,7 +36,7 @@ import (
 // 就只能按 URL 认。
 //
 // 库升级把这些地址改了的话，vocab_test.go 里那条「每个
-// ValidTokenizerTypes 都能映射到一张表」的断言会红——失败方式是响亮的
+// ValidTokenizerTypes 都能映射到一张表」的断言会红，失败方式是响亮的
 // 启动拒绝，不是静默用错表。
 var vocabURLs = map[string]string{
 	"https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken": "cl100k_base",
@@ -78,7 +78,7 @@ func (l *vocabLoader) LoadTiktokenBpe(url string) (map[string]int, error) {
 	}
 
 	path := l.cachePath(url)
-	// 【先看缓存，再下载】缓存命中时一次网络调用都不会发生——这正是
+	// 【先看缓存，再下载】缓存命中时一次网络调用都不会发生，这正是
 	// issue #44 要的行为，也是 vocab_test.go 里那条测试钉的东西。
 	if _, err := os.Stat(path); err != nil {
 		if err := l.download(url, path); err != nil {
@@ -120,7 +120,7 @@ func (l *vocabLoader) download(url, dest string) error {
 	}
 
 	// 【原子落盘：临时文件 + rename】直接写目标路径的话，中途失败会留下一个
-	// 半截文件——而它是"存在"的，下一次启动会把它当成有效缓存读进来，
+	// 半截文件，而它是"存在"的，下一次启动会把它当成有效缓存读进来，
 	// 解析失败且再也自愈不了。
 	tmp, err := os.CreateTemp(l.cacheDir, "vocab-*.tmp")
 	if err != nil {
@@ -151,7 +151,7 @@ func (l *vocabLoader) download(url, dest string) error {
 //   - 在缓存目录里**再写一份**以「路径的 sha1」为名的副本（~1.7 MB），
 //     文件名随检出目录而变，纯属垃圾；
 //   - 缓存目录不可写时（只读挂载、权限不对）那份 WriteFile 的错误会直接
-//     让解析失败——而字节明明已经在本地了。
+//     让解析失败，而字节明明已经在本地了。
 //
 // 这段格式是 OpenAI 公开的 .tiktoken 文件格式，只有十来行，自己解析换来的是
 // 没有这两个副作用、也不依赖库的内部实现。
@@ -186,14 +186,14 @@ func parseVocabulary(data []byte) (map[string]int, error) {
 // 第三样最容易被漏掉：缓存文件名是地址的 sha1 十六进制，不是原始文件名，
 // 猜不出来。缺了任意一样，离线的用户就只能去读源码。
 func vocabPlacementHint(cacheDir, url string) string {
-	// 用反引号原始字符串，避免转义把这份说明弄得难读——它既会打到 stderr，
+	// 用反引号原始字符串，避免转义把这份说明弄得难读，它既会打到 stderr，
 	// 也可能出现在一次 SSE 错误的 detail 里。
 	return `tiktoken 词表既不在本地缓存里，也下载不下来。
 缓存目录：` + cacheDir + `
 下载地址：` + url + `
 离线安装：在任意能联网的机器上下载上面那个地址，保存为
   ` + filepath.Join(cacheDir, fmt.Sprintf("%x", sha1.Sum([]byte(url)))) + `
-（文件名是那个地址的 sha1 十六进制，不是原始文件名——这是 tiktoken-go 的缓存键规则；
+（文件名是那个地址的 sha1 十六进制，不是原始文件名，这是 tiktoken-go 的缓存键规则；
  扩展名没有意义，文件名必须一字不差）`
 }
 
@@ -205,7 +205,7 @@ func vocabPlacementHint(cacheDir, url string) string {
 // 变成一条能照着做的启动失败。
 //
 // 【为什么整个集合都要预热】用户能配的 tokenizer_type 就是这个集合，而
-// llm_models 在首次启动、引导页跑之前是空的——按库里已有的模型去预热，恰恰
+// llm_models 在首次启动、引导页跑之前是空的，按库里已有的模型去预热，恰恰
 // 漏掉最需要预热的那一次。集合只有两个元素，代价可控。
 //
 // 【必须在任何 GetEncoding 之前调用，且不要并发】SetBpeLoader 写的是一个
@@ -219,7 +219,7 @@ func vocabPlacementHint(cacheDir, url string) string {
 func WarmupTokenizers(cacheDir string) error {
 	tiktoken.SetBpeLoader(&vocabLoader{cacheDir: cacheDir})
 
-	// 遍历 ValidTokenizerTypes 而不是抄一份名字列表，保持单一来源——
+	// 遍历 ValidTokenizerTypes 而不是抄一份名字列表，保持单一来源，
 	// tokenizer_test.go 里那条"每个合法编码都能加载"的断言守的就是它。
 	//
 	// 走 getTiktokenEncoding 而不是 tiktoken.GetEncoding：前者是进程内的

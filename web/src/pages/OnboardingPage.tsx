@@ -26,11 +26,11 @@ import { errorMessage, errorType } from '@/lib/errors'
  * 维度、建向量索引,然后进主界面。
  *
  * 【交互范式参照 Open WebUI】开发文档/前端引用方案 §2.1：一步式向导表单
- * (不是分步 wizard——本项目字段不多,不需要拆多步)。
+ * (不是分步 wizard，本项目字段不多,不需要拆多步)。
  *
  * 【表单状态管理比知识库列表复杂的地方】NameDialog 只有一个字段,
  * 这里有嵌套的 chatModel 对象 + 4 个能力勾选 + 一个探测中的等待态。
- * 没有引入表单库（react-hook-form 之类）——字段数量还在"手写 useState
+ * 没有引入表单库（react-hook-form 之类），字段数量还在"手写 useState
  * 更直接"的范围内,引入表单库要多学一层抽象,收益不成比例。
  */
 export default function OnboardingPage() {
@@ -48,12 +48,12 @@ export default function OnboardingPage() {
   const [streaming, setStreaming] = useState(true)
   // 【默认勾选（issue #38）】这一位现在真的参与门控：模型没有声明它、
   // 而 Agent 要用工具时，创建和运行都会被拒。默认不勾等于默认禁掉所有
-  // 带工具的 Agent——那是升级即坏。契约里的 default 也是 true，
+  // 带工具的 Agent，那是升级即坏。契约里的 default 也是 true，
   // 迁移 0007 还把升级前就存在的 chat 行回填了，三处是同一件事。
   const [toolCalling, setToolCalling] = useState(true)
   const [reasoning, setReasoning] = useState(false)
 
-  // 客户端只做"必填"这一层最基本的校验——真正的强制在后端
+  // 客户端只做"必填"这一层最基本的校验，真正的强制在后端
   // (探测请求本身就是最强的校验：Key 错、模型不存在都会在那一步暴露)。
   const clientError = (() => {
     if (!baseUrl.trim()) return 'Base URL 不能为空'
@@ -67,7 +67,7 @@ export default function OnboardingPage() {
   })()
 
   // 【换 embedding 模型是一条确认流程，不是一条报错路径（issue #39）】
-  // 服务端发现库里的向量不属于这个模型时会返回 409，但那不是"你做错了什么"——
+  // 服务端发现库里的向量不属于这个模型时会返回 409，但那不是"你做错了什么"，
   // 用户改任何一个字段都过不去，唯一的出路是确认"清空并重建"。所以这里弹的是
   // 确认框，不是红字。
   const [resetPromptOpen, setResetPromptOpen] = useState(false)
@@ -103,7 +103,7 @@ export default function OnboardingPage() {
     submit(false)
   }
 
-  // 这个 409 不该同时以红字显示——它已经被上面那个确认框解释过了，
+  // 这个 409 不该同时以红字显示，它已经被上面那个确认框解释过了，
   // 两边都出现等于同一个信息说两遍。
   const resetRequired = errorType(createProvider.error) === 'embedding_change_requires_reindex'
 
@@ -112,11 +112,11 @@ export default function OnboardingPage() {
       <Card className="w-full">
         <CardHeader>
           {/* 【h1 为什么嵌在 CardTitle 里面（issue #95）】CardTitle 渲染的是一个
-              div——它是排版用的容器，不是标题标签。这一页没有第二个标题，
+              div，它是排版用的容器，不是标题标签。这一页没有第二个标题，
               这张卡片的标题就是页面的主标题，所以真正的 <h1> 放在它里面。
               不写样式类：Tailwind 的 preflight 把 h1 的 font-size / font-weight
               重置成 inherit，字号字重直接从 CardTitle 继承下来，视觉上完全一样。
-              反过来，用一个大字号的 div 去"看起来像标题"才是要避免的那种写法——
+              反过来，用一个大字号的 div 去"看起来像标题"才是要避免的那种写法，
               读屏软件的大纲里会缺一层，用户按标题跳转时跳不到这一页。
 
               页内两个 section 标题（聊天模型 / Embedding 模型）是 h2：
@@ -126,7 +126,7 @@ export default function OnboardingPage() {
           </CardTitle>
           <CardDescription>
             填入你的 OpenAI 兼容端点信息。保存时会用这些信息发一次真实请求，
-            探测出 embedding 模型的输出维度，用来建向量索引——这一步需要几秒钟。
+            探测出 embedding 模型的输出维度，用来建向量索引，这一步需要几秒钟。
           </CardDescription>
         </CardHeader>
 
@@ -163,7 +163,7 @@ export default function OnboardingPage() {
             <section className="space-y-3 border-t pt-4">
               {/* h2 而不是 h3：上面那张卡片标题现在是 h1，这两个分组标题是它
                   的直接下级。层级用标签表达，字号（text-sm）是它自己的排版决定，
-                  两者不必一致——"看起来比 h1 小"跟"在大纲里挂在哪一层"是两件事。 */}
+                  两者不必一致。"看起来比 h1 小"跟"在大纲里挂在哪一层"是两件事。 */}
               <h2 className="text-sm font-medium">聊天模型</h2>
               <div className="space-y-1.5">
                 <Label htmlFor="chatModelId">模型名</Label>
@@ -252,7 +252,7 @@ export default function OnboardingPage() {
                   disabled={createProvider.isPending}
                 />
                 <p className="text-muted-foreground text-xs">
-                  只要模型名——维度由保存时的探测请求量出来，不用填。
+                  只要模型名，维度由保存时的探测请求量出来，不用填。
                 </p>
               </div>
             </section>
@@ -297,7 +297,7 @@ export default function OnboardingPage() {
               <AlertDialogAction
                 disabled={createProvider.isPending}
                 onClick={(e) => {
-                  // 不阻止的话弹窗会立刻关闭，而请求还在飞——用户看不到
+                  // 不阻止的话弹窗会立刻关闭，而请求还在飞，用户看不到
                   // "正在探测"这个中间态。
                   e.preventDefault()
                   setResetPromptOpen(false)

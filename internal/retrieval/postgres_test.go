@@ -51,7 +51,7 @@ type chunkRow struct {
 	score    float64
 }
 
-// fakeRows 是 pgx.Rows 的最小实现，只支持那五列的 Scan——够驱动 scanChunks
+// fakeRows 是 pgx.Rows 的最小实现，只支持那五列的 Scan，够驱动 scanChunks
 // 的行循环。别的读法（Values/RawValues/字段描述）没人用，返回空值即可。
 type fakeRows struct {
 	rows []chunkRow
@@ -105,7 +105,7 @@ func (r *fakeRows) Scan(dest ...any) error {
 	*filename = row.filename
 
 	// 科研助手新增的五列学术结构：这个假实现只服务 md/txt 那条查询，
-	// 所以统一给 NULL/默认值——正好覆盖"没有页码"这条零值路径。
+	// 所以统一给 NULL/默认值，正好覆盖"没有页码"这条零值路径。
 	pageStart, ok := dest[4].(**int)
 	if !ok {
 		return fmt.Errorf("fakeRows: 第 5 列不是 **int")
@@ -172,7 +172,7 @@ func TestSearch_FallsBackToExactScanWhenANNShort(t *testing.T) {
 	require.Equal(t, "doc-0.md", got[0].Filename, "兜底那遍的行也要正常读出 filename")
 	require.Len(t, q.queries, 2)
 	require.Contains(t, q.queries[1], "MATERIALIZED",
-		"兜底那遍必须是先过滤后排序的形状——不加 MATERIALIZED 会被内联回原形状")
+		"兜底那遍必须是先过滤后排序的形状，不加 MATERIALIZED 会被内联回原形状")
 }
 
 // 近似那遍就够 topK 时不该多跑一遍（大知识库/过滤选择率不高的常见情况）。

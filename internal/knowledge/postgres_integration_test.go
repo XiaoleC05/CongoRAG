@@ -2,7 +2,7 @@
 //
 // 【为什么分页必须有真库测试】分页的失败方式全都无声：行值比较写错方向、
 // ORDER BY 与索引列顺序不一致导致退化成「索引扫 + Sort」、DESC 序下切错那一端
-// ——单测里的假 repo 复刻的是**我以为的**语义，只有真库能证明 SQL 本身对。
+// 单测里的假 repo 复刻的是**我以为的**语义，只有真库能证明 SQL 本身对。
 //
 // 【门控】设了 CONGORAG_TEST_DB_URL 才跑。make test-integration 会把它指向
 // 一个每次重建的独立测试库。
@@ -27,7 +27,7 @@ import (
 // requireTestDB 返回一个 schema 已就绪的测试库（issue #70）。
 //
 // 具体从哪来由 internal/testdb 决定：设了 CONGORAG_TEST_DB_URL 就用它
-// （并校验 schema 在不在），没设就自己起一个容器。这个函数只剩一行委托——
+// （并校验 schema 在不在），没设就自己起一个容器。这个函数只剩一行委托，
 // 在此之前四个包各抄了一份门控逻辑，而"测试库该长什么样"因此有四个副本。
 func requireTestDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
@@ -35,7 +35,7 @@ func requireTestDB(t *testing.T) *pgxpool.Pool {
 }
 
 // seedDocsForPagination 造 n 份文档，**故意让前两条的 created_at 完全相同**
-// ——同一毫秒创建两行是真实会发生的（时间戳由 Go 的 time.Now() 生成），
+// 同一毫秒创建两行是真实会发生的（时间戳由 Go 的 time.Now() 生成），
 // 而只按时间排序的实现在这种情况下会稳定地多出或漏掉一行。
 func seedDocsForPagination(t *testing.T, pool *pgxpool.Pool, n int) uuid.UUID {
 	t.Helper()
@@ -51,7 +51,7 @@ func seedDocsForPagination(t *testing.T, pool *pgxpool.Pool, n int) uuid.UUID {
 
 	base := time.Date(2026, 9, 21, 10, 0, 0, 0, time.UTC)
 	for i := 0; i < n; i++ {
-		// 前两条同一时刻——这是有意制造的并列。
+		// 前两条同一时刻，这是有意制造的并列。
 		at := base.Add(time.Duration(i) * time.Second)
 		if i < 2 {
 			at = base
@@ -107,7 +107,7 @@ func TestIntegration_ListByKnowledgeBase_PagesConcatenateToTheFullSet(t *testing
 	}
 }
 
-// 恰好整除时不该多给一个空页——那会让用户点一次「加载更多」什么都没发生。
+// 恰好整除时不该多给一个空页，那会让用户点一次「加载更多」什么都没发生。
 func TestIntegration_ListByKnowledgeBase_ExactMultipleHasNoEmptyPage(t *testing.T) {
 	pool := requireTestDB(t)
 	ctx := context.Background()
@@ -123,14 +123,14 @@ func TestIntegration_ListByKnowledgeBase_ExactMultipleHasNoEmptyPage(t *testing.
 
 // 【这条钉的是 issue #99：分块数的算法不能把 keyset 分页的索引优势吃掉】
 //
-// 0008 建的 documents_kb_created_id_idx 只有一个用途——让
+// 0008 建的 documents_kb_created_id_idx 只有一个用途，让
 // `WHERE knowledge_base_id = $1 ORDER BY created_at DESC, id DESC LIMIT n`
 // 沿索引取够 n 行就停。把分块数写成 LEFT JOIN + GROUP BY 的聚合会让它退化：
 // planner 必须先把该知识库的**每一份**文档聚合完、再排序，才轮得到 LIMIT，
 // 于是每翻一页的代价是 O(库内文档数 × 分块查找)。
 //
 // 【为什么要造这么多行】几十行的表上，两种写法都被 planner 判成"反正都一样
-// 便宜"，断言不出任何东西——这条缺陷的全部特征就是"小库上看不出来"。
+// 便宜"，断言不出任何东西，这条缺陷的全部特征就是"小库上看不出来"。
 // 3000 行 + ANALYZE 才让"扫全库"和"沿索引取 21 行"的代价差变得显著。
 func TestIntegration_ListByKnowledgeBase_StopsAtTheIndexWhenTheBaseIsLarge(t *testing.T) {
 	pool := requireTestDB(t)
@@ -142,7 +142,7 @@ func TestIntegration_ListByKnowledgeBase_StopsAtTheIndexWhenTheBaseIsLarge(t *te
 	plan := explainPlan(t, pool, explainWithLiterals(t, listDocumentsSQL, kbID, 21))
 
 	assert.Contains(t, plan, "documents_kb_created_id_idx",
-		"列表查询必须走分页索引——不走就说明 LIMIT 又失去了提前终止的能力")
+		"列表查询必须走分页索引，不走就说明 LIMIT 又失去了提前终止的能力")
 	assert.NotContains(t, plan, "Sort",
 		"计划里不该出现 Sort：它意味着先处理完整个知识库再取前 21 行")
 }
@@ -163,7 +163,7 @@ func TestIntegration_ListByKnowledgeBase_CountsChunksPerDocument(t *testing.T) {
 		`SELECT id FROM documents WHERE knowledge_base_id = $1 ORDER BY created_at ASC, id ASC LIMIT 1`,
 		kbID).Scan(&withNone))
 
-	// 三个分块，其中一条 embedding 是空的——列表上的"分块数"数的是行数，
+	// 三个分块，其中一条 embedding 是空的，列表上的"分块数"数的是行数，
 	// 不是"已经向量化的行数"，两种都算进去。
 	for i := 0; i < 3; i++ {
 		_, err := pool.Exec(ctx,
@@ -220,7 +220,7 @@ func seedManyDocuments(t *testing.T, pool *pgxpool.Pool, kbID uuid.UUID, n int) 
 //
 // 【为什么不能直接 EXPLAIN 带参数的语句】参数化之后 planner 拿不到
 // `knowledge_base_id = ?` 和 `LIMIT ?` 的值（缓存过的语句可能走 generic
-// plan），估出来的形状和生产实际执行的那次不是一回事——生产上第一条
+// plan），估出来的形状和生产实际执行的那次不是一回事，生产上第一条
 // 执行走的是带具体值的 custom plan。这条测试要断言的是**生产那条 SQL**
 // 的计划，所以替换是在 listDocumentsSQL 这个常量上做的，契约改了、
 // 占位符换了名字，下面的断言会立刻失败（换完还有 $ 残留）。

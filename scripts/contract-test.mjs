@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 契约测试（issue #69）——让真实的 api 回答一遍，用 Prism 逐条校验
+ * 契约测试（issue #69），让真实的 api 回答一遍，用 Prism 逐条校验
  * 请求与响应是否符合 `contracts/openapi.yaml`。
  *
  * ── 它补的是哪一段空白 ────────────────────────────────────────
@@ -13,18 +13,18 @@
  * ── 为什么必须是 proxy 模式 ───────────────────────────────────
  *
  * Prism 的 mock 模式只读 yaml、自己按 schema 编一个响应，然后拿那个响应去
- * 校验自己——**永远绿**。proxy 模式把请求转发给真实的 api，再拿**真实响应**
+ * 校验自己，**永远绿**。proxy 模式把请求转发给真实的 api，再拿**真实响应**
  * 去对照契约，才能测出东西。开发文档 §10.3 把这条列成陷阱表的第一行。
  *
  * ── 它起什么 ──────────────────────────────────────────────────
  *
- *   1. 编译并启动 api（`go build` 一次，不用 go run——它每次都要重新编译，
+ *   1. 编译并启动 api（`go build` 一次，不用 go run，它每次都要重新编译，
  *      而这里要等它听端口）；
  *   2. 起 prism proxy，指向那个 api；
  *   3. 通过 **prism** 发一串请求（而不是直接打 api）；
  *   4. 停掉 prism，检查它有没有报过校验违规。
  *
- * 【请求集为什么是这些】覆盖到"不需要配置模型就能答"的全部端点——配置
+ * 【请求集为什么是这些】覆盖到"不需要配置模型就能答"的全部端点，配置
  * provider / 发消息 / 跑 Agent 都会打真实的模型服务，而这个脚本要在 CI 上
  * 无人值守地跑。没覆盖的端点在下面的 NOT_COVERED 里列着，不是忘了。
  *
@@ -98,7 +98,7 @@ const created = { kbIDs: [], conversationIDs: [] }
  *
  * 【为什么要有这个开关】契约一改，可能一次漂移好几个端点；立刻停会让你
  * 修一个、再跑一次、再看到下一个。攒起来一次看完更省事。
- * 需要前置结果的地方（比如没有 kbId 就没法测后面的）仍然会立刻停——
+ * 需要前置结果的地方（比如没有 kbId 就没法测后面的）仍然会立刻停，
  * 那种情况下继续跑没有意义。
  */
 const batteryFailures = []
@@ -176,11 +176,11 @@ async function waitForHttp(url, timeoutMs, what) {
  * 【三条都不能省，每一条都对应一次实测故障】
  *
  *  1. **按进程树杀**（Windows 的 `/T`、POSIX 直接 SIGKILL）。只杀直接子进程
- *     会漏掉 `npx` 拉起来的那个真正的 prism——它继承着我们的管道。
+ *     会漏掉 `npx` 拉起来的那个真正的 prism，它继承着我们的管道。
  *  2. **不要因为"子进程已经退出"就提前返回**。上一次的写法在这里 return 了，
  *     而 `npx` 的包装层会先退出、真身还在，于是杀不掉它。判据必须是"端口上
  *     还有没有东西"，而不是"句柄死没死"。
- *  3. **主动断开管道**。即使有漏网的进程，它也不该把 node 的事件循环拖住——
+ *  3. **主动断开管道**。即使有漏网的进程，它也不该把 node 的事件循环拖住，
  *     症状是脚本把结果全打印完了、就是不退出（在 make 里表现为挂满超时）。
  */
 function stopProcess(handle) {
@@ -203,7 +203,7 @@ function stopProcess(handle) {
 /**
  * 通过 prism 发一个请求，返回 { status, body, raw }。
  *
- * 【为什么不直接用 fetch 打 api】那样 prism 什么都看不到——它只校验经过
+ * 【为什么不直接用 fetch 打 api】那样 prism 什么都看不到，它只校验经过
  * 自己的流量。所有请求都必须走 prism 那一跳，这正是"proxy 模式"的含义。
  */
 async function call(method, path, { body, headers = {}, expect } = {}) {
@@ -217,7 +217,7 @@ async function call(method, path, { body, headers = {}, expect } = {}) {
   try {
     parsed = text ? JSON.parse(text) : null
   } catch {
-    // SSE 流、空 body、HTML 兜底页都会走到这里——原样留着给断言看。
+    // SSE 流、空 body、HTML 兜底页都会走到这里，原样留着给断言看。
   }
   const result = { status: res.status, body: parsed, raw: text }
   if (expect !== undefined) {
@@ -236,7 +236,7 @@ async function call(method, path, { body, headers = {}, expect } = {}) {
 /**
  * 请求集。
  *
- * 【每个条目的 exists 为 false 时表示"这个端点本该答 404"】——错误响应
+ * 【每个条目的 exists 为 false 时表示"这个端点本该答 404"】，错误响应
  * 的形状（application/problem+json 的 Problem）也在契约里，一样要校验。
  * 只测成功路径的话，错误形状走偏了没有任何东西会发现。
  */
@@ -259,7 +259,7 @@ async function runBattery() {
   })
   record('POST /api/v1/knowledge-bases', 'ok')
   const kbId = kbResp.body?.id
-  if (!kbId) throw new Error('新建知识库的响应里没有 id——契约里它是 required')
+  if (!kbId) throw new Error('新建知识库的响应里没有 id，契约里它是 required')
   created.kbIDs.push(kbId)
 
   await call('GET', `/api/v1/knowledge-bases/${kbId}`, { expect: 200 })
@@ -270,7 +270,7 @@ async function runBattery() {
 
   // 【这里是 204 不是 200，也不要"顺手"改成 200】契约里写明了为什么：
   // 客户端本来就知道新名字（是它自己传上来的），服务端不必再查一次库、
-  // 把对象回给它。这一条是运行起来才发现的——我第一版按 200 写，第一次跑
+  // 把对象回给它。这一条是运行起来才发现的，我第一版按 200 写，第一次跑
   // 就红了，而**红的是脚本、不是实现**（契约那边是 204）。契约测试的价值
   // 有一半就在这种地方：它逼你去读契约，而不是按印象写。
   await call('PATCH', `/api/v1/knowledge-bases/${kbId}`, {
@@ -283,7 +283,7 @@ async function runBattery() {
   record('GET /api/v1/knowledge-bases/{id}/documents', 'ok')
 
   // 检索调试。**这条按契约放行两种结局**：配了 embedding 模型时是 200 +
-  // 命中的分块（库里没有向量的话是空数组——契约里 hits 是 required array、
+  // 命中的分块（库里没有向量的话是空数组，契约里 hits 是 required array、
   // 可以是空的，这条同时钉住"空数组不是 null"）；没配时 api 返回 404，
   // 契约对它同样声明了 404。
   //
@@ -296,14 +296,14 @@ async function runBattery() {
     expect: [200, 404],
   })
   if (search.status === 200 && !Array.isArray(search.body?.hits)) {
-    throw new Error('POST .../search 的 hits 不是数组——契约里它是 required array')
+    throw new Error('POST .../search 的 hits 不是数组，契约里它是 required array')
   }
   record('POST /api/v1/knowledge-bases/{id}/search', 'ok')
 
   // ── 错误形状 ──
   //
   // 【为什么 400 那条用的是"游标解不出来"，而不是"名字为空"】
-  // 后者违反的是请求 schema 自己的 `minLength: 1`——而 prism 带 `--errors`
+  // 后者违反的是请求 schema 自己的 `minLength: 1`，而 prism 带 `--errors`
   // 时会**先把它拦下来**（返回它自己的 422），请求根本到不了 api。这一条
   // 顺带说明了分工：**能由 schema 表达的非法输入，由契约在入口挡掉；
   // 只有表达不了的（比如"这个游标不是我们发的"）才落到 api 的 400。**
@@ -312,7 +312,7 @@ async function runBattery() {
   // （只限长度），`not-a-cursor` 完全合法，解不出来是 api 自己的判断。
   //
   // 【为什么是 /conversations 而不是 /knowledge-bases】知识库列表**没有**
-  // 分页参数——契约里它没有 limit/cursor，多传一个 cursor 会被 gin 忽略、
+  // 分页参数，契约里它没有 limit/cursor，多传一个 cursor 会被 gin 忽略、
   // 照样 200。这个是第一次跑才发现的（我原本写的就是知识库列表，
   // 期望 400 却拿到 200）。
   await call('GET', `/api/v1/knowledge-bases/${crypto.randomUUID()}`, { expect: 404 })
@@ -368,7 +368,7 @@ const NOT_COVERED = [
   ['POST /api/v1/documents/{id}/reindex', '需要一份已上传的文档'],
   ['GET /api/v1/documents/{id}', '同上'],
   ['GET/POST /api/v1/providers', '写它会动到本机已配置的模型服务；只读那一侧改由"没有 provider 时仍是空列表"覆盖更有意义，但那个前提在这里不成立（开发机上通常配过）'],
-  ['PATCH /api/v1/agents/{id}', '它要求先建一个 Agent，而**没有删除 Agent 的端点**——每跑一次都会在你的库里留一条。CI 上库是一次性的无所谓，本机会累积，所以这里刻意不测（响应形状与 GET /agents 里那个 Agent 基本重合）'],
+  ['PATCH /api/v1/agents/{id}', '它要求先建一个 Agent，而**没有删除 Agent 的端点**，每跑一次都会在你的库里留一条。CI 上库是一次性的无所谓，本机会累积，所以这里刻意不测（响应形状与 GET /agents 里那个 Agent 基本重合）'],
   ['PATCH / DELETE /api/v1/models/{id}', '要动本机已配置的模型条目（删错了会让发消息立刻失败）。它们的业务规则（当前生效的删不掉、embedding 不能改名）在 internal/llm/model_admin_test.go 里测'],
   ['POST /api/v1/agents/{id}/runs', '要打真实模型服务（SSE）'],
   ['GET /api/v1/runs/{runId}/steps', '需要一条已存在的 run'],
@@ -408,12 +408,12 @@ async function main() {
   //
   // 【为什么只探数据库，不要求 Docker】CI 的 integration job 里数据库是
   // workflow 起的 service container，本机是 Docker Desktop 里那个 compose
-  // 容器——两者都只是"一个能连上的 host:port"。要求 Docker 会把这个脚本
+  // 容器，两者都只是"一个能连上的 host:port"。要求 Docker 会把这个脚本
   // 绑死在"库一定跑在本地 Docker 里"这个假设上。
   if (!(await probeDatabase(dbURL))) {
     const { hostname, port } = new URL(dbURL)
     fail(
-      `连不上 PostgreSQL（${hostname}:${port || 5432}）——api 起不来。\n` +
+      `连不上 PostgreSQL（${hostname}:${port || 5432}），api 起不来。\n` +
         '  本机：在 Docker Desktop 的「容器」页里启动 congorag-postgres，或者跑 make up。\n' +
         '  CI：integration job 里的 service container 应该已经在监听了。',
     )
@@ -422,7 +422,7 @@ async function main() {
 
   step('编译 api')
   // 【Windows 上必须有 .exe 后缀】没有后缀的文件 Windows 不会当成可执行文件
-  // ——`spawn` 报的是一个和真实原因无关的 "fetch failed"，因为进程压根没起来。
+  // `spawn` 报的是一个和真实原因无关的 "fetch failed"，因为进程压根没起来。
   const binName = process.platform === 'win32' ? 'api.exe' : 'api'
   const apiBin = join(mkdtempSync(join(tmpdir(), 'congorag-contract-')), binName)
   const build = spawnSync('go', ['build', '-o', apiBin, './apps/api'], {
@@ -502,7 +502,7 @@ async function main() {
   }
 
   // prism 的校验违规写在它自己的日志里（形如 `[VALIDATOR]` 开头的行），
-  // 而不是靠退出码——proxy 模式的退出码只表示"服务器有没有崩"。
+  // 而不是靠退出码，proxy 模式的退出码只表示"服务器有没有崩"。
   const violations = (prismHandle?.lines ?? []).filter(
     (l) => l.includes('[VALIDATOR]') || l.startsWith('✖') || l.includes('error: '),
   )
@@ -531,7 +531,7 @@ async function main() {
   }
 
   step('没有覆盖到的端点')
-  for (const [endpoint, why] of NOT_COVERED) info(`${endpoint} —— ${why}`)
+  for (const [endpoint, why] of NOT_COVERED) info(`${endpoint} ， ${why}`)
 
   console.log('\n✓ 契约测试通过\n')
 }

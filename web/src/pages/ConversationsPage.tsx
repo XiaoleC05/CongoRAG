@@ -41,7 +41,7 @@ type Conversation = Schemas['Conversation']
  *
  * 【为什么要过滤】删除失败后有一条已经由 useErrorToast 说过了（能重试的
  * 那类），弹窗里再渲染一份就是同一个错误两个 role="alert"，读屏软件念两遍。
- * 剩下的（比如这条会话已经不存在了）必须留在弹窗里——弹窗还开着，
+ * 剩下的（比如这条会话已经不存在了）必须留在弹窗里，弹窗还开着，
  * 错误就该贴在用户刚才点的地方。
  */
 const residual = (err: unknown) =>
@@ -54,15 +54,15 @@ const residual = (err: unknown) =>
  * 界面引用方案 §2.2 / §2.6 要的是 ChatGPT 式布局：左边一列会话、右边消息区，
  * 且"会话列表为主体"。要做到那个形态有两条路，两条都走不通：
  *
- *   1. 塞进 AppLayout 的侧栏 —— AppLayout.tsx 不在本批次允许改动的文件清单里，
+ *   1. 塞进 AppLayout 的侧栏 ， AppLayout.tsx 不在本批次允许改动的文件清单里，
  *      而且侧栏现在是"导航 + 主题切换"的固定结构，把可滚动的会话列表塞进
  *      导航组会把知识库/Agent 那两个入口挤下去。
- *   2. 在 `conversations/:id` 外面套一层布局路由（左列表 + 右 <Outlet/>）——
+ *   2. 在 `conversations/:id` 外面套一层布局路由（左列表 + 右 <Outlet/>），
  *      那需要新增一个 layouts/ 下的壳文件，同样在清单之外。
  *
  * 所以本批次只交付"能列出、能切、能新建、能删"这一半，做成一个独立页面，
  * 顺带修好一件事：侧栏「对话」这个入口在它之前指向 `/conversations`，
- * 而 router.tsx 里只有 `conversations/:id`——点它得到的是 404。
+ * 而 router.tsx 里只有 `conversations/:id`，点它得到的是 404。
  *
  * 【"当前会话高亮"为什么没有】高亮的对象必须和列表同屏才谈得上"当前"。
  * 独立成一页之后，这一页上没有"正在看的那一个会话"。侧栏「对话」那一项
@@ -85,7 +85,7 @@ export default function ConversationsPage() {
 
   // 【新建的时候为什么要带一个标题】契约里 title 是可选的，服务端也允许
   // 空标题（handler 注释写明"允许空 body"）。但空标题在列表里就是一行
-  // 什么都没有的条目——用户分不清它是哪一个。给一个占位名字，比让他面对
+  // 什么都没有的条目，用户分不清它是哪一个。给一个占位名字，比让他面对
   // 一行空白好。真正有意义的名字应该来自第一次提问（后端还没做这件事，
   // 做了之后这里就不用管了）。
   const handleCreate = () => {
@@ -143,7 +143,7 @@ export default function ConversationsPage() {
                 className="hover:bg-muted/50 focus-visible:bg-muted/50 flex min-w-0 flex-1 items-center justify-between gap-4 px-4 py-3 outline-none"
               >
                 {/* 【标题为空时给一句兜底】后端允许空标题（见上面的注释），
-                    直接渲染会是一条看不见文字的空白行——看起来像渲染坏了。 */}
+                    直接渲染会是一条看不见文字的空白行，看起来像渲染坏了。 */}
                 <span className="truncate font-medium">{conv.title || '未命名会话'}</span>
                 {/* 【显示的是"最近活动时间"】契约里列表就是按它倒序的，
                     显示 createdAt 会和排序自相矛盾（一个三天前建的、刚刚才用过
@@ -181,7 +181,7 @@ export default function ConversationsPage() {
           ))}
 
           {/* 【加载更多放在列表下方】列表按最近活动时间倒序，更旧的在下面。
-              hasNextPage 为假时整个不渲染，而不是渲染成禁用——禁用会让用户
+              hasNextPage 为假时整个不渲染，而不是渲染成禁用，禁用会让用户
               以为"等一下就有了"（§16）。 */}
           {hasNextPage && (
             <div className="flex justify-center py-2">
@@ -228,7 +228,7 @@ type DeleteDialogProps = {
  * 删除会话的确认框。
  *
  * 【为什么是 AlertDialog 而不是 Dialog】这是破坏性且**不可逆**的操作
- * （§20）：契约写明是级联硬删，消息、事件、摘要一起走，删了拉不回来——
+ * （§20）：契约写明是级联硬删，消息、事件、摘要一起走，删了拉不回来，
  * 包括其中的回答与引用。AlertDialog 的语义（role="alertdialog"、默认
  * 聚焦在取消上）正对这种场景。
  *
@@ -295,7 +295,7 @@ function EmptyState({ onCreate, pending }: { onCreate: () => void; pending: bool
       <MessagesSquare className="text-muted-foreground mb-3 size-8" />
       <p className="font-medium">还没有会话</p>
       <p className="text-muted-foreground mt-1 mb-4 text-sm">
-        新建一个空会话，或者从知识库详情页点「开始对话」——
+        新建一个空会话，或者从知识库详情页点「开始对话」，
         后者会把那个知识库挂上来，回答时带着检索结果。
       </p>
       <Button onClick={onCreate} disabled={pending}>

@@ -1,16 +1,16 @@
 // 连真实 PostgreSQL 的集成测试。
 //
 // 【为什么不用 testcontainers-go】那是 M5 的范围（开发文档 §10）。这一批测试
-// 改用环境变量门控：设了 CONGORAG_TEST_DB_URL 才跑，没设就跳过——本地开发时
+// 改用环境变量门控：设了 CONGORAG_TEST_DB_URL 才跑，没设就跳过，本地开发时
 // `make up` 起的那个 compose Postgres 就够用，CI 加上这个环境变量就会跑。
 //
 // 【只有网络请求是假的】Registry.ProbeEmbeddingDimension 用 fakeRegistry
-// 代替——这批测试要验证的是"ALTER/INSERT 在真实 Postgres 上到底对不对"，
+// 代替，这批测试要验证的是"ALTER/INSERT 在真实 Postgres 上到底对不对"，
 // 不是"打真实的 LLM API 会不会成功"，两件事分开验证，网络抖动不该让
 // 数据库相关的测试变得 flaky。
 //
 // 【会动全局 schema，且这个副作用曾经真的咬过一次】alterVectorColumns
-// 改的是 document_chunks/memories 两张表的列类型，不是某一行数据——
+// 改的是 document_chunks/memories 两张表的列类型，不是某一行数据，
 // 光删掉测试自己插入的 provider/model 行，列类型不会跟着变回去。
 //
 // 【真实事故记录】文档上传（M1 第三条竖线）做完、有真实 768→1024 维
@@ -24,7 +24,7 @@
 // 通过之后才暴露"的典型形状。
 //
 // 【现在的修复】t.Cleanup 里不仅删测试自己插入的行，还要把两张表的
-// 列类型改回测试开始前的样子——用 format_type() 在跑之前拍下当时的
+// 列类型改回测试开始前的样子，用 format_type() 在跑之前拍下当时的
 // 真实类型，跑完照原样 ALTER 回去。如果探测到跑之前列还没有维度
 // （全新数据库，从没做过 BYOK），就 ALTER 回不带维度的 halfvec，
 // 和 0001 迁移刚建完时的状态一致。
@@ -57,7 +57,7 @@ import (
 // requireTestDB 返回一个 schema 已就绪的测试库（issue #70）。
 //
 // 具体从哪来由 internal/testdb 决定：设了 CONGORAG_TEST_DB_URL 就用它
-// （并校验 schema 在不在），没设就自己起一个容器。这个函数只剩一行委托——
+// （并校验 schema 在不在），没设就自己起一个容器。这个函数只剩一行委托，
 // 在此之前四个包各抄了一份门控逻辑，而"测试库该长什么样"因此有四个副本。
 func requireTestDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
@@ -65,7 +65,7 @@ func requireTestDB(t *testing.T) *pgxpool.Pool {
 }
 
 // columnType 拿 embedding 列此刻真实的类型字符串（"halfvec"、
-// "halfvec(1024)" 之类）——用 format_type() 而不是 information_schema
+// "halfvec(1024)" 之类），用 format_type() 而不是 information_schema
 // 的 udt_name：那个只给"halfvec"三个字，量不出维度，跑之前是
 // halfvec(1024)、恢复成 halfvec(768) 也会被误判成"没变"。
 func columnType(t *testing.T, pool *pgxpool.Pool, table string) string {
@@ -84,7 +84,7 @@ func columnType(t *testing.T, pool *pgxpool.Pool, table string) string {
 // embeddingSnapshot 是"跑任何会改 schema 的东西之前"给一张表拍的照片。
 //
 // 【为什么不能只拍类型】这条测试的全部破坏力都作用在行数据上（USING NULL
-// 把向量置成 NULL），而列类型照样是对的、documents 照样显示 ready——
+// 把向量置成 NULL），而列类型照样是对的、documents 照样显示 ready，
 // 只比类型字符串的断言对这件事完全无感（issue #2）。所以连"总行数"和
 // "带向量的行数"一起拍。
 type embeddingSnapshot struct {
@@ -103,7 +103,7 @@ func snapshotEmbeddingColumn(t *testing.T, pool *pgxpool.Pool, table string) emb
 	return s
 }
 
-// assertEmbeddingsIntact 断言这张表的原有向量一条都没少——跑完 Bootstrap
+// assertEmbeddingsIntact 断言这张表的原有向量一条都没少，跑完 Bootstrap
 // 之后立刻调它，位置在选择插入探针行之前。
 func assertEmbeddingsIntact(t *testing.T, pool *pgxpool.Pool, table string, before embeddingSnapshot) {
 	t.Helper()
@@ -112,7 +112,7 @@ func assertEmbeddingsIntact(t *testing.T, pool *pgxpool.Pool, table string, befo
 	// 向量变少必须直接 Fatal：这正是 issue #2 描述的事故（静默清空），
 	// 不能只是一条可以被人忽略的失败断言。
 	if after.vectors < before.vectors {
-		t.Fatalf("%s 的向量从 %d 行掉到 %d 行——这条测试把已有数据清掉了,这正是 issue #2 的事故", table, before.vectors, after.vectors)
+		t.Fatalf("%s 的向量从 %d 行掉到 %d 行，这条测试把已有数据清掉了,这正是 issue #2 的事故", table, before.vectors, after.vectors)
 	}
 	// 总行数只比"没变少"：同一个库上可能还有开发者的应用在并发写入。
 	assert.GreaterOrEqual(t, after.rows, before.rows, "%s 的行不该被这条测试删掉", table)
@@ -126,7 +126,7 @@ func assertEmbeddingsIntact(t *testing.T, pool *pgxpool.Pool, table string, befo
 // 【三道门,缺一条就会重新变成"清理阶段把数据清掉"】
 //  1. 类型没变过 → 什么都不做（跑之前已经是对的,没有要恢复的东西）；
 //  2. 表里已经有非 NULL 向量 → 只打印警告,不动它。类型不恢复只是让人下次
-//     看见"列还停在 halfvec(768)"，而恢复要重写整列——两者代价不对称；
+//     看见"列还停在 halfvec(768)"，而恢复要重写整列，两者代价不对称；
 //  3. 恢复语句用裸列名的 USING（恒等表达式）。维度相同时逐元素拷贝、值
 //     不变；维度不同时 PostgreSQL 报 22000（expected N dimensions, not M），
 //     比静默清空好。注意裸列名会让 PostgreSQL 完全跳过表重写,所以第 2 道
@@ -151,7 +151,7 @@ func restoreColumnType(t *testing.T, pool *pgxpool.Pool, table, want string) {
 		return
 	}
 
-	// 不用 require——这是清理阶段,恢复失败不该让测试本身看起来失败
+	// 不用 require，这是清理阶段,恢复失败不该让测试本身看起来失败
 	// （测试的断言部分已经跑完了），但要把这个反常情况打印出来,不能沉默。
 	if _, err := pool.Exec(ctx,
 		fmt.Sprintf(`ALTER TABLE %s ALTER COLUMN embedding TYPE %s USING embedding`, table, want)); err != nil {
@@ -160,7 +160,7 @@ func restoreColumnType(t *testing.T, pool *pgxpool.Pool, table, want string) {
 }
 
 // testSecretBox 用一把随机生成、只存在于这次测试进程里的密钥构造一个
-// 真的 AES-GCM box——这批测试要验证"真实加密的密文能在真实数据库里存取
+// 真的 AES-GCM box，这批测试要验证"真实加密的密文能在真实数据库里存取
 // 往返"，所以密码学部分不用假的,但不需要走 resolveMasterKey 的文件系统
 // 三级来源（那部分已经在 secretbox_test.go 单独验收过）。
 func testSecretBox(t *testing.T) platform.SecretBox {
@@ -182,7 +182,7 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 	ctx := context.Background()
 
 	// 跑之前先拍一张"两张表向量列此刻长什么样、里面有多少向量"的快照,
-	// 跑完照原样还原——这是这条测试唯一能不破坏其它并发使用同一个数据库
+	// 跑完照原样还原，这是这条测试唯一能不破坏其它并发使用同一个数据库
 	// 的东西（交互式手动测试、别的测试）的办法。见文件顶部注释的事故记录。
 	preTestChunks := snapshotEmbeddingColumn(t, pool, "document_chunks")
 	preTestMemories := snapshotEmbeddingColumn(t, pool, "memories")
@@ -291,7 +291,7 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 	// 【自己造一份知识库，不要借用环境里碰巧存在的那一行】原来这里写的是
 	// `(SELECT id FROM knowledge_bases LIMIT 1)`，空库上会插成 NULL 触发
 	// 23502，然后整段向量验证被 t.Skipf 跳过。那意味着这条测试的覆盖取决于
-	// "跑它的那个库是不是恰好有数据"——而 make test-integration 用的正是一个
+	// "跑它的那个库是不是恰好有数据"，而 make test-integration 用的正是一个
 	// 每次重建的干净库，于是这一段永远不会跑。测试依赖环境数据是缺陷，不是特性。
 	kbID := uuid.New()
 	_, err = pool.Exec(ctx,
@@ -307,7 +307,7 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 		`INSERT INTO documents (id, knowledge_base_id, filename, storage_key, status)
 		 VALUES ($1, $2, 'probe.txt', $3, 'ready')`,
 		docID, kbID, "integration-test-"+docID.String())
-	require.NoError(t, err, "插入探针文档必须成功——向量验证依赖它，不能靠环境里的数据")
+	require.NoError(t, err, "插入探针文档必须成功，向量验证依赖它，不能靠环境里的数据")
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(), `DELETE FROM documents WHERE id = $1`, docID)
 	})
@@ -319,7 +319,7 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 		 RETURNING 1`,
 		docID, formatVectorLiteral(vec), result.EmbeddingModel.ID.String(),
 	).Scan(&chunkCount)
-	require.NoError(t, err, "插入一条带向量的分块必须成功——证明列类型和索引真的兼容")
+	require.NoError(t, err, "插入一条带向量的分块必须成功，证明列类型和索引真的兼容")
 
 	var distance float64
 	err = pool.QueryRow(ctx,
@@ -328,13 +328,13 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 		 WHERE document_id = $2 AND embedding_model = $3`,
 		formatVectorLiteral(vec), docID, result.EmbeddingModel.ID.String(),
 	).Scan(&distance)
-	require.NoError(t, err, "余弦距离查询必须成功——证明 <=> 操作符和 halfvec 列真的兼容")
+	require.NoError(t, err, "余弦距离查询必须成功，证明 <=> 操作符和 halfvec 列真的兼容")
 	assert.InDelta(t, 0, distance, 1e-4, "同一个向量和自己的余弦距离应该几乎是 0")
 }
 
 // TestIntegration_PgConfigRepo_ModelKindConstraint 直接绕过 Go 层的 Kind
 // 类型,插入一个非法的 kind 值,证明数据库层的 CHECK 约束是真的存在、真的
-// 在拦——不是只活在 Go 代码的 if 判断里。0002 迁移写了这条约束但从没
+// 在拦，不是只活在 Go 代码的 if 判断里。0002 迁移写了这条约束但从没
 // 被任何测试触发过,这条测试就是触发它的地方。
 func TestIntegration_PgConfigRepo_ModelKindConstraint(t *testing.T) {
 	pool := requireTestDB(t)

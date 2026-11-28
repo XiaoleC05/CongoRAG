@@ -41,18 +41,18 @@ func (f *fakeRepo) Insert(ctx context.Context, q platform.Querier, kb *KB) error
 	return nil
 }
 
-// List 按 created_at 倒序返回——复刻真实现（postgres.go 的
+// List 按 created_at 倒序返回，复刻真实现（postgres.go 的
 // `ORDER BY created_at DESC`，契约 contracts/openapi.yaml 承诺的"按创建
 // 时间倒序"）。
 //
 // 【为什么假实现也必须排（issue #103）】它以前直接 `return f.kbs, nil`，
-// 而 f.kbs 是 Insert 按插入顺序 append 的，即**升序——与真实现恰好相反**。
+// 而 f.kbs 是 Insert 按插入顺序 append 的，即**升序，与真实现恰好相反**。
 // 那不是"省事的假实现"，是"给出相反答案的假实现"：任何依赖列表顺序的断言
 // 在它身上都会得出与真库相反的结论，真实现里 ORDER BY 写错/写反时全套单测
 // 仍然全绿。
 //
 // 【返回排序后的副本，不原地排 f.kbs】原地排会顺带改掉 Insert 的插入顺序，
-// 让"插入顺序 ≠ 返回顺序"这件事再也测不出来——而这条测试的价值恰恰在于
+// 让"插入顺序 ≠ 返回顺序"这件事再也测不出来，而这条测试的价值恰恰在于
 // 先插旧、后插新。
 func (f *fakeRepo) List(ctx context.Context, q platform.Querier) ([]*KB, error) {
 	if f.failOn == "List" {
@@ -109,7 +109,7 @@ func (f *fakeRepo) Delete(ctx context.Context, q platform.Querier, id uuid.UUID)
 
 // ────────────────────────────────────────────────────────────────
 // 文档相关的假实现。KB-only 的测试（Create/List/Get/Rename）不会
-// 碰到它们，但 Usecase 的构造函数现在需要全部九个依赖——
+// 碰到它们，但 Usecase 的构造函数现在需要全部九个依赖，
 // newTestUsecase 内部用最简单的空壳补上剩下八个，让那些测试的调用
 // 语法不用变。真正测 Upload/ProcessDocument/对账逻辑的测试
 // 用 newFullTestUsecase，可以拿到每个假实现的指针去断言调用记录。
@@ -351,7 +351,7 @@ func (f *fakeDocRepo) ExistingStorageKeys(ctx context.Context, q platform.Querie
 
 var _ FileStore = (*fakeFileStore)(nil)
 
-// fakeFileStore 用内存 map 模拟磁盘，同时记录方法调用顺序——
+// fakeFileStore 用内存 map 模拟磁盘，同时记录方法调用顺序，
 // 上传写路径的顺序本身就是要测试的东西（WriteTemp 必须先于 Commit，
 // Commit 必须先于数据库事务），记录顺序比只记录"调过没调过"更有用。
 type fakeFileStore struct {
@@ -444,7 +444,7 @@ func (f *fakeFileStore) List(ctx context.Context) ([]FileInfo, error) {
 	return out, nil
 }
 
-// setModTime 让测试能控制某个文件"看起来多旧"，不用真的等待时间流逝——
+// setModTime 让测试能控制某个文件"看起来多旧"，不用真的等待时间流逝，
 // 对账逻辑的 grace period 判断全靠 ModTime，测试必须能直接摆放这个值。
 func (f *fakeFileStore) setModTime(storageKey string, t time.Time) {
 	info := f.files[storageKey]
@@ -470,7 +470,7 @@ var _ Enqueuer = (*fakeEnqueuer)(nil)
 // ready / failed / processing 三种状态的行会被改成 queued。
 //
 // 【为什么要复刻而不是简单粗暴地全改】测试要钉的正是"哪些文档会被重排"
-// 这条边界——尤其是 processing 的那一份（跳过它会在换模型时留下一份永久
+// 这条边界，尤其是 processing 的那一份（跳过它会在换模型时留下一份永久
 // 查不到的残骸，见 document.go 的 transitions 注释）。
 func (f *fakeDocRepo) markForReindex(match func(*Document) bool) []uuid.UUID {
 	ids := make([]uuid.UUID, 0)
@@ -539,11 +539,11 @@ type fakeChunkIndexer struct {
 	fail    bool
 
 	// cancelJob 在 EmbedChunks 被调用的那一刻执行一次，用来模拟
-	// "job 的截止时间正好在这步到点"——River 取消 job ctx 的时刻。
+	// "job 的截止时间正好在这步到点"，River 取消 job ctx 的时刻。
 	cancelJob func()
 
 	// tx 指向同一个 Usecase 用的那个假事务管理器。两个方法被调用时如果它
-	// 正开着事务，说明那一步跑在事务里——issue #97 要钉的正是两半各自
+	// 正开着事务，说明那一步跑在事务里，issue #97 要钉的正是两半各自
 	// 该不该在事务里（见 port.go 里 ChunkIndexer 的注释）。
 	tx *fakeTxManager
 
@@ -612,7 +612,7 @@ func (f *fakeFileCleaner) Schedule(storageKeys []string) {
 
 var _ platform.PeriodicScheduler = (*fakeScheduler)(nil)
 
-// fakeScheduler 不真的定时跑，只记住注册的函数——测试直接调用它来
+// fakeScheduler 不真的定时跑，只记住注册的函数，测试直接调用它来
 // 模拟"这一轮周期任务被触发了"，不需要真的等 10 分钟。
 type fakeScheduler struct {
 	registered map[string]func(ctx context.Context) error
@@ -628,7 +628,7 @@ func (f *fakeScheduler) RegisterPeriodic(name string, every time.Duration, fn fu
 
 var _ platform.TxManager = (*fakeTxManager)(nil)
 
-// fakeTxManager 直接调用 fn，不模拟真正的提交/回滚——和 internal/llm 的
+// fakeTxManager 直接调用 fn，不模拟真正的提交/回滚，和 internal/llm 的
 // 同名假实现一样的取舍和一样的限制，见那边的注释：这个假实现能验证
 // "出错时返回了 error"，不能验证"出错时数据被回滚了"，后者需要连
 // 真实数据库的集成测试。
@@ -647,7 +647,7 @@ func (f *fakeTxManager) InTx(ctx context.Context, fn func(q platform.Querier) er
 	return fn(f.q)
 }
 
-// newTestUsecase 造一个只关心知识库 CRUD 的 Usecase——文档相关的八个
+// newTestUsecase 造一个只关心知识库 CRUD 的 Usecase，文档相关的八个
 // 依赖全部用最简单的空壳填上。KB-only 的测试从来不会真的调用到
 // Upload/ProcessDocument，这些空壳只是为了满足构造函数的参数数量。
 func newTestUsecase(repo KBRepo) *Usecase {
@@ -790,7 +790,7 @@ func TestRename_UsesSameRuleAsCreate(t *testing.T) {
 	}
 
 	// Create 拒绝的输入，Rename 也必须拒绝。
-	// 不抽 cleanName 的话，这条测试会失败——而"两个入口规则不一致"
+	// 不抽 cleanName 的话，这条测试会失败，而"两个入口规则不一致"
 	// 这种 bug 光靠看代码很容易漏。
 	for _, input := range []string{"", "   ", "\t"} {
 		t.Run("input="+input, func(t *testing.T) {
@@ -845,7 +845,7 @@ func TestList(t *testing.T) {
 	assert.Empty(t, kbs)
 
 	// 【为什么直接塞 repo 而不是走 uc.Create】Create 用 time.Now()，两次
-	// 调用可能落在同一时刻——那时"谁该排前面"取决于排序的稳定性，断言会
+	// 调用可能落在同一时刻，那时"谁该排前面"取决于排序的稳定性，断言会
 	// 随机红。这里要钉的是 created_at 决定顺序，所以直接给可控的时间戳。
 	// 插入顺序故意是"先旧后新"，与期望的返回顺序相反：万一排序被漏掉，
 	// 假实现吐出来的就是插入顺序（升序），下面两条断言都会红。
@@ -903,7 +903,7 @@ func TestErrorsAreWrappedNotSwallowed(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// CanTransition —— 纯函数，状态迁移表
+// CanTransition ， 纯函数，状态迁移表
 // ════════════════════════════════════════════════════════════════
 
 func TestStatus_CanTransition(t *testing.T) {
@@ -919,7 +919,7 @@ func TestStatus_CanTransition(t *testing.T) {
 		{StatusProcessing, StatusQueued, true}, // 允许重试
 		{StatusReady, StatusProcessing, true},  // 重新索引（入队后由 worker 推进）
 		// 【#39 之前这一行是 false】重新索引的入口把文档直接 CAS 回 queued
-		// 再交给 worker——queued 与 processing 在代码里已经有明确分工
+		// 再交给 worker，queued 与 processing 在代码里已经有明确分工
 		// （queued = 排队中，processing = worker 正在跑），入队侧写 processing
 		// 会在队列积压时说谎。见 document.go 的 transitions 注释。
 		{StatusReady, StatusQueued, true},
@@ -936,7 +936,7 @@ func TestStatus_CanTransition(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// parseAndChunk —— 纯函数，切分逻辑
+// parseAndChunk ， 纯函数，切分逻辑
 // ════════════════════════════════════════════════════════════════
 
 func TestParseAndChunk_SplitsOnBlankLines(t *testing.T) {
@@ -952,7 +952,7 @@ func TestParseAndChunk_SplitsOnBlankLines(t *testing.T) {
 }
 
 func TestParseAndChunk_SplitsWhenExceedingLimit(t *testing.T) {
-	// 两段，每段都接近上限，两段加起来必然超限——应该落进两个不同的块。
+	// 两段，每段都接近上限，两段加起来必然超限，应该落进两个不同的块。
 	para := strings.Repeat("字", maxChunkChars-10)
 	content := []byte(para + "\n\n" + para)
 
@@ -973,7 +973,7 @@ func TestParseAndChunk_HardSplitsOversizedParagraph(t *testing.T) {
 	for _, c := range chunks {
 		assert.LessOrEqual(t, len([]rune(c.Content)), maxChunkChars)
 	}
-	// 拼回去应该等于原文——硬切不能丢字符。
+	// 拼回去应该等于原文，硬切不能丢字符。
 	var rebuilt strings.Builder
 	for _, c := range chunks {
 		rebuilt.WriteString(c.Content)
@@ -995,7 +995,7 @@ func TestParseAndChunk_NormalizesWindowsLineEndings(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// Upload —— 写路径的顺序和事务边界
+// Upload ， 写路径的顺序和事务边界
 // ════════════════════════════════════════════════════════════════
 
 func TestUpload_Success(t *testing.T) {
@@ -1025,7 +1025,7 @@ func TestUpload_Success(t *testing.T) {
 	assert.Equal(t, doc.ID, d.enq.enqueued[0])
 
 	// RemoveTemp 最终被调用过（defer），且此刻临时文件早已被 Commit
-	// rename 走——调用它不应该报错（fakeFileStore.RemoveTemp 对不存在
+	// rename 走，调用它不应该报错（fakeFileStore.RemoveTemp 对不存在
 	// 的 key 也返回 nil，验证的正是这条"no-op"约定）。
 	assert.Contains(t, d.files.calls, "RemoveTemp")
 }
@@ -1050,7 +1050,7 @@ func TestUpload_FilenameTooLong(t *testing.T) {
 
 // 【这条是#23的回归测试】前端选择器上的 accept=".md,.txt,.markdown" 只是
 // 文件对话框的过滤条件，curl -F 能送任何东西进来。服务端不查的话，一张
-// png 会被当纯文本切块、拿去 embedding、最后标成 ready——每一步都不报错。
+// png 会被当纯文本切块、拿去 embedding、最后标成 ready，每一步都不报错。
 func TestUpload_UnsupportedExtensionRejected(t *testing.T) {
 	for _, filename := range []string{"photo.png", "notes-gbk.doc", "data.csv", "无扩展名"} {
 		t.Run(filename, func(t *testing.T) {
@@ -1100,14 +1100,14 @@ func TestUpload_CommitFails_NoDBRecordCreated(t *testing.T) {
 	assert.Empty(t, d.enq.enqueued)
 }
 
-// 事务失败时，文件已经落位（Commit 已经成功）——这正是"孤儿文件"的定义。
+// 事务失败时，文件已经落位（Commit 已经成功），这正是"孤儿文件"的定义。
 // Upload 本身不负责清理它，那是对账 job 的职责，这条测试只确认
 // Upload 老实地把错误报出来，没有假装成功，也没有自己动手去删文件
-// （删文件的决定权应该完全在对账逻辑里，理由是宽限期——Upload 这一刻
+// （删文件的决定权应该完全在对账逻辑里，理由是宽限期，Upload 这一刻
 // 不知道"到底是真失败还是马上要重试成功"）。
 //
 // 【这条测不了"数据库记录被回滚"】fakeTxManager 直接调用 fn，不模拟
-// 真正的提交/回滚（见它自己的注释）——所以 EnqueueProcessing 失败之前
+// 真正的提交/回滚（见它自己的注释），所以 EnqueueProcessing 失败之前
 // docRepo.Insert 已经"成功"过一次，fakeDocRepo 里会留下这一行，
 // 而真实的 Postgres 事务会把它连同这次失败一起回滚掉。这个差异正是
 // helperDoc 记录过的教训：fake 和真实现的行为形状不一样的地方，
@@ -1121,11 +1121,11 @@ func TestUpload_TxFails_FileBecomesOrphan(t *testing.T) {
 	_, err := d.uc.Upload(context.Background(), uuid.New(), "a.txt", strings.NewReader("x"))
 
 	require.Error(t, err)
-	assert.NotEmpty(t, d.files.contents, "文件已经落位——这就是孤儿；数据库层面的回滚需要真实事务，这里的 fake 验证不了")
+	assert.NotEmpty(t, d.files.contents, "文件已经落位，这就是孤儿；数据库层面的回滚需要真实事务，这里的 fake 验证不了")
 }
 
 // ════════════════════════════════════════════════════════════════
-// Delete —— 现在要清磁盘了
+// Delete ， 现在要清磁盘了
 // ════════════════════════════════════════════════════════════════
 
 func TestDelete_SchedulesCleanupForOwnedDocuments(t *testing.T) {
@@ -1158,7 +1158,7 @@ func TestDelete_NoDocuments_SchedulesEmptyCleanup(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// ProcessDocument —— worker 侧的状态机 + 重试安全性
+// ProcessDocument ， worker 侧的状态机 + 重试安全性
 //
 // 第三个参数 isLastAttempt 由 worker 按 River 的 job.Attempt/MaxAttempts
 // 算好传进来（见 river.go 的 Work），所以这里用 true/false 直接覆盖两个分支。
@@ -1184,15 +1184,15 @@ func TestProcessDocument_Success(t *testing.T) {
 //
 //   - embedding 含对上游 embedding 服务的 HTTP 调用，耗时完全由上游决定
 //     （单份文档的处理上限是 30 分钟，见 river.go 的 Timeout）。它必须在
-//     事务外跑——不然那段等待的每一秒都占着连接池的一个连接：worker 的
+//     事务外跑，不然那段等待的每一秒都占着连接池的一个连接：worker 的
 //     MaxWorkers 是 10，而连接池没配 pool_max_conns（pgx 默认 max(4, NumCPU)），
 //     几个并发的文档任务就够把池攥干，把同一队列里的文件清理、周期维护
 //     任务一起堵住。
-//   - 落库（先删后插）与状态置 ready 必须在同一个事务里——不然 DELETE 与
+//   - 落库（先删后插）与状态置 ready 必须在同一个事务里，不然 DELETE 与
 //     INSERT 之间失败会留下"旧分块删了、新的没插上"的中间态，而文档却停在
 //     processing，检索一条都命中不到它。
 //
-// 两个判据都落在"调用 indexer 的时候有没有事务开着"上——HTTP 调用本身在
+// 两个判据都落在"调用 indexer 的时候有没有事务开着"上，HTTP 调用本身在
 // retrieval 里，这是这条规则在这一层唯一可观察的形式。
 func TestProcessDocument_EmbeddingOutsideTransaction_WritesInsideIt(t *testing.T) {
 	d := newFullTestUsecase()
@@ -1231,7 +1231,7 @@ func TestProcessDocument_RetryFromProcessing_Succeeds(t *testing.T) {
 
 // 【#39 之前这条断言的是「ready 落进 default 分支报 ErrConflict」】现在 ready
 // 是合法的重新索引起点：ProcessDocument 会把它 CAS 到 processing 再往下跑。
-// 所以这里钉的变成反向的事实——它不再以冲突收场。
+// 所以这里钉的变成反向的事实，它不再以冲突收场。
 //
 // 用例里没有真实文件，所以会以一个打开文件的错误结束；那正是"已经越过状态
 // 检查、走到读文件那一步"的证据。状态也确认被推进到了 processing。
@@ -1241,10 +1241,10 @@ func TestProcessDocument_ReadyIsAcceptedAsReindexStart(t *testing.T) {
 	d.docRepo.docs = []*Document{{ID: docID, Status: StatusReady}}
 
 	// 传 false（不是最后一次 attempt）：可恢复的失败不落终态，状态留在
-	// processing 交回 River 重试——这样才看得到 CAS 推进后的结果。
+	// processing 交回 River 重试，这样才看得到 CAS 推进后的结果。
 	err := d.uc.ProcessDocument(context.Background(), docID, false)
 
-	require.Error(t, err, "文件不存在，后面那一步必然失败——但它不该是状态冲突")
+	require.Error(t, err, "文件不存在，后面那一步必然失败，但它不该是状态冲突")
 	assert.NotErrorIs(t, err, platform.ErrConflict,
 		"ready 现在是合法的重新索引起点，不该落进 default 分支")
 	assert.Equal(t, StatusProcessing, d.docRepo.docs[0].Status,
@@ -1253,7 +1253,7 @@ func TestProcessDocument_ReadyIsAcceptedAsReindexStart(t *testing.T) {
 
 // 【failed 是终态，重投必须无事收尾】确定性失败会把文档直接推进 failed 并把
 // 错误交给 River，而 River 仍会按 MaxAttempts 重投。那些投递读回的是终态，
-// 既不该重跑、也不该报 ErrConflict——否则每次上传非 UTF-8 文件都会刷出
+// 既不该重跑、也不该报 ErrConflict，否则每次上传非 UTF-8 文件都会刷出
 // 24 条指向"状态冲突"的日志，把真正的原因（编码）埋掉。
 func TestProcessDocument_AlreadyFailed_IsNoOp(t *testing.T) {
 	d := newFullTestUsecase()
@@ -1272,7 +1272,7 @@ func TestProcessDocument_AlreadyFailed_IsNoOp(t *testing.T) {
 // 不能让文档变成终态 failed：River 还会再投递，重试进来的那一次读到的
 // 必须还是一个能继续往下跑的状态。以前失败分支先把文档 CAS 成 failed
 // 再把错误交给 River，于是第 2 次 attempt 直接落进 default 分支报
-// ErrConflict——重试机制 25 次全撞在这里，等于死代码。
+// ErrConflict，重试机制 25 次全撞在这里，等于死代码。
 func TestProcessDocument_TransientFailure_LeavesDocumentRetryable(t *testing.T) {
 	d := newFullTestUsecase()
 	docID := uuid.New()
@@ -1325,7 +1325,7 @@ func TestProcessDocument_LastAttemptFailure_MarksFailed(t *testing.T) {
 
 // 【这条是#3的回归测试】job 超时是最需要把文档推进 failed 的时刻，也正是
 // River 取消 job ctx 的时刻：pgx 拿着已取消的 ctx 连连接都拿不到，
-// UPDATE 一条都不会执行——文档就永远停在 processing，而且没有任何出口。
+// UPDATE 一条都不会执行，文档就永远停在 processing，而且没有任何出口。
 // 修法是收尾用自己的、脱开取消信号的 ctx（fakeDocRepo.UpdateStatus 复刻了
 // pgx 对已取消 ctx 的行为，所以这条测试在修之前是红的）。
 func TestProcessDocument_CancelledJobCtx_StillMarksFailed(t *testing.T) {
@@ -1337,7 +1337,7 @@ func TestProcessDocument_CancelledJobCtx_StillMarksFailed(t *testing.T) {
 	d.files.contents["doc-1.txt"] = []byte("内容")
 	d.indexer.fail = true
 
-	// job ctx 在 embedding 那一步到点被 River 取消——不是在方法一开始就
+	// job ctx 在 embedding 那一步到点被 River 取消，不是在方法一开始就
 	// 取消，那时 queued->processing 的 CAS 还没跑（真实的取消也发生在
 	// job 已经跑起来之后）。
 	jobCtx, cancel := context.WithCancel(context.Background())
@@ -1354,7 +1354,7 @@ func TestProcessDocument_CancelledJobCtx_StillMarksFailed(t *testing.T) {
 // 【这条是#23的回归测试】非 UTF-8 的内容（GBK 文本、二进制文件）以前会走
 // 两条静默路径：段落够长时被 []rune 换成 U+FFFD 的块照样入库、标 ready；
 // 段落够短时原始非法字节直达 INSERT 被 PostgreSQL 以 22021 拒绝。
-// 两种结局都不该发生——在解析前就该拒绝，并且落到终态。
+// 两种结局都不该发生，在解析前就该拒绝，并且落到终态。
 func TestProcessDocument_NonUTF8Content_MarksFailed(t *testing.T) {
 	d := newFullTestUsecase()
 	docID := uuid.New()
@@ -1372,7 +1372,7 @@ func TestProcessDocument_NonUTF8Content_MarksFailed(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// StartReconciler —— 孤儿对账
+// StartReconciler ， 孤儿对账
 // ════════════════════════════════════════════════════════════════
 
 func TestStartReconciler_RemovesOnlyOldUnknownFiles(t *testing.T) {
@@ -1439,7 +1439,7 @@ func TestStartReconciler_SweepsTempWithSameGracePeriod(t *testing.T) {
 // 【#3 的另一半：文档处理必须有自己的超时，不能吃 River 的 1 分钟默认值】
 // WorkerDefaults.Timeout 返回 0，River 看到 0 就换成 JobTimeoutDefault。
 // 而一次文档处理要读整个文件、切分、再按批调 embedding 接口（上传上限
-// 32 MiB，见 platform.Config.MaxUploadBytes），1 分钟必然不够——超时的表现
+// 32 MiB，见 platform.Config.MaxUploadBytes），1 分钟必然不够，超时的表现
 // 是 job ctx 被取消、这次 attempt 失败，一份合法的大文档因此永远处理不完。
 //
 // 这条断言钉的是"别把覆写删掉"：删掉之后类型仍然编译、测试也不会红，

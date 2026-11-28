@@ -13,7 +13,7 @@
  * 任一步失败即以非零退出并说明"已经做到哪一步、还没做什么"。
  *
  * 【为什么顺序必须由东西保证，而不是靠文档】这个项目里升级不是可选动作：
- * v3.0 的 CHANGELOG 写明「升级前必须先跑 make migrate-up」——漏跑 0006 的
+ * v3.0 的 CHANGELOG 写明「升级前必须先跑 make migrate-up」，漏跑 0006 的
  * 直接后果是聊天整条路径 500。而迁移恰恰是最容易丢数据的时刻，所以
  * "备份成功才迁移"不能是一条写给人看的注意事项：人会累、会跳步骤，
  * 而脚本不会。§11 的陷阱表第一条就是「备份失败仍继续迁移 | 升级失败没退路」。
@@ -21,7 +21,7 @@
  * 【为什么要备份数据卷，而不是只备份 data/documents】issue #74 的原文写的是
  * "另加 data/documents 打包"，这里扩展到整个 /data 卷，理由是那个卷里还有
  * **主密钥**（/data/master.key）。库里所有 provider 的 api key 都是用主密钥
- * 加密的，主密钥丢了的话，恢复出来的数据库里那些 key 全部解不开——
+ * 加密的，主密钥丢了的话，恢复出来的数据库里那些 key 全部解不开，
  * 表现为"数据都在，但每个模型都报认证失败"。tiktoken 缓存也在这个卷里，
  * 它是可再生的，但一并带走不花什么代价。见 docs/upgrading.md。
  *
@@ -100,7 +100,7 @@ const envPath = join(dir, '.env')
 if (!existsSync(envPath)) {
   fail(
     `找不到 ${envPath}。\n` +
-      '  先 `cp .env.example .env` 并把它改对——compose 与这个脚本都读它，\n' +
+      '  先 `cp .env.example .env` 并把它改对，compose 与这个脚本都读它，\n' +
       '  缺了它连"要升到哪个版本"都无从得知。',
   )
 }
@@ -114,7 +114,7 @@ if (!toVersion) {
 
 // 【"当前版本"必须从正在跑的容器读，不能从 .env 读】用户升级时**已经**
 // 把 .env 改成新版本号了，.env 描述的是"将要是什么"，不是"现在是什么"。
-// 备份清单里记的必须是后者——回滚时要回到的就是它。
+// 备份清单里记的必须是后者，回滚时要回到的就是它。
 const runningImage = imageOf(apiContainer)
 if (!runningImage) {
   fail(
@@ -127,12 +127,12 @@ const fromVersion = runningImage.includes(':') ? runningImage.split(':').pop() :
 info(`当前在跑：${runningImage}`)
 info(`目标版本：congorag-api:${toVersion}`)
 if (fromVersion === toVersion) {
-  info('【注意】两者相同——这会把迁移与备份重跑一遍，但不会换镜像。')
+  info('【注意】两者相同，这会把迁移与备份重跑一遍，但不会换镜像。')
   info('        真要升级的话，先把 .env 里的 CONGORAG_VERSION 改成新版本号。')
 }
 
 // 目标镜像必须在本地。启动包是 docker save / docker load 分发的，
-// 没有 registry 可拉——镜像不在本地时 compose 会以 "image not found" 失败，
+// 没有 registry 可拉，镜像不在本地时 compose 会以 "image not found" 失败，
 // 而那句话不会告诉你"你还没 docker load"。
 for (const name of ['api', 'worker', 'migrate']) {
   const ref = `congorag-${name}:${toVersion}`
@@ -157,7 +157,7 @@ const volumeName = volumeNameOf(apiContainer, '/data')
 if (!volumeName) {
   fail(
     `读不到容器 ${apiContainer} 挂到 /data 的卷名。\n` +
-      '  数据卷（原始文件 + 主密钥）是备份的一半，读不到它就不能继续——\n' +
+      '  数据卷（原始文件 + 主密钥）是备份的一半，读不到它就不能继续，\n' +
       '  只备份数据库会导致文档记录和原始文件对不上（§11 陷阱表第二条）。',
   )
 }
@@ -184,11 +184,11 @@ if (dryRun) {
 // Docker"）。issue #74 的原文在这条上专门加了括号："pg_dump 不在 PATH，走容器"。
 //
 // 【为什么用 -Fc（自定义格式）而不是纯 SQL】自定义格式带完整性校验、支持
-// pg_restore 的选择性恢复，而且**压缩过**——纯 SQL 的 dump 里那几张向量表
+// pg_restore 的选择性恢复，而且**压缩过**，纯 SQL 的 dump 里那几张向量表
 // 会把体积撑得很大。代价是它不能直接拿文本编辑器看，需要 pg_restore -l。
 //
 // 【为什么要缓存整个 Buffer 而不是流式写文件】-Fc 的输出必须完整才能校验
-// 魔数与哈希；流到一半失败的话，落盘的会是一个看起来正常、实际截断的文件——
+// 魔数与哈希；流到一半失败的话，落盘的会是一个看起来正常、实际截断的文件，
 // 那比没有备份更危险，因为它会让人以为有退路。缓存的代价是一个几百 MB 的
 // Buffer，对本项目面向的个人知识库规模是可接受的。
 
@@ -211,7 +211,7 @@ try {
 }
 
 // 校验 1：pg_dump 的自定义格式以 "PGDMP" 开头。空文件、HTML 错误页、
-// 半截输出都过不了这一关——**而且这一关是在写盘之前过的**。
+// 半截输出都过不了这一关，**而且这一关是在写盘之前过的**。
 if (dumpBytes.length < 5 || dumpBytes.subarray(0, 5).toString('latin1') !== 'PGDMP') {
   fail(
     `pg_dump 的输出不是自定义格式（前 5 字节不是 PGDMP，长度 ${dumpBytes.length}）。\n` +
@@ -239,7 +239,7 @@ step('备份数据卷（原始文件 + 主密钥 + tiktoken 缓存）')
 
 const volumeTar = join(backupDir, 'data-volume.tar.gz')
 // 【挂 :ro】源卷只读。这个脚本没有理由写它，只读挂载让"写坏源数据"
-// 从"可能"变成"不可能"——而这一步的全部意义就是留退路。
+// 从"可能"变成"不可能"，而这一步的全部意义就是留退路。
 try {
   run('docker', [
     'run', '--rm',
@@ -276,7 +276,7 @@ const manifest = {
   dataVolume: { file: 'data-volume.tar.gz', bytes: volumeBytes, sha256: sha256File(volumeTar) },
   // 【迁移有没有跑过，必须记在清单里】回滚脚本要据此判断"这份备份
   // 对应的是迁移前还是迁移后的库"。备份一定是迁移前做的，但清单写下来
-  // 之后才有东西可断言——不然这个事实只活在脚本的执行顺序里。
+  // 之后才有东西可断言，不然这个事实只活在脚本的执行顺序里。
   migrated: false,
 }
 const manifestPath = join(backupDir, 'manifest.json')
@@ -284,7 +284,7 @@ writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
 ok(`manifest.json  已写入`)
 
 console.log(`\n备份完成：${backupDir}`)
-console.log('备份已校验通过——现在可以安全地跑迁移了。')
+console.log('备份已校验通过，现在可以安全地跑迁移了。')
 
 // ── 3. 迁移（备份成功之后才走到这里）────────────────────────────
 
@@ -292,7 +292,7 @@ step(`跑迁移（congorag-migrate:${toVersion}）`)
 try {
   // 迁移容器自己会打印两套迁移的结果（它的入口脚本见
   // deployments/docker/migrate-entrypoint.sh），这里只原样转发，
-  // 不再复述一遍——复述会让"跑完了"在输出里出现两次，看起来像跑了两遍。
+  // 不再复述一遍，复述会让"跑完了"在输出里出现两次，看起来像跑了两遍。
   const out = compose.run(['run', '--rm', 'migrate'])
   if (out) console.log(out)
 } catch (err) {
@@ -300,7 +300,7 @@ try {
     '迁移失败。\n' +
       `  备份在 ${backupDir}（内容是有效的，没有受影响）。\n` +
       '  容器还没有换镜像，所以现在这套环境仍然是升级前的状态。\n' +
-      '  排查完再重跑本脚本即可——迁移是幂等的，备份会重新做一份。\n\n' +
+      '  排查完再重跑本脚本即可，迁移是幂等的，备份会重新做一份。\n\n' +
       `  ${String(err.stderr ?? err.message).trim()}`,
   )
 }
@@ -321,7 +321,7 @@ try {
 } catch (err) {
   fail(
     `迁移已经跑完，但新镜像没起来：\n  ${String(err.stderr ?? err.message).trim()}\n\n` +
-      `  现在库是新 schema、容器是旧镜像——**这个状态不一致，建议回滚**：\n` +
+      `  现在库是新 schema、容器是旧镜像，**这个状态不一致，建议回滚**：\n` +
       `    node scripts/rollback.mjs --dir ${dir} --backup ${backupDir}`,
   )
 }
@@ -342,7 +342,7 @@ console.log(`  确认没问题之前**不要删 ${backupDir}**。`)
 console.log(`  要退回去：node scripts/rollback.mjs --dir ${dir} --backup ${backupDir}`)
 
 function timestamp() {
-  // 文件名里带上时间戳，秒级足够——同一个用户不会在同一秒里升级两次，
+  // 文件名里带上时间戳，秒级足够，同一个用户不会在同一秒里升级两次，
   // 而毫秒会让目录名长到没法在终端里一眼读出来。
   return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
 }

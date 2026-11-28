@@ -14,7 +14,7 @@ import (
 )
 
 // WrapPgErr 是"写错了不报错"的典型：映射错了不会编译失败、不会 panic，
-// 只是 HTTP 状态码变成 500——而正确答案本该是 409 或 404。
+// 只是 HTTP 状态码变成 500，而正确答案本该是 409 或 404。
 // 所以它必须有测试兜住。
 
 func TestWrapPgErr_UniqueViolationBecomesDuplicateKey(t *testing.T) {
@@ -23,7 +23,7 @@ func TestWrapPgErr_UniqueViolationBecomesDuplicateKey(t *testing.T) {
 	out := WrapPgErr(in)
 
 	assert.ErrorIs(t, out, ErrDuplicateKey)
-	// 约束名要留在文案里——排查时靠它定位是哪个唯一约束撞了
+	// 约束名要留在文案里，排查时靠它定位是哪个唯一约束撞了
 	assert.Contains(t, out.Error(), "knowledge_bases_name_key")
 }
 
@@ -48,7 +48,7 @@ func TestWrapPgErr_ForeignKeyViolation(t *testing.T) {
 	assert.Contains(t, out.Error(), "documents_knowledge_base_id_fkey")
 }
 
-// 23502（not_null_violation）同样是"请求数据碰了约束"——比如契约里的可选
+// 23502（not_null_violation）同样是"请求数据碰了约束"，比如契约里的可选
 // 字段被省略、代码把 nil slice 绑进了 NOT NULL 列（issue #18）。归成
 // invalid_argument 才能让客户端看出是自己这一侧的输入问题，否则它落到
 // classify() 的 default，变成一个问不出字段名的通用 500。
@@ -101,7 +101,7 @@ func TestWrapPgErr_FindsPgErrorThroughWrapping(t *testing.T) {
 
 // tool_effect_log 的唯一冲突是第三种 23505 语义（issue #63）：
 // 它不是"这次请求不该成功"，而是"这个副作用已经发生过了"。
-// 恢复路径靠它决定跳过重放——被错分成 ErrDuplicateKey 的话，
+// 恢复路径靠它决定跳过重放，被错分成 ErrDuplicateKey 的话，
 // resume 的判据就没了，工具会被重复执行而且不报错。
 func TestWrapPgErr_ToolEffectAppliedIsNotDuplicateKey(t *testing.T) {
 	in := &pgconn.PgError{Code: "23505", ConstraintName: constraintToolEffectLog}
@@ -118,7 +118,7 @@ func TestWrapPgErr_ToolEffectAppliedIsNotDuplicateKey(t *testing.T) {
 //
 // 【为什么读文件而不是再断言一次字面量】断言常量等于它自己永远通过，
 // 拦不住"迁移里改了约束名、常量没跟着改"这个真实故障。这里直接去
-// migrations/ 里找那个名字——它才是真相。
+// migrations/ 里找那个名字，它才是真相。
 func TestConstraintNamesMatchMigrations(t *testing.T) {
 	// 本测试文件在 internal/platform/，迁移在仓库根的 migrations/。
 	migrations := filepath.Join("..", "..", "migrations")
@@ -139,7 +139,7 @@ func TestConstraintNamesMatchMigrations(t *testing.T) {
 		}},
 	}
 
-	// constraintIdempotencyKey 必须仍然是那个默认名形状——改表的写法就会失配。
+	// constraintIdempotencyKey 必须仍然是那个默认名形状，改表的写法就会失配。
 	require.Equal(t, "idempotency_keys_pkey", constraintIdempotencyKey,
 		"要和 migrations 里 idempotency_keys 表的主键约束名一致")
 
@@ -158,6 +158,6 @@ func TestConstraintNamesMatchMigrations(t *testing.T) {
 				found = true
 			}
 		}
-		assert.True(t, found, "迁移文件里找不到 %s——constraint 名字漂了，23505 分流会静默失效", tc.name)
+		assert.True(t, found, "迁移文件里找不到 %s，constraint 名字漂了，23505 分流会静默失效", tc.name)
 	}
 }

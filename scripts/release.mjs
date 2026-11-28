@@ -9,7 +9,7 @@
  * await 不可用。
  *
  * 【为什么不依赖 gh】本机没有装 gh。git remote 走 SSH（推 tag 用 SSH key），
- * 而建 Release 要 PAT——两个凭据来源不同，这个脚本只负责后者。
+ * 而建 Release 要 PAT，两个凭据来源不同，这个脚本只负责后者。
  *
  * 用法：
  *   node scripts/release.mjs 3.0 --dry-run     只打印，不碰 git、不联网
@@ -112,7 +112,7 @@ function contractVersion(text) {
 /**
  * 按 GITHUB_TOKEN → GH_TOKEN → 仓库根的 .env 顺序找 token。
  *
- * 【任何路径下都不打印 token】连长度都不打——错误信息里只提变量名。
+ * 【任何路径下都不打印 token】连长度都不打，错误信息里只提变量名。
  */
 function readToken() {
   for (const name of ['GITHUB_TOKEN', 'GH_TOKEN']) {
@@ -173,7 +173,7 @@ if (!version) {
   fail('用法：node scripts/release.mjs <版本> [--dry-run]\n  例如：node scripts/release.mjs 3.0')
 }
 if (!/^\d+\.\d+(\.\d+)?$/.test(version)) {
-  fail(`版本号 "${version}" 看起来不对——写成 MAJOR.MINOR（热修才加第三位）。`)
+  fail(`版本号 "${version}" 看起来不对，写成 MAJOR.MINOR（热修才加第三位）。`)
 }
 
 const tag = `v${version}`
@@ -183,14 +183,14 @@ if (!existsSync(CHANGELOG)) fail(`找不到 ${CHANGELOG}`)
 const changelog = readFileSync(CHANGELOG, 'utf8')
 const body = changelogSection(changelog, version)
 if (!body) {
-  fail(`${CHANGELOG} 里没有 "## [${version}]" 这一节。\n  先写 CHANGELOG 再发布——它是 tag 消息与 Release 正文的唯一来源。`)
+  fail(`${CHANGELOG} 里没有 "## [${version}]" 这一节。\n  先写 CHANGELOG 再发布，它是 tag 消息与 Release 正文的唯一来源。`)
 }
 
 // 2. 契约版本必须跟产品版本一致（ADR-002）
 //
 // 【--allow-existing-tag 时跳过】那个开关的用途是「补建历史版本的 Release」
 // （v1.0 当时只推了 tag、没建 Release）。契约版本跟的是**当前**产品版本，
-// 补建一个旧版本时它当然不等于那个旧号——拿它去挡补建是错的。
+// 补建一个旧版本时它当然不等于那个旧号，拿它去挡补建是错的。
 // 断言管的是"新发布一个版本"，不是"给旧 tag 补一个 Release 对象"。
 const gotContract = contractVersion(readFileSync(CONTRACT, 'utf8'))
 if (allowExistingTag) {
@@ -214,7 +214,7 @@ if (branch !== 'main') fail(`当前在 "${branch}" 上，发布必须在 main �
 
 // 【dry-run 不 fetch】`git fetch` 会联网，而 --dry-run 的承诺是"不碰 git、不联网"
 // （脚本头、`make help`、docs/releasing.md 三处都这么写）。这一条检查挪到
-// dry-run 分支之后——真发布时它必须在，dry-run 时跳过并如实说明。
+// dry-run 分支之后，真发布时它必须在，dry-run 时跳过并如实说明。
 if (!dryRun) {
   git('fetch', 'origin', 'main')
   if (git('rev-parse', 'HEAD') !== git('rev-parse', 'origin/main')) {
@@ -227,7 +227,7 @@ if (!dryRun) {
 // 【dry-run 不查远端】`git ls-remote` 要走 SSH 到 origin，而 --dry-run 的承诺是
 // "不碰 git、不联网"（脚本头、`make help`、docs/releasing.md 三处都这么写）。
 // 和上面 `git fetch` 那条同样的处理：真发布时必须查，dry-run 时只查本地 tag，
-// 并在输出里把"远端没查"这件事写出来——承诺被破坏的地方，正是它最该成立的地方。
+// 并在输出里把"远端没查"这件事写出来，承诺被破坏的地方，正是它最该成立的地方。
 // 代价是 dry-run 的"新建还是补建"只按本地判断，所以输出里必须说明这一点，
 // 不能让一个没做过的检查看起来像做过了。
 const localTag = gitQuiet('rev-parse', '-q', '--verify', `refs/tags/${tag}`)
@@ -238,7 +238,7 @@ if (tagExists && !allowExistingTag) {
   fail(`tag ${tag} 已经存在。确实要补建它的 Release 就加 --allow-existing-tag。`)
 }
 if (!tagExists && allowExistingTag) {
-  fail(`加了 --allow-existing-tag 但 tag ${tag} 并不存在——去掉这个参数重新跑。`)
+  fail(`加了 --allow-existing-tag 但 tag ${tag} 并不存在，去掉这个参数重新跑。`)
 }
 
 // 5. 凭据
@@ -249,8 +249,8 @@ if (dryRun) {
   console.log(`\n=== dry-run：${tag} ===\n`)
   console.log(`契约版本检查：${gotContract} ✓`)
   console.log('与 origin/main 是否一致：未检查（dry-run 不联网）')
-  console.log(`tag 是否已存在：${tagExists ? '是（将走 PATCH 分支）' : '否（将新建）'}——只查了本地 tag`)
-  console.log('远端是否已有这个 tag：未检查（dry-run 不联网）——上面 POST/PATCH 的选择只按本地判断')
+  console.log(`tag 是否已存在：${tagExists ? '是（将走 PATCH 分支）' : '否（将新建）'}，只查了本地 tag`)
+  console.log('远端是否已有这个 tag：未检查（dry-run 不联网），上面 POST/PATCH 的选择只按本地判断')
   console.log(`凭据：${cred ? `来自 ${cred.from}` : '未找到（真发布会失败）'}`)
   console.log(`\n--- tag 消息 / Release 正文 ---\n${body}\n--- 正文结束 ---\n`)
   console.log('将要执行的命令：')
@@ -292,7 +292,7 @@ if (!tagExists) {
 // 7. 建或更新 Release
 //
 // 【先 GET 再决定 POST 还是 PATCH】脚本先推 tag 再调 API，而 API 可能失败
-// （网络、权限、限流）——那时留下的是"有 tag 没 Release"的状态，正是 v1.0
+// （网络、权限、限流），那时留下的是"有 tag 没 Release"的状态，正是 v1.0
 // 的现状。幂等让重跑能补齐，而不是要求人去手工收拾。
 const compareUrl = `https://github.com/${REPO}/compare/${tag}...HEAD`
 const releaseBody = `${body}\n\n**完整变更**：${compareUrl}\n`

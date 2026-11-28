@@ -42,7 +42,7 @@ const inlineOnly = (err: unknown) =>
  *
  * 【字段与校验照抄引导页】两端共用同一批端点、同一批字段（issue #83 的
  * 说明里就是这么写的：引导页是"首次配置"，这里是"日常管理"）。差别只在
- * 这里不再负责建索引——探测维度和建向量列是服务端在同一个请求里做的，
+ * 这里不再负责建索引，探测维度和建向量列是服务端在同一个请求里做的，
  * 前端不需要知道。
  */
 export function AddProviderDialog({ open, onOpenChange }: Props) {
@@ -63,7 +63,7 @@ export function AddProviderDialog({ open, onOpenChange }: Props) {
   const [toolCalling, setToolCalling] = useState(true)
   const [reasoning, setReasoning] = useState(false)
 
-  // 客户端只做"必填"这一层最基本的校验——真正的强制在后端（探测请求本身
+  // 客户端只做"必填"这一层最基本的校验，真正的强制在后端（探测请求本身
   // 就是最强的校验：Key 错、模型不存在都会在那一步暴露，见 §6）。
   const clientError = (() => {
     if (!baseUrl.trim()) return 'Base URL 不能为空'
@@ -113,7 +113,7 @@ export function AddProviderDialog({ open, onOpenChange }: Props) {
       {
         onSuccess: (provider) => {
           // 【成功提示不能只是"报喜"】写入结果由 useCreateProvider 里的
-          // 写穿 + invalidateQueries 落到列表上（§3 / §16）——弹窗关掉之后
+          // 写穿 + invalidateQueries 落到列表上（§3 / §16），弹窗关掉之后
           // 用户立刻能在下面看到新的一条。toast 只是补一句"刚才那一步成了"。
           //
           // requeuedDocuments 只在真的执行了重建时才是数字（契约里写明了），
@@ -278,7 +278,7 @@ export function AddProviderDialog({ open, onOpenChange }: Props) {
                   disabled={createProvider.isPending}
                 />
                 <p className="text-muted-foreground text-xs">
-                  只要模型名——维度由保存时的探测请求量出来，不用填。
+                  只要模型名，维度由保存时的探测请求量出来，不用填。
                   这一项填得和当前生效的不一样时，会先要求你确认清空重建。
                 </p>
               </div>
@@ -286,7 +286,7 @@ export function AddProviderDialog({ open, onOpenChange }: Props) {
 
             {/* 【内联只显示"toast 说不清"的那些】判据在 inlineOnly 里。
                 embedding_change_requires_reindex 属于"需要确认"而不是
-                "失败"，它由上面的确认框解释——这里再渲染一份就是同一个
+                "失败"，它由上面的确认框解释，这里再渲染一份就是同一个
                 信息说两遍（它本来就落在 toast 那一类，inlineOnly 会滤掉）。 */}
             {inlineOnly(createProvider.error) && (
               <Alert variant="destructive">

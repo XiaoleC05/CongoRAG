@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// run_eval.mjs —— 端到端 eval 的驱动。
+// run_eval.mjs ， 端到端 eval 的驱动。
 //
 // 它只做一件事：把 evals/corpus/ 灌进一个真的知识库，用 evals/dataset.jsonl
 // 里的问题逐条问一遍，把 SSE 流里的 citation / token 收下来，交给
@@ -7,7 +7,7 @@
 //
 // 【它不碰数据库】所有判据都来自产品面：文档状态走 GET /documents/{id}，
 // 检索结果走 citation 事件里的 snippet（服务端填的是分块的完整正文）。
-// 走界面而不是走 psql 的原因很简单——绕开产品的测量方法测不出产品的
+// 走界面而不是走 psql 的原因很简单，绕开产品的测量方法测不出产品的
 // 行为，而且那意味着要把数据库连接串交给一个测量脚本。
 // （measure_recall.sh 是刻意的例外：它测的是 HNSW 相对精确扫描的召回率，
 // 那件事只能在数据库里做。两者的分母不一样，不能混着看。）
@@ -15,7 +15,7 @@
 // 【为什么这个脚本不进 CI】它要真的起栈、真的调 embedding 和 chat、
 // 真的花钱，而且回答那一段没有固定温度，同一个问题两次跑结果就不一样。
 // 一个随机变红的门禁比没有门禁更糟：它会训练人忽略红色。CI 里跑的是
-// evals/lib/ 下的单测——纯算术和纯解析，输入是手写的帧。
+// evals/lib/ 下的单测，纯算术和纯解析，输入是手写的帧。
 //
 // 用法见 evals/README.md，或者 node evals/run_eval.mjs --help
 
@@ -57,12 +57,12 @@ import {
 const EVAL_KB_NAME = "__eval__";
 const EVAL_CONV_TITLE = "__eval__";
 
-// 退出码。分数高低不改退出码——这是刻意的：一个"分数掉到 0.7 以下就红"
+// 退出码。分数高低不改退出码，这是刻意的：一个"分数掉到 0.7 以下就红"
 // 的门禁在没有固定温度的今天只会制造噪声。只有"这次跑的数字根本不成立"
 // 才算失败。
 //
 // 每一类前置条件给一个独立的码，这样脚本外面能一眼看出是"环境没起"
-// 还是"语料变了"——两者的处置方式完全不同。
+// 还是"语料变了"，两者的处置方式完全不同。
 const EXIT = {
   OK: 0,
   USAGE: 64, // 参数或环境变量不对
@@ -83,7 +83,7 @@ const HELP = `用法: node evals/run_eval.mjs [选项]
                           服务端只接受 localhost / 127.0.0.1）
   CONGORAG_EMBED_MODEL    当前生效的 embedding 模型名。必须和
                           GET /api/v1/providers 里最新的那个 embedding 模型一致，
-                          不一致就直接退出——模型换了而语料是按旧模型建的，
+                          不一致就直接退出，模型换了而语料是按旧模型建的，
                           整张表都没有意义。
   CONGORAG_CHAT_BASE_URL  \\ 只有 --judge 用；默认关闭。
   CONGORAG_CHAT_API_KEY   |  OpenAI 兼容的 chat completions 端点。
@@ -292,7 +292,7 @@ async function uploadCorpus(client, kbId, corpus) {
   for (const file of corpus) {
     const form = new FormData();
     // 字段名必须是 file（apps/api/internal/api/server.go 的 FormFile("file")）。
-    // 三参数 append 是为了带上原始文件名——服务端把它写进 documents.filename，
+    // 三参数 append 是为了带上原始文件名，服务端把它写进 documents.filename，
     // 也就是 citation 事件里的 filename。
     form.append("file", new Blob([file.text], { type: "text/markdown" }), file.name);
 
@@ -329,7 +329,7 @@ async function waitForDocuments(client, documents, timeoutMs) {
         pending.delete(id);
       } else if (status === "failed") {
         throw new PreconditionError(
-          `文档 ${filename}（${id}）处理失败——worker 的日志里有原因。` +
+          `文档 ${filename}（${id}）处理失败，worker 的日志里有原因。` +
             "文档没进索引的话，这份报告里的检索数字全部不成立。",
           EXIT.DOCUMENT,
         );
@@ -355,7 +355,7 @@ async function waitForDocuments(client, documents, timeoutMs) {
 // 所以它是前置条件失败，不是低分。
 //
 // 【"当前生效"是怎么算出来的】/api/v1/providers 不暴露"哪个是 active"，
-// 但服务端的判据是 internal/llm/model.go 的 LatestByKind——同 kind 里
+// 但服务端的判据是 internal/llm/model.go 的 LatestByKind，同 kind 里
 // createdAt 最新的那个。这里照着算一遍。这是复刻了服务端的实现细节，
 // 一旦服务端改成显式的 active 标记，这里必须跟着改。
 export function activeEmbeddingModel(providers) {
@@ -364,7 +364,7 @@ export function activeEmbeddingModel(providers) {
     .filter((m) => m.kind === "embedding")
     // 【为什么按 Date.parse 排而不是按字符串排】createdAt 是 RFC3339，
     // 带时区偏移（实测是 +08:00）。字符串比较只有在所有偏移都相同时
-    // 才等价于时间比较——换一台机器/一个时区就会排出错序。
+    // 才等价于时间比较，换一台机器/一个时区就会排出错序。
     .sort((a, b) => timestamp(b.createdAt) - timestamp(a.createdAt));
   return embeddings[0] ?? null;
 }
@@ -391,7 +391,7 @@ async function askOne(client, conversationId, text, timeoutMs) {
     });
 
     if (!resp.ok || !resp.body) {
-      // 这一支只在请求体校验失败时出现——一旦切到 SSE 模式，之后所有错误
+      // 这一支只在请求体校验失败时出现，一旦切到 SSE 模式，之后所有错误
       // 都走 error 事件，不会再改状态码（apps/api/internal/api/server.go）。
       const problem = await resp.json().catch(() => null);
       return {
@@ -420,7 +420,7 @@ async function askOne(client, conversationId, text, timeoutMs) {
 
     // 【不冲缓冲区里剩下的那半帧】帧是按空行结束的（docs/sse-protocol.md），
     // 没有空行结尾的残余不是一个完整事件。服务端每帧都写 \n\n，所以正常
-    // 情况下缓冲区到这里就是空的；真留下残余，说明流在中途断了——
+    // 情况下缓冲区到这里就是空的；真留下残余，说明流在中途断了，
     // 那本来就该按"这次没收到"处理，而不是把半帧猜成一个事件。
     const err = errorOf(frames);
     return {
@@ -764,7 +764,7 @@ export async function main(argv = process.argv.slice(2)) {
     // ── 报告 ──
     //
     // 【为什么退步对比打在最前面】默认就跟 evals/baseline.json 比，而且
-    // 打在第一屏——跑一次 eval 的代价是几分钟和真金白银，如果第一眼看
+    // 打在第一屏，跑一次 eval 的代价是几分钟和真金白银，如果第一眼看
     // 不到"哪一项比上次差"，剩下那些数字就没什么人会看。
     console.log("");
     if (!args.writeBaseline) {

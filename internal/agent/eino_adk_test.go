@@ -1,6 +1,6 @@
 // eino_adk_test.go 钉住 eino_adk.go 这条边界上的两件事：工具失败怎么交回
 // 模型（issue #15），以及 ctx 取消后生产者怎么退出（issue #35）。测试要
-// 构造真实的 adk.AsyncIterator，所以它和被测文件一样 import Eino——usecase.go
+// 构造真实的 adk.AsyncIterator，所以它和被测文件一样 import Eino，usecase.go
 // 依然不认识这些类型。
 package agent
 
@@ -101,7 +101,7 @@ func TestDrainIterator_ExitsWhenContextCancelled(t *testing.T) {
 // issue #109：工具结果的大小上限
 // ════════════════════════════════════════════════════════════════
 
-// hugeResultTool 返回一份远超上限的结果——conversation_search 在 500 条
+// hugeResultTool 返回一份远超上限的结果，conversation_search 在 500 条
 // 消息里返回完整正文时就是这个量级。
 type hugeResultTool struct{ stubTool }
 
@@ -121,7 +121,7 @@ func (s *hugeResultTool) Invoke(ctx context.Context, args json.RawMessage) (json
 }
 
 // 【issue #109 的验收判据】超大的工具结果必须被截断，而且**显式告诉模型**
-// 结果被截断了——静默丢内容会让模型以为自己已经看到了全部。
+// 结果被截断了，静默丢内容会让模型以为自己已经看到了全部。
 //
 // 【为什么不截断的后果比"太大"更麻烦】上游的错误会经 agentEventError 落到
 // upstream_llm_error，前端按 type 提示用户"检查 API Key 和配额"，而真正的
@@ -136,7 +136,7 @@ func TestToolAdapter_HugeToolResult_IsCappedWithExplicitNotice(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.LessOrEqual(t, len(got), maxToolResultBytes,
-		"截断后的大小是硬上限——不是「接近」上限")
+		"截断后的大小是硬上限，不是「接近」上限")
 	assert.Less(t, len(got), len(raw), "必须真的截了，不能原样交给模型")
 
 	var capped truncatedToolResult
@@ -150,7 +150,7 @@ func TestToolAdapter_HugeToolResult_IsCappedWithExplicitNotice(t *testing.T) {
 		"刀口要落在 rune 边界上，否则模型会读到一串替换字符")
 }
 
-// 没超限的结果原样通过——截断只处理超限的那一份，不动正常路径。
+// 没超限的结果原样通过，截断只处理超限的那一份，不动正常路径。
 func TestCapToolResult_UnderLimit_IsUnchanged(t *testing.T) {
 	raw := json.RawMessage(`{"result":3}`)
 	assert.Equal(t, []byte(raw), capToolResult(raw))

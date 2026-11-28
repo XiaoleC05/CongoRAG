@@ -5,7 +5,7 @@
 // 就有了唯一一处可看的地方；直接复用的话，业务里加个内部字段会自动漏到
 // API 上。
 //
-// 本文件只做纯函数映射与共享的小工具，不发请求、不碰数据库、不写日志。
+// 本文件只做纯函数映射和共享小工具，不碰数据库、不发请求，也不写日志。
 // handler_*.go 里每个端点只调用一次对应的 toAPI*，不做二次拼装。
 package api
 
@@ -22,9 +22,9 @@ import (
 
 // toAPIKB 把业务类型转成契约类型。
 //
-// 两个类型分开是因为服务对象不同：knowledge.KB 随业务变化，
-// api.KnowledgeBase 随接口变化。在这里显式转一次，
-// "哪些字段暴露给前端"就有了唯一一处可看的地方。
+// 类型拆开的口径由服务对象决定：knowledge.KB 跟着业务走，
+// api.KnowledgeBase 跟着接口走。转换只写在这一处，
+// 对外露出哪些字段就只有一个地方要查。
 // 直接复用的话，业务里加个内部字段会自动漏到 API 上。
 func toAPIKB(kb *knowledge.KB) KnowledgeBase {
 	return KnowledgeBase{
@@ -48,8 +48,7 @@ func toAPIKBList(kbs []*knowledge.KB) []KnowledgeBase {
 	return out
 }
 
-// toAPIDocument 和 toAPIKB 一样的理由：业务类型和契约类型分开，
-// "哪些字段暴露给前端"只有这一处可看。
+// toAPIDocument 和 toAPIKB 一样的理由：类型分开之后，对外字段只有这一处可看。
 func toAPIDocument(d *knowledge.Document) Document {
 	// 可选的去重告警字段用指针：契约里它们不是 required，生成类型是
 	// *string/*int；没有重复时留 nil，JSON 里就不会出现空字段。
@@ -267,7 +266,7 @@ func toAPIAgentRunList(runs []*agent.Run) []AgentRun {
 }
 
 // toAPIRawJSON 把可能为空的 json.RawMessage 转成契约里 interface{}
-// 字段期望的形状——nil/空切片必须转成 Go 的 nil,不能是 json.RawMessage(nil)
+// 字段期望的形状，nil/空切片必须转成 Go 的 nil,不能是 json.RawMessage(nil)
 // 这个具体类型的零值,否则 encoding/json 序列化时会把它当成非 nil 的
 // "长度为 0 的原始字节"处理,输出 `""` 而不是契约期望的字段整体消失
 // （omitempty 只认 Go 层面的 nil interface{}，不认"底层是空切片的具名类型"）。
@@ -318,11 +317,11 @@ func toAPIToolCatalog(entries []agent.ToolCatalogEntry) []ToolCatalogEntry {
 // toAPIKnowledgeHits 把检索结果映射成契约类型。
 //
 // 【抽出来是因为写作 Copilot 的 citations 用的是同一个 schema】两处
-// 各写一份映射，加字段时必然漏一处；而漏掉的那一处不会报错——只是
+// 各写一份映射，加字段时必然漏一处；而漏掉的那一处不会报错，只是
 // 某一条路径上的页码悄悄变成 null。
 func toAPIKnowledgeHits(chunks []domain.Chunk) []KnowledgeSearchHit {
 	// 空切片不是 nil：契约里 hits 是数组，nil 会序列化成 null
-	// （前端 .map() 会崩）——与 toAPIKBList 那条同一个约定。
+	// （前端 .map() 会崩），与 toAPIKBList 那条同一个约定。
 	hits := make([]KnowledgeSearchHit, 0, len(chunks))
 	for _, ch := range chunks {
 		hits = append(hits, KnowledgeSearchHit{

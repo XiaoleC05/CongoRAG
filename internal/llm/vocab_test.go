@@ -29,7 +29,7 @@ const (
 // failingTransport 的每一次请求都失败，并记下被调用了几次。
 //
 // 【为什么要计数】"缓存命中时不联网"这件事只有能观察"联网发生了没有"
-// 才能证明——只看返回值是区分不出来的。
+// 才能证明，只看返回值是区分不出来的。
 type failingTransport struct {
 	calls int
 }
@@ -65,7 +65,7 @@ func TestVocabLoader_CacheHitDoesNotTouchTheNetwork(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, map[string]int{"hello": 0, " world": 1}, ranks)
-	assert.Zero(t, tr.calls, "缓存命中时不该有任何网络调用——这正是这条 issue 要的行为")
+	assert.Zero(t, tr.calls, "缓存命中时不该有任何网络调用，这正是这条 issue 要的行为")
 }
 
 // 缓存目录里没有、网络又不通时，错误必须能照着做：说清缓存目录、那个
@@ -84,7 +84,7 @@ func TestVocabLoader_OfflineFailureSaysWhereToPutTheFile(t *testing.T) {
 	assert.Contains(t, err.Error(), dir, "要说清缓存目录")
 	assert.Contains(t, err.Error(), cl100kURL, "要说清下载地址")
 	assert.Contains(t, err.Error(), fmt.Sprintf("%x", sha1.Sum([]byte(cl100kURL))),
-		"要说清文件名怎么来的——它是地址的 sha1，不是原始文件名")
+		"要说清文件名怎么来的，它是地址的 sha1，不是原始文件名")
 	assert.Contains(t, err.Error(), "sha1", "要解释一遍那个十六进制串是什么")
 }
 
@@ -103,7 +103,7 @@ func TestVocabLoader_UnknownURLIsRejectedWithoutNetwork(t *testing.T) {
 // 每个合法的 tokenizer_type 都要能在 vocabURLs 里找到对应的一张表。
 //
 // 【它守的是什么】那张表抄的是 tiktoken-go 内部的字面量。库升级改了地址
-// 的话，这里会在构建期红——而不是让进程在启动时以一句"unsupported
+// 的话，这里会在构建期红，而不是让进程在启动时以一句"unsupported
 // vocabulary url"拒绝启动，让人以为是配置问题。
 func TestVocabURLs_CoversEveryValidTokenizerType(t *testing.T) {
 	for name := range ValidTokenizerTypes {
@@ -127,7 +127,7 @@ func TestParseVocabulary(t *testing.T) {
 	assert.Equal(t, map[string]int{"hello": 0, " world": 1}, ranks)
 }
 
-// 坏行要报错而不是静默丢——静默丢会让词表少几个 token，症状是
+// 坏行要报错而不是静默丢，静默丢会让词表少几个 token，症状是
 // token 计数莫名其妙偏小。
 func TestParseVocabulary_RejectsMalformedLines(t *testing.T) {
 	for _, bad := range []string{

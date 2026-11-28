@@ -9,7 +9,7 @@
 // 'Ready' 这类值之后，ProcessDocument 的 switch 掉进 default 分支永远返回
 // ErrConflict，文档既不在 reindexableStatuses 里、也无法重新排队，UI 上
 // 永远停在"处理中"（internal/knowledge/usecase.go）。所以这条约束值得有
-// 一条测试钉住——它挡的正是"将来某次运维脚本或新代码把状态值写歪"。
+// 一条测试钉住，它挡的正是"将来某次运维脚本或新代码把状态值写歪"。
 //
 // 【门控】和同包的 postgres_integration_test.go 共用 requireTestDB
 // （internal/testdb：设了 CONGORAG_TEST_DB_URL 用它，没设就自己起容器）。
@@ -40,12 +40,12 @@ func enumProbeKnowledgeBase(t *testing.T, pool *pgxpool.Pool, ctx context.Contex
 }
 
 // 【为什么直接发原始 INSERT，不走 PgDocRepo】要验证的正是数据库那一层的
-// 约束，插进去的又是应用层永远不会写的非法值——绕开 repo 才看得见"约束
+// 约束，插进去的又是应用层永远不会写的非法值，绕开 repo 才看得见"约束
 // 本身在不在"。走 repo 的话，任何一层应用校验都可能替数据库挡下这一插，
 // 测试就变成在测应用校验了。
 //
 // 【为什么两个方向都测】只测"非法被拒"，把约束写成 `CHECK (false)` 也能
-// 绿——而那样每一次正常上传都会失败。合法值必须插得进去 + 非法值必须被
+// 绿，而那样每一次正常上传都会失败。合法值必须插得进去 + 非法值必须被
 // 拒，两条合起来才拦得住"约束过宽"和"过窄"两种写错。
 func TestIntegration_DocumentsStatus_ConstraintRejectsValuesOutsideTheEnum(t *testing.T) {
 	pool := requireTestDB(t)
@@ -61,7 +61,7 @@ func TestIntegration_DocumentsStatus_ConstraintRejectsValuesOutsideTheEnum(t *te
 	}
 
 	// 'Ready'（首字母大写）是真实会从"手写 SQL 的运维脚本"里冒出来的那一类
-	// 脏值——应用层的常量表全是小写。它恰好能证明挡下这一插的是数据库，
+	// 脏值，应用层的常量表全是小写。它恰好能证明挡下这一插的是数据库，
 	// 而不是任何一层应用校验。
 	_, err := pool.Exec(ctx,
 		`INSERT INTO documents (id, knowledge_base_id, filename, storage_key, status)
@@ -73,5 +73,5 @@ func TestIntegration_DocumentsStatus_ConstraintRejectsValuesOutsideTheEnum(t *te
 	require.ErrorAs(t, err, &pgErr)
 	assert.Equal(t, "23514", pgErr.Code, "应当是 check_violation，而不是别的错误")
 	assert.Equal(t, "documents_status_check", pgErr.ConstraintName,
-		"约束名要和 0013 迁移里写的一致——按约束名分流的代码靠它定位")
+		"约束名要和 0013 迁移里写的一致，按约束名分流的代码靠它定位")
 }

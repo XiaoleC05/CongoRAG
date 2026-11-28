@@ -45,7 +45,7 @@ func countEventsOfType(evs []Event, typ string) int {
 //
 // 【为什么 streamCalls 是这里唯一可信的观测量】消息条数没变也可能是因为
 // 别的原因（中途报错之类），只有「生成没有被发起」直接对应用户真正关心的
-// 那件事——不要重复扣一次 BYOK 的额度。
+// 那件事，不要重复扣一次 BYOK 的额度。
 func TestSend_IdempotentHit_DoesNotReexecuteGeneration(t *testing.T) {
 	d := newTestUsecase()
 	convID := newConversationFor(t, d)
@@ -101,12 +101,12 @@ func TestSend_IdempotentHit_DoesNotEmitErrorFrame(t *testing.T) {
 	require.NoError(t, d.uc.Send(context.Background(), convID, "你好", "key-1", second))
 
 	assert.Zero(t, countEventsOfType(second.emitted, "error"),
-		"命中重复键不该推 error 帧——它是重放，不是冲突")
+		"命中重复键不该推 error 帧，它是重放，不是冲突")
 	assert.Positive(t, countEventsOfType(second.emitted, eventDoneName),
 		"补发必须以终态事件收尾，否则客户端会停在无声的空流上")
 }
 
-// 这一轮还没结束时，补发要边等边发——这正是「第一次请求的响应丢了、
+// 这一轮还没结束时，补发要边等边发，这正是「第一次请求的响应丢了、
 // 但生成还在继续」那个真实场景。
 func TestSend_IdempotentHit_TailsUntilTerminalEvent(t *testing.T) {
 	d := newTestUsecase()
@@ -131,7 +131,7 @@ func TestSend_IdempotentHit_TailsUntilTerminalEvent(t *testing.T) {
 	d.repo.events[convID] = append([]Event(nil), stored[:doneAt]...)
 	d.repo.mu.Unlock()
 
-	// 过一会儿再把终态事件补上——补发循环必须一直等到它。
+	// 过一会儿再把终态事件补上，补发循环必须一直等到它。
 	go func() {
 		time.Sleep(3 * replayPollMin)
 		d.repo.mu.Lock()
@@ -148,7 +148,7 @@ func TestSend_IdempotentHit_TailsUntilTerminalEvent(t *testing.T) {
 	assert.Len(t, second.emitted, len(first.emitted))
 }
 
-// 客户端在补发途中断开时，循环必须立刻退出——不检查 Done() 的话，
+// 客户端在补发途中断开时，循环必须立刻退出，不检查 Done() 的话，
 // 每个重复请求都会泄漏一个 goroutine 和一条连接，直到 replayTimeout。
 func TestSend_IdempotentHit_ClientDisconnects_StopsReplay(t *testing.T) {
 	d := newTestUsecase()
@@ -215,7 +215,7 @@ func TestSend_SameKeyDifferentConversation_IsNotAHit(t *testing.T) {
 		"另一个会话用同一个键应该正常执行，而不是被当成重放")
 }
 
-// 空正文在校验阶段就被拒了，那时还没进锁、也就没预留键——
+// 空正文在校验阶段就被拒了，那时还没进锁、也就没预留键，
 // 改好正文之后同一个键必须还能用。
 func TestSend_EmptyText_DoesNotConsumeTheKey(t *testing.T) {
 	d := newTestUsecase()
@@ -229,7 +229,7 @@ func TestSend_EmptyText_DoesNotConsumeTheKey(t *testing.T) {
 	assert.Equal(t, 1, d.registry.chatModel.streamCalls)
 }
 
-// 不带这个头的调用方行为必须和加这个功能之前完全一样——
+// 不带这个头的调用方行为必须和加这个功能之前完全一样，
 // 这条是向后兼容的回归线。
 func TestSend_WithoutKey_ReservesNothing(t *testing.T) {
 	d := newTestUsecase()
@@ -243,7 +243,7 @@ func TestSend_WithoutKey_ReservesNothing(t *testing.T) {
 }
 
 // 预留时记下的游标必须是「本轮开始之前、该会话已经发到几号」。
-// 它既不是 0、也不是本轮之后的号——补发全靠这个数定位起点。
+// 它既不是 0、也不是本轮之后的号，补发全靠这个数定位起点。
 func TestSend_ReservationRecordsEventCursor(t *testing.T) {
 	d := newTestUsecase()
 	convID := newConversationFor(t, d)
@@ -275,7 +275,7 @@ func TestSend_ReservationRecordsEventCursor(t *testing.T) {
 // 补发轮询的退避（issue #119）
 //
 // 【为什么测调度序列而不是测循环】验收点是"查询次数随等待时长怎么增长"，
-// 而它完全由 replayPollDelay 决定——对一个纯函数断言，比搭一条真实时间轴
+// 而它完全由 replayPollDelay 决定，对一个纯函数断言，比搭一条真实时间轴
 // 的集成测试稳定得多（也不用真的等 10 分钟）。
 // ════════════════════════════════════════════════════════════════
 
@@ -306,7 +306,7 @@ func TestReplayPollDelay_DoublesWhileIdleAndResetsOnProgress(t *testing.T) {
 // 固定 100ms 的实现低一个数量级。
 //
 // 【为什么这条判据能说明"次线性"】延迟上界封住之后总数终究是线性的，
-// 但常数差一个数量级——而且窗口的前 1.5 秒（真正会决定用户感知的那一段）
+// 但常数差一个数量级，而且窗口的前 1.5 秒（真正会决定用户感知的那一段）
 // 是严格次线性的：固定间隔已经查了 15 次，退避只查 4 次。
 func TestReplayPollDelay_CountOverTimeout(t *testing.T) {
 	const legacyInterval = 100 * time.Millisecond
@@ -322,7 +322,7 @@ func TestReplayPollDelay_CountOverTimeout(t *testing.T) {
 
 	legacy := int(replayTimeout / legacyInterval)
 	assert.Less(t, polls, legacy/5,
-		"10 分钟窗口内 %d 次查询，原来固定 100ms 是 %d 次——退避必须真的把空转压下去", polls, legacy)
+		"10 分钟窗口内 %d 次查询，原来固定 100ms 是 %d 次，退避必须真的把空转压下去", polls, legacy)
 
 	// 前 1.5 秒的次线性：退避还没封顶，间隔在翻倍。
 	var early int

@@ -1,8 +1,8 @@
-// score.mjs —— eval 的"打分"层：SSE 帧解析 + 全部指标计算。
+// score.mjs ， eval 的"打分"层：SSE 帧解析 + 全部指标计算。
 //
 // 这个文件里没有一行 IO：输入是已经收到的帧和文本，输出是数字。这样做的
 // 直接好处是 CI 只需要跑这一层的单测（用手写的 .sse fixture 当输入），
-// 不需要起栈、不需要真的调模型——见 evals/README.md「为什么全量 eval 不进 CI」。
+// 不需要起栈、不需要真的调模型，见 evals/README.md「为什么全量 eval 不进 CI」。
 //
 // 【指标为什么分两块】契约里 SendMessageRequest 只有 text 一个字段
 // （contracts/openapi.yaml），没有 temperature，也没有 seed。检索那一半
@@ -12,7 +12,7 @@
 
 import { createHash } from "node:crypto";
 
-// 衡量检索用的 K。上界是 5，不是 10——internal/retrieval/usecase.go 的
+// 衡量检索用的 K。上界是 5，不是 10，internal/retrieval/usecase.go 的
 // defaultTopK = 5，而 internal/conversation/usecase.go 调 Search 时没传
 // TopK（零值），所以产品面上到手的引用最多 5 条。K=10 从这个界面根本
 // 够不着，写进报告只会是一列恒等于 recall@5 的数字。
@@ -22,7 +22,7 @@ export const DEFAULT_K_VALUES = [1, 3, 5];
 //
 // 【为什么是子串而不是让模型打分】拒答检测本来就只能是启发式的：与其
 // 引入一次额外的模型调用（又多一份不确定性），不如用一个明确的词表，
-// 让判据可复现、可审计。代价是它会漏掉措辞不同的拒答——这一条在
+// 让判据可复现、可审计。代价是它会漏掉措辞不同的拒答，这一条在
 // README 的"已知不足"里写明了，不要把拒答率当成精确值。
 export const DEFAULT_REFUSAL_MARKERS = [
   "没有",
@@ -50,11 +50,11 @@ export function newParserState() {
 //
 // 【SSE 规范允许 CR、LF、CRLF 三种行结束符】只按 "\n\n" 切会在两种情况下
 // 静默解析出 0 帧：一是服务端用 CRLF（`\r\n\r\n` 里两个 \n 之间夹着 \r，
-// `indexOf("\n\n")` 找不到）；二是把 fixture 检出到 Windows 上——git 的
+// `indexOf("\n\n")` 找不到）；二是把 fixture 检出到 Windows 上，git 的
 // autocrlf 会把它们转成 CRLF。后者真的发生过：同一份测试在 Linux CI 上全绿、
 // 在 Windows 本地全红（14 条）。
 //
-// 三种都认之后，解析结果与行结束符无关——这正是这一步该有的性质。
+// 三种都认之后，解析结果与行结束符无关，这正是这一步该有的性质。
 const frameSeparators = ["\r\n\r\n", "\n\n", "\r\r"];
 
 // splitFrames 找出最早的帧边界，返回 [完整帧数组, 剩余缓冲]。
@@ -91,7 +91,7 @@ export function parseSSE(chunk, state = newParserState()) {
   let lastEventId = state.lastEventId;
 
   // 【缓冲区里也要容忍 CRLF】上面的分隔符列表已经认了 \r\n\r\n，但单独一个
-  // 行结束符（帧内）也要认——parseFrame 按 /\r\n|\r|\n/ 切行。
+  // 行结束符（帧内）也要认，parseFrame 按 /\r\n|\r|\n/ 切行。
   const { frames: parts, rest } = splitFrames(buffer);
 
   for (const raw of parts) {
@@ -121,7 +121,7 @@ function parseFrame(raw) {
   const dataLines = [];
 
   // 【按三种行结束符切行】SSE 规范里 CR、LF、CRLF 都合法，而且 fixture 在不同
-  // 平台上被 git 检出成什么样子取决于 autocrlf——只认 \n 的话每一行尾部都会
+  // 平台上被 git 检出成什么样子取决于 autocrlf，只认 \n 的话每一行尾部都会
   // 留一个 \r，`id: 42\r` 解析出来的 id 是 "42\r"、Number() 变 NaN。
   for (const line of raw.split(/\r\n|\r|\n/)) {
     if (line === "") continue;
@@ -265,7 +265,7 @@ export function scoreQuestion(question, run, opts = {}) {
     recallAt,
     refused,
     facts,
-    // 只用于"观测到的不同引用片段数"——它是判断语料规模够不够的现场证据，
+    // 只用于"观测到的不同引用片段数"，它是判断语料规模够不够的现场证据，
     // 不参与任何好坏判断，所以不进结果文件的 per-question 部分。
     snippets: citations.map((c) => c.snippet),
     ok: false,
@@ -317,8 +317,8 @@ function metric(block, value, direction, numerator, denominator) {
 // summarise 把一批单题记录折成指标表。
 //
 // 分成两个 block：
-//   retrieval —— 确定性的，只跟语料、embedding 模型、检索参数有关
-//   generation —— 随机的，跟模型的采样有关
+//   retrieval ， 确定性的，只跟语料、embedding 模型、检索参数有关
+//   generation ， 随机的，跟模型的采样有关
 // 外加 block: "info" 的几条上下文数字，它们不参与好坏判断。
 export function summarise(records, opts = {}) {
   const kValues = opts.kValues ?? DEFAULT_K_VALUES;
@@ -366,7 +366,7 @@ export function summarise(records, opts = {}) {
   metrics["observed_unique_snippets"] = metric("info", snippets.size, "neutral");
 
   // 【这条阈值判断是这份报告里最重要的免责声明】语料只有几 KB 时，
-  // 分块总数可能不超过 5，而产品面的 top-K 上界正好也是 5——任何一次
+  // 分块总数可能不超过 5，而产品面的 top-K 上界正好也是 5，任何一次
   // 检索都会把全部或近乎全部分块拿回来，recall@5 于是退化成"恒等于 1"。
   // 这个数一旦不大于 maxK，报告就会自动打一行警告。
   metrics["corpus_covers_topk"] = metric("info", snippets.size > maxK ? 1 : 0, "neutral");
@@ -415,7 +415,7 @@ export function summarise(records, opts = {}) {
 }
 
 // aggregatePasses 把 --repeat N 跑出来的 N 份汇总折成 均值 [最小, 最大]。
-// 只对 generation 那几项有意义——retrieval 在 N 遍之间应当逐位相同。
+// 只对 generation 那几项有意义，retrieval 在 N 遍之间应当逐位相同。
 export function aggregatePasses(summaries) {
   const keys = new Set();
   for (const s of summaries) for (const k of Object.keys(s.metrics)) keys.add(k);
@@ -492,7 +492,7 @@ export function formatReport(summary, opts = {}) {
   }
   if (metrics.corpus_covers_topk && metrics.corpus_covers_topk.value === 0) {
     lines.push(
-      `  ⚠ 观测到的不同引用片段只有 ${metrics.observed_unique_snippets.value} 个，不超过 K=${maxK}——` +
+      `  ⚠ 观测到的不同引用片段只有 ${metrics.observed_unique_snippets.value} 个，不超过 K=${maxK}，` +
         "语料太小时引用列表天然覆盖全语料，recall@K 会退化成恒等于 1，这几行数字只能当链路是否打通看，不能当索引质量看。",
     );
   }
@@ -514,7 +514,7 @@ export function formatReport(summary, opts = {}) {
   return lines.join("\n");
 }
 
-// formatDiff 返回一个字符串（不是行数组）——调用方要么把它拼进大报告，
+// formatDiff 返回一个字符串（不是行数组），调用方要么把它拼进大报告，
 // 要么直接打印，返回数组两边都会踩坑。
 export function formatDiff(diff, baselineName = "baseline") {
   const lines = [];
@@ -580,7 +580,7 @@ export function compareReports(prev, cur, opts = {}) {
   }
   if (prev.status === "not-yet-produced" || !prev.metrics) {
     result.reason =
-      "基线文件存在但标记为“尚未产生真实数据”（status: not-yet-produced）——它不是一次真实运行的产物，" +
+      "基线文件存在但标记为“尚未产生真实数据”（status: not-yet-produced），它不是一次真实运行的产物。" +
       "所以不做对比。跑一次 node evals/run_eval.mjs --write-baseline 之后再来看。";
     return result;
   }
@@ -631,7 +631,7 @@ export function sha256Hex(input) {
 //
 // 【为什么连 git 状态一起记】一个分数只有在"哪份代码 + 哪份语料 + 哪份
 // 数据集"都确定的时候才有意义。语料和数据集用指纹，代码用 HEAD 加上
-// "工作区当时是不是干净的"——不干净的话，HEAD 就不是这次跑的真实代码。
+// "工作区当时是不是干净的"，不干净的话，HEAD 就不是这次跑的真实代码。
 export function buildReport({
   summary,
   records,

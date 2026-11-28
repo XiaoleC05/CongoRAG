@@ -2,12 +2,12 @@
 //
 // 【为什么这个文件必须存在】RecentMessages 的取数行为全部写在一句 SQL 里：
 // 内层 DESC 取最近 N 条、外层重排成 ASC、排他上界挡掉本轮自己刚写入的
-// 消息。单元测试用的是 fakeRepo——假实现把这段逻辑照抄了一遍，SQL 本身
+// 消息。单元测试用的是 fakeRepo，假实现把这段逻辑照抄了一遍，SQL 本身
 // 却从来没有在真实数据库上执行过。抄错了、写成"最旧的 N 条"、ORDER BY
 // 没生效，单元测试全绿也说明不了任何事。这里让那条 SQL 真的跑一次。
 //
 // 【门控变量】和 internal/llm/postgres_integration_test.go 同一套约定：
-// 设了 CONGORAG_TEST_DB_URL 才跑，没设就 t.Skip——本地 `go test ./...`
+// 设了 CONGORAG_TEST_DB_URL 才跑，没设就 t.Skip，本地 `go test ./...`
 // 不连库，CI 的 integration job 跑完两套迁移之后会连真实的库跑这一条。
 package conversation
 
@@ -29,7 +29,7 @@ import (
 // requireTestDB 返回一个 schema 已就绪的测试库（issue #70）。
 //
 // 具体从哪来由 internal/testdb 决定：设了 CONGORAG_TEST_DB_URL 就用它
-// （并校验 schema 在不在），没设就自己起一个容器。这个函数只剩一行委托——
+// （并校验 schema 在不在），没设就自己起一个容器。这个函数只剩一行委托，
 // 在此之前四个包各抄了一份门控逻辑，而"测试库该长什么样"因此有四个副本。
 func requireTestDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
@@ -107,7 +107,7 @@ func TestPgRepo_RecentMessages_OrderAndBounds(t *testing.T) {
 //
 // 【为什么这几条必须连真库】候选集的三条谓词（status='completed'、
 // 水位线之差、门槛）和剪枝的 created_at 比较全部写在一句 SQL 里，而
-// 单元测试用的 fakeRepo 把同样的逻辑用 Go 抄了一遍——SQL 写错了
+// 单元测试用的 fakeRepo 把同样的逻辑用 Go 抄了一遍，SQL 写错了
 // （JOIN 少一句、COALESCE 放错位置、谓词取反）在一堆绿色的单测里
 // 看不出来。这个文件存在的理由就是这句话，见文件头。
 //
@@ -131,7 +131,7 @@ func TestPgRepo_MaintenanceCandidates_AndEventPrune(t *testing.T) {
 	}
 
 	// 有摘要的会话：3 条已定稿 + 1 条还在生成中的占位行（seq4）。
-	// 占位行的正文还没定稿，不该把水位线顶上去——这条谓词就是
+	// 占位行的正文还没定稿，不该把水位线顶上去，这条谓词就是
 	// 0003 迁移注释里那个「占位行把门控顶过去」的洞。
 	withSummary := mkConv("候选集：有摘要")
 	for _, m := range []*Message{
@@ -184,7 +184,7 @@ func TestPgRepo_MaintenanceCandidates_AndEventPrune(t *testing.T) {
 		got := find(cands, withSummary.ID)
 		require.NotNil(t, got, "3 - 2 = 1 ≥ 门槛，必须入选")
 		assert.Equal(t, int64(3), got.LatestSequenceNo,
-			"最新序号只能数已定稿的行——seq4 是生成中的占位行")
+			"最新序号只能数已定稿的行，seq4 是生成中的占位行")
 		assert.Equal(t, int64(2), got.CoveredUntil)
 		assert.Equal(t, "旧摘要正文", got.PriorSummary, "摘要正文必须随候选一起带回来")
 	})
@@ -240,7 +240,7 @@ func TestPgRepo_MaintenanceCandidates_AndEventPrune(t *testing.T) {
 		require.NoError(t, repo.AppendEvent(ctx, pool, noSummary.ID,
 			Event{ID: otherID, Type: "token", Payload: []byte(`{"type":"token","data":{"text":"别的会话"}}`)}))
 		// 把两条事件都推到窗口之外：真表的 created_at 由数据库默认值写，
-		// 只能用一条 UPDATE 把它挪走（没有 Go 侧的入口，这是刻意的——
+		// 只能用一条 UPDATE 把它挪走（没有 Go 侧的入口，这是刻意的，
 		// 生产代码里没人该改这一列）。
 		_, err = pool.Exec(ctx, `UPDATE conversation_events SET created_at = $2 WHERE conversation_id = $1`,
 			withSummary.ID, now.Add(-48*time.Hour))

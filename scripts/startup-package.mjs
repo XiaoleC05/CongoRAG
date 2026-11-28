@@ -84,7 +84,7 @@ const outDir = resolve(argValue('--out', 'dist'))
 const imagesArchive = argValue('--images-archive', null)
 
 if (!/^\d+\.\d+(\.\d+)?$/.test(version)) {
-  fail(`版本号 "${version}" 看起来不对——写成 MAJOR.MINOR（热修才加第三位）。`)
+  fail(`版本号 "${version}" 看起来不对，写成 MAJOR.MINOR（热修才加第三位）。`)
 }
 if (!['amd64', 'arm64'].includes(arch)) {
   fail(`--arch 只支持 amd64 / arm64，拿到的是 "${arch}"。`)
@@ -166,12 +166,12 @@ if (imagesArchive) {
     saveErr += d.toString()
   })
   // 【pipeline 而不是 .pipe()】pipeline 会把三条流串起来并在任何一条出错时
-  // 一起收掉——.pipe() 不会，一旦 gz 出错，docker save 会继续往一个死掉的
+  // 一起收掉，.pipe() 不会，一旦 gz 出错，docker save 会继续往一个死掉的
   // 管道里写，进程卡在那儿不退出。
   //
   // 【为什么要单独等 close，不能读 save.exitCode】pipeline 在**最后一条流**
   // （文件）写完时就 resolve，那一刻子进程可能还没被回收，`save.exitCode`
-  // 还是 null——拿它去判 `!== 0` 会把一次成功当成失败（实测踩到：报
+  // 还是 null，拿它去判 `!== 0` 会把一次成功当成失败（实测踩到：报
   // "docker save 退出码 null"，而镜像包其实已经写好了）。等到 'close'
   // 事件才有确定的退出码。
   const saveExited = new Promise((resolve, reject) => {
@@ -211,7 +211,7 @@ for (const [src, dest] of files) {
 
 // .env.example 要单独处理：把 CONGORAG_VERSION 写成**这个包的版本**。
 // 【为什么值得破一次"原样拷贝"的规矩】用户拿到包之后第一件事是 cp .env.example .env，
-// 而 .env.example 里那个版本号是仓库里写死的 3.0——下一个版本发布时它会漂移，
+// 而 .env.example 里那个版本号是仓库里写死的 3.0，下一个版本发布时它会漂移，
 // 表现是包里的镜像 tag 和 .env 里的对不上（"image congorag-api:3.1 not found"）。
 // 在装配时写进去，这个坑就不存在了。
 const envExamplePath = join(startupSrc, '.env.example')
@@ -221,7 +221,7 @@ if (!existsSync(envExamplePath)) {
 const envExampleSrc = readFileSync(envExamplePath, 'utf8')
 const envExample = envExampleSrc.replace(/^CONGORAG_VERSION=.*$/m, `CONGORAG_VERSION=${version}`)
 if (envExample === envExampleSrc) {
-  fail('没能在 .env.example 里找到 CONGORAG_VERSION= 那一行——它在装配时会被写成包的版本，找不到就不能继续。')
+  fail('没能在 .env.example 里找到 CONGORAG_VERSION= 那一行，它在装配时会被写成包的版本，找不到就不能继续。')
 }
 writeFileSync(join(stageDir, '.env.example'), envExample, 'utf8')
 ok(`装配了 ${files.length + 2} 个文件（含 .env.example，版本已写成 ${version}）`)
@@ -276,7 +276,7 @@ console.log('                → docker compose up -d → 打开 http://127.0.0.
 
 // ── 小工具 ──────────────────────────────────────────────────────
 
-/** 契约里的 info.version——和 scripts/release.mjs 的 contractVersion 同一套判据。 */
+/** 契约里的 info.version，和 scripts/release.mjs 的 contractVersion 同一套判据。 */
 function contractVersion() {
   const lines = readFileSync(join(REPO, 'contracts', 'openapi.yaml'), 'utf8').split('\n')
   const infoAt = lines.findIndex((l) => l.startsWith('info:'))
