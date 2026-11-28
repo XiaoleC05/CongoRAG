@@ -41,7 +41,7 @@ flowchart LR
 | api | 3210（默认回环） | HTTP/SSE、SPA 静态资源、同步业务、Agent 执行（SSE 生命周期内） | `apps/api/internal/app/app.go` |
 | worker | 无 | River 消费：文档解析/切分/embedding/索引 + 周期维护 | `apps/worker/internal/app/app.go` |
 | pdf-service | 8000（compose 内网） | PDF 学术解析：标题/正文/表格/公式/参考文献，带页码/坐标/章节 | `sidecars/pdf-service/` |
-| PostgreSQL | 5432 | 唯一 source of truth：业务数据 + 向量（halfvec）+ 队列（River 表） | `migrations/` + `deployments/` |
+| PostgreSQL | 5432 | 唯一 source of truth：业务数据、向量（halfvec）与队列（River 表） | `migrations/` + `deployments/` |
 
 一个刻意的事实：**api 与 worker 共用同一份数据库连接串和同一个数据卷**。向量、分块、原始文件是配对的（库里有向量、卷里有原文），这决定了备份/升级/回滚必须两者一起做（见 `docs/deployment.md` §6）。
 
@@ -50,7 +50,7 @@ flowchart LR
 **模块化单体，不是微服务。** 一个 api 进程 + 一个 worker 进程，模块边界用 Go 包表达。取舍（ADR-001）是：
 
 - 部署边界是**本地单机单用户**，微服务要解决的"多团队独立发布/按负载扩容"在这里不存在；
-- 业务数据、向量、队列全在一个 PostgreSQL 里，"写业务记录 + 入队"能放在**同一个事务**（`internal/knowledge/river.go` 的 `EnqueueProcessing` 要求 `platform.Querier` 实际是 `pgx.Tx`，就是这条约束的代码化）；
+- 业务数据与向量、队列全在一个 PostgreSQL 里，"写业务记录 + 入队"能放在**同一个事务**（`internal/knowledge/river.go` 的 `EnqueueProcessing` 要求 `platform.Querier` 实际是 `pgx.Tx`，就是这条约束的代码化）；
 - 代价：两个装配根有十几行重复接线（刻意接受，不为消重造共享装配包）；单机不横向扩展。
 
 分层（箭头 = 允许的依赖方向）：
@@ -58,7 +58,7 @@ flowchart LR
 ~~~text
 apps/api、apps/worker（装配根：唯一 new 具体类型的地方）
         ↓
-apps/api/internal/api（HTTP 边界：gin、路由、DTO、SSE 写出）
+apps/api/internal/api（HTTP 边界：gin、路由，DTO 与 SSE 写出）
         ↓
 internal/<业务包>（conversation/agent/knowledge/llm/retrieval/ctxmgr/prompt …）
         ↓
@@ -70,12 +70,12 @@ internal/platform（配置/DB/日志/中间件/加密/SSE 错误分类/调度）
 1. **业务包不知道 HTTP**：不 import gin、不知道 HTTP 状态码；错误用 `platform` 的 sentinel 往上抛，由 `platform.Classify` 和 HTTP 层映射。唯一的例外是 `platform` 自己的中间件/Problem/SSE 错误分类（它必须认识 gin 与状态码），以及 conversation 的 `eventErrorClass`（见 §3 例外表）。
 2. **跨包"我需要什么"由消费方声明 port**，实现方零 import 边（例子：`llm.DocumentReindexer` 由 llm 声明、`knowledge.Usecase` 实现，连接点只在装配根）。
 3. **两个进程各自的装配根**：不在 `internal/` 造共享装配包（会把 8 个包变成 9 个并让两个进程绑死）。
-4. **契约是唯一真相**：路由、请求/响应形状、错误体都由 `contracts/openapi.yaml` 生成（`generated.go` 不手改）；版本规范见 ADR-002（契约版本 = 产品版本）。
+4. **契约是唯一真相**：路由、请求/响应形状、错误体都由 `contracts/openapi.yaml` 生成（`generated.go` 不手改）；版本规范见 ADR-002（契约版本就是产品版本）。
 5. **internal 不得 import apps**：库层不能依赖进程接线方式。
 
 ## 3. 包依赖图
 
-下面这张图是 `internal/arch_test.go` 里 `allowedInternalEdges` 的**镜像**。**可执行的真值是那张表，不是这张图**——新增一条 import 边会先让 `go test ./internal/` 失败，要求同时改表与 ADR。
+下面这张图是 `internal/arch_test.go` 里 `allowedInternalEdges` 的**镜像**。**可执行的真值是那张表，不是这张图**。新增一条 import 边会先让 `go test ./internal/` 失败，要求同时改表与 ADR。
 
 ~~~mermaid
 graph TD
@@ -253,7 +253,7 @@ flowchart LR
   RENDER --> REG
 ~~~
 
-注册表是**叶子包**（不 import 任何 internal 包），生产代码只通过它取文本；版本包含内容、变更原因、生效日期、采样参数与效果记录，内容用 SHA-256 全量哈希标识（`internal/prompt/prompt.go`），启动时 `apps/api/internal/app/app.go` 调 `prompt.Validate()` 校验注册表自身。审计口径与历史版本另见 `docs/prompt-audit.md` 与 ADR-010。
+注册表是**叶子包**（不 import 任何 internal 包），生产代码只通过它取文本；版本里放着内容、变更原因与生效日期，还有采样参数和效果记录，内容用 SHA-256 全量哈希标识（`internal/prompt/prompt.go`），启动时 `apps/api/internal/app/app.go` 调 `prompt.Validate()` 校验注册表自身。审计口径与历史版本另见 `docs/prompt-audit.md` 与 ADR-010。
 
 ### 4.5 中间件链与路由
 
@@ -271,7 +271,7 @@ flowchart LR
   ROUTER -->|未匹配| SPA[MountSPA：静态文件/index.html；/api/ 前缀→404 Problem]
 ~~~
 
-顺序的理由（`apps/api/internal/app/app.go` 中有逐条注释）：SecurityHeaders 必须在 Recovery 之前，panic 的 500 Problem 才会带安全头；RateLimit 必须在 OriginCheck 之后，跨站请求先被 403、不消耗本机用户的额度；Recovery 放在业务中间件之前，兜住它们的 panic。限流细节（只对 /api/、两档独立、expensive 路由表）见 `internal/platform/ratelimit.go` 与 `docs/deployment.md` §2。
+顺序的理由（`apps/api/internal/app/app.go` 中有逐条注释）：SecurityHeaders 必须在 Recovery 之前，panic 的 500 Problem 才会带安全头；RateLimit 必须在 OriginCheck 之后，跨站请求先被 403、不消耗本机用户的额度；Recovery 放在业务中间件之前，兜住它们的 panic。限流细节（只对 /api/，两档独立，expensive 路由表）见 `internal/platform/ratelimit.go` 与 `docs/deployment.md` §2。
 
 ## 5. 数据模型概要
 
@@ -298,7 +298,7 @@ flowchart LR
 | --- | --- | --- |
 | [ADR-001](adr/001-modular-monolith.md) | 模块化单体 + 单 Worker | 一个 api 进程 + 一个 worker 进程，模块边界用 Go 包；不拆微服务 |
 | [ADR-002](adr/002-contract-versioning.md) | 契约版本 | 契约版本 = 产品版本（五处同一个数）；兼容性边界是路径里的 `/api/v1`，不是版本号 |
-| [ADR-003](adr/003-two-migration-systems.md) | 两套迁移系统 | 业务表 golang-migrate 管、River 队列表 river CLI 管，不强行统一 |
+| [ADR-003](adr/003-two-migration-systems.md) | 两套迁移系统 | 业务表由 golang-migrate 管、队列表由 river CLI 管（River 自带），不强行统一 |
 | [ADR-004](adr/004-halfvec-embeddings.md) | halfvec | 向量列一律 halfvec，HNSW 索引用 halfvec_cosine_ops |
 | [ADR-005](adr/005-sse-over-fetch.md) | SSE over fetch | 服务端按标准 SSE 写帧；客户端用 fetch + ReadableStream 手工解析（不用 EventSource，才能带 Idempotency-Key） |
 | [ADR-006](adr/006-checkpoint-layering.md) | checkpoint 分层 | 不接 Eino 那层的 checkpoint，业务层 CheckpointStore 是恢复的唯一权威（Step 边界） |
@@ -313,7 +313,7 @@ flowchart LR
 2. **提示词唯一真相**：所有 prompt 文本与采样参数在 `internal/prompt` 注册表里（ADR-010）；启动校验、内容哈希可审计。
 3. **依赖方向**：`internal/arch_test.go` 的白名单是唯一可执行真值；业务包不 import gin、不知道 HTTP 状态码（例外见 §3）；internal 不 import apps；testdb 只给测试。
 4. **两进程、两个装配根**：具体类型只在 `apps/*/internal/app/app.go` 里 new；不为消重造共享装配包。
-5. **数据库是 source of truth**：业务数据、向量、队列同库；"写业务记录 + 入队"同事务；**事务里不做模型/embedding 网络调用**（embedding 在事务外，写块与置 ready 同事务）。
+5. **数据库是 source of truth**：业务数据和向量、队列同库；"写业务记录 + 入队"同事务；**事务里不做模型/embedding 网络调用**（embedding 在事务外，写块与置 ready 同事务）。
 6. **SSE 语义**：事件先落库再下发（发号与写入同事务）；`event_id` 单调递增、允许跳号；无 `id` 的 error 帧不推进客户端游标；注释帧（心跳）不带 id；断线补发"发完即结束"。
 7. **幂等语义**：24h、作用域 = 端点（含资源 id）+ 键；命中时补发同一轮/同一 run 的已记录事件，不重新执行；run 首帧 `run_started` 带 run_id。
 8. **恢复语义**：checkpoint 在业务层（Step 边界）；先写 `tool_effect_log` 再写步骤结果（顺序不能反）；拒绝自动重放的两个错误类型 `tool_effect_already_applied` / `replay_unsafe` 是产品语义的一部分。

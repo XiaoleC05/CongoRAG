@@ -2,7 +2,7 @@
 
 这份文档回答两个问题：**在本机能验证的范围内，"绿灯"具体长什么样；哪些结论必须等 CI。**
 
-它记录的是**六轮迭代结束（v6.7.1）**的实测值：用例数、覆盖率、前端产物、基准、
+它记录的是**六轮迭代结束（v6.7.1）**的实测值：用例数、覆盖率与前端产物，还有基准、
 端到端与压测。§3–§8 是最终快照；§5 的覆盖率表与 §9 的 Prompt 快照标注了各自
 的采集版本（覆盖率在 R2 之后没有逐轮重测）。测法细节看
 [performance.md](performance.md)，测试约定看 [testing.md](testing.md)。
@@ -23,7 +23,7 @@
 | 浏览器自动化 | Playwright 1.64.1（装在 `_record/node_modules`，仅冒烟，尚未工程化） |
 | 不可用 | Docker daemon、PostgreSQL、任何 LLM API Key |
 
-计时数字只代表本机；**用例数、skip 数、覆盖率、产物字节数与机器无关**，可跨机器比较；
+计时数字只代表本机；**用例数、skip 数与覆盖率，还有产物字节数，都和机器无关**，可跨机器比较；
 `ns/op` 不可以（见 §8）。
 
 ## 2. 冻结与可审计性
@@ -34,7 +34,7 @@ R1 时踩过的教训：宣布"代码就绪"后仍有并发写入，一次 bench
 R2 的做法：
 
 1. 对仓库内 384 个源文件（`.go/.ts/.tsx/.mjs/.yaml/.json/Makefile/.md/.png`，排除
-   `node_modules`、`.git`、`.team`、`apps/api/web`、`data`、`pnpm-lock.yaml`）做 SHA256；
+   `node_modules`/`.git`/`.team`/`apps/api/web`/`data`/`pnpm-lock.yaml`）做 SHA256；
 2. 每 10 秒重采样直到相邻两次一致（03:37:42 静止），跑完矩阵后再采样一次：
    **changed=0、added=0**；
 3. 冻结结束后工作区立即出现 R3 改动，于是又用 `git worktree add --detach ea79901`
@@ -80,7 +80,7 @@ git worktree remove --force /tmp/congorag-verify
   可选变量 / 体例映射 / 历史版本单调 / grounding 契约）、`handler_prompt` 1 条、`call_options` 2 条。
 - 33 条 skip 的构成（与 R1 相同，少一条都要解释）：
   - **32 条真库集成**：未设 `CONGORAG_TEST_DB_URL` 时 `t.Skip`（knowledge 7、agent 14、conversation 4、
-    retrieval 3、llm 3、platform 1）；
+    retrieval 3、llm 3 与 platform 1）；
   - **1 条平台差异**：`TestResolveMasterKey_GeneratedFilePermissionIs0600`（Windows 无 POSIX 权限位）。
 - 22 个包：17 个 `ok`（其中 `internal` 只有 `arch_test.go`，`[no statements]`）+ 5 个无测试文件
   （`apps/api`、`apps/worker`、`apps/worker/internal/app`、`internal/domain`、`internal/testdb`）。
@@ -117,8 +117,9 @@ git worktree remove --force /tmp/congorag-verify
 - **32 个测试文件 / 214 个用例全过**，Vitest 内部耗时约 6.2s。
 - `oxlint`：104 个文件、0 警告；`tsc -b` 4.0s。
 - 新增「Prompt 审计」页（`/prompts`，懒加载）：5 条页面测试覆盖渲染字段（标题/key/生效版本/变量/
-  代码位置/哈希前缀/采样参数）、版本切换（切换只换前端状态、不重新请求）、单版本不渲染切换器、
-  空态、错误态（按 type 映射中文）；侧栏入口与路由一并测试。页面级行为测试覆盖 4/13 页。
+  代码位置/哈希前缀、采样参数），也覆盖版本切换（只换前端状态，不重新请求），
+  以及单版本不渲染切换器、空态与错误态（按 type 映射中文）；侧栏入口与路由一并测试。
+  页面级行为测试覆盖 4/13 页。
 - **Playwright 冒烟（不进仓库、不作门禁）**：用 `_record/node_modules/playwright` 起
   `vite --port 5174`，`context.route('**/api/v1/**')` 全量 mock，`/prompts` 的数据直接用
   overlay 注入的测试从**真实 handler 导出的 15,448 B JSON**（不是手写 fixture）：
@@ -184,12 +185,12 @@ B/op 191,001 → 48,664（−74.5%）、allocs/op 3,354 → 22（−99.3%）。
 这一节记录 R2 的核心资产与**独立复核结果**（不是转述实现者的结论）：
 
 - **规模**：17 条提示词 / 18 个版本（chat.system 有两版），覆盖对话、压缩、翻译、写作、
-  对比、综述、图注、版本差异；全部生产字面量已改为 `prompt.Render`/`MustRender`。
+  对比与综述、图注和版本差异；全部生产字面量已改为 `prompt.Render`/`MustRender`。
 - **SHA-256 一致性**：用 Node 的 `crypto` 对导出的 18 个版本内容独立重算 SHA-256，
   与 Go `prompt.ContentHash` **18/18 逐字节一致**；`/prompts` 响应中的哈希与内容同源
   （转换时现算、不落库，避免"改了文本忘了哈希"）。
 - **结构校验 `Validate`**：用 `go test -overlay` 注入变异体（不改仓库），验证 8 类错误都能被抓到：
-  Active 指错版本、模板占位符未声明、变量声明但模板未用、key 重名、缺代码位置、版本号不连续、
+  Active 指错版本、模板占位符未声明，变量声明但模板未用、key 重名，缺代码位置、版本号不连续，
   缺变更原因、空 key。干净注册表通过。api 启动装配处调用它，失败拒绝启动。
 - **`/prompts` 数据完整性**：overlay 注入的 handler 探针验证——17 条全量、chat.system 两个历史版本
   齐全、采样参数（translate 0.1 / writing 0.3）与指标（grounding.valid, n=2）正确透传、
@@ -218,7 +219,7 @@ B/op 191,001 → 48,664（−74.5%）、allocs/op 3,354 → 22（−99.3%）。
 | 真实 eval（`node evals/run_eval.mjs`） | 需 LLM Key + 模型 + 全栈 | 带服务环境；`evals/baseline.json` 仍是占位 |
 | `make crash-probe` | 需 api + PG + chat 模型 | 带服务环境 |
 
-**"本地全绿"不等于"集成全绿"**：本页只对 §3 的表负责，§10 的表在 CI 出结果之前保持未验证。
+"本地全绿"不等于"集成全绿"：本页只对 §3 的表负责，§10 的表在 CI 出结果之前保持未验证。
 
 ## 11. 如何重测
 
@@ -251,14 +252,14 @@ make check-changelog
 
 ## 12. R2 结论与已知缺口
 
-R2 的本机可验证部分**通过**（§3 全绿、§7 门禁通过、§9 的独立复核全部成立）。已知缺口：
+R2 的本机可验证部分**通过**（§3 全绿、§7 门禁通过，§9 的独立复核全部成立）。已知缺口：
 
 - `prompt.Validate` 在仓库里只有 happy-path 测试（`TestValidate` 只断言 NoError）；它的 8 条
   错误分支是本次用 overlay 变异体验证的，**建议补成仓库内的表驱动测试**，否则将来删掉某条
   检查不会有测试变红（R3/R5 顺手做）。
 - 契约里 `PromptVersion.contentHash` 还没有 `pattern: ^[0-9a-f]{64}$` 约束，采样温度也没有
   取值范围；属于契约打磨，建议随 R3 契约加固一起做。
-- benchmark 无自动门禁、bundle-check 未接进 CI、覆盖率无门禁、Playwright 仍是外部冒烟脚本
-  —— 按计划由 R4/R5 接手。
+- benchmark 无自动门禁、bundle-check 未接进 CI、覆盖率无门禁、Playwright 仍是外部冒烟脚本。
+  按计划由 R4/R5 接手。
 - 32 条集成测试、`-race`、契约测试、镜像/迁移只能 CI —— 见 §10，R2 不对此下结论。
 - `evals/baseline.json` 仍是占位（真实评测需要模型服务）—— 见 `evals/README.md`。

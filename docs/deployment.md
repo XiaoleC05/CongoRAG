@@ -88,7 +88,7 @@ flowchart LR
 
 它加密所有 provider 的 API Key（AES-GCM 密文落库）。恢复/迁移数据时，主密钥必须与数据库**一起**带走。
 
-**模型不通过环境变量配置**：provider/base URL/Key/模型名/维度在界面「设置 → 模型」里配（BYOK）。embedding 维度由服务端探测；换 embedding 模型若会清空已有向量，接口返回 409 `embedding_change_requires_reindex`，需要用户显式确认。
+模型不通过环境变量配置：provider/base URL/Key/模型名/维度在界面「设置 → 模型」里配（BYOK）。embedding 维度由服务端探测；换 embedding 模型若会清空已有向量，接口返回 409 `embedding_change_requires_reindex`，需要用户显式确认。
 
 ## 3. 首次部署
 
@@ -123,7 +123,7 @@ node scripts/seed-demo.mjs --api http://127.0.0.1:3210 --dir ./测试数据/pdf
 
 ### 3.2 从源码构建（含 PDF sidecar 的演示部署）
 
-前置：仓库根目录、Docker、网络（构建要拉 Go/Node/镜像）。
+前置：仓库根目录、Docker，以及能拉 Go/Node/镜像的网络。
 
 ~~~bash
 docker build --target api     -t congorag-api:v6 .
@@ -164,7 +164,7 @@ demo.example.com {
 }
 ~~~
 
-**注意**：Caddy 默认原样传递请求 Host。照抄到公网域名时 Host 是 `demo.example.com`，会被 OriginCheck 拒成 403。需要把 Host 改成上游地址：
+Caddy 默认原样传递请求 Host。照抄到公网域名时 Host 是 `demo.example.com`，会被 OriginCheck 拒成 403。这一点要注意，需要把 Host 改成上游地址：
 
 ~~~text
 demo.example.com {
@@ -221,7 +221,7 @@ server {
 ### 升级
 
 ~~~bash
-node upgrade.mjs --dir . --dry-run     # 先看计划：备份写哪、命令是什么、回滚命令长什么样
+node upgrade.mjs --dir . --dry-run     # 先看计划：备份写哪、命令是什么，回滚命令长什么样
 node upgrade.mjs --dir .               # 真正升级
 # 仓库内等价入口：make upgrade UPGRADE_ARGS="--dry-run"
 ~~~

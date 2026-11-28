@@ -20,7 +20,7 @@ CHANGELOG 的小节名
 写法以 `MAJOR.MINOR` 为主，热修才出现 `MAJOR.MINOR.PATCH`。历史两次
 （`v1.0`、`v2.0`）都是两位，tag 名与里程碑名逐字相同。
 
-issue 归到**将要发布它的版本**，不是发现它的版本——v1.0 的缺陷进了 v2.0
+issue 归到**将要发布它的版本**，不是发现它的版本：v1.0 的缺陷进了 v2.0
 里程碑，v2.0 的那批进了 v3.0。
 
 ## 发布前
@@ -28,7 +28,7 @@ issue 归到**将要发布它的版本**，不是发现它的版本——v1.0 �
 1. **写 CHANGELOG 的小节。** 它是 tag 消息与 Release 正文的**唯一来源**，
    脚本找不到对应小节会直接拒绝发布。什么必须写见 `CHANGELOG.md` 顶部的清单。
 2. **把 `contracts/openapi.yaml` 的 `info.version` 改成要发布的版本号。**
-   脚本会断言两者一致。这一步是有意的——没有它，契约版本会像 `0.1.0` 那样
+   脚本会断言两者一致。这一步是有意的：没有它，契约版本会像 `0.1.0` 那样
    再次腐化（那正是 ADR-002 要消掉的状态）。
 3. **该跑迁移的版本要在 CHANGELOG 里写明。** 比如 v3.0 新增了
    `0006_idempotency_replay`、`0007_agent_tool_calling` 与
@@ -53,7 +53,7 @@ make release VERSION=3.0       # 真的发布
 3. `POST /releases`；如果这个 tag 已经有 Release 就改成 `PATCH`。
 
 **第 3 步是幂等的，这一点是刻意的。** 脚本先推 tag 再调 API，而 API 可能失败
-（网络、权限、限流）——那时留下的是「有 tag 没 Release」的状态，正是 v1.0 的
+（网络、权限、限流）。那时留下的是「有 tag 没 Release」的状态，正是 v1.0 的
 现状。幂等让重跑能补齐，而不是要求人去手工收拾。
 
 ## 产物从哪来：`release.yml`
@@ -72,9 +72,9 @@ tag 推上去之后，`.github/workflows/release.yml` 被触发，构建并上�
 
 这条界线是刻意划开的，别把它们混起来：
 
-- **`scripts/release.mjs` 负责断言。** CHANGELOG 有没有对应小节、契约
-  `info.version` 与版本号是否一致、工作区是否干净、是否在 `main` 上、tag 是否
-  已存在——**全部发生在推 tag 之前**，因为那是唯一能拦住一次错误发布的时刻。
+- **`scripts/release.mjs` 负责断言。** CHANGELOG 有没有对应小节；契约
+  `info.version` 与版本号是否一致；工作区是否干净、是否在 `main` 上；tag 是否
+  已存在。这些断言**全部发生在推 tag 之前**，因为那是唯一能拦住一次错误发布的时刻。
 - **`release.yml` 负责构建。** 它一个断言都不做：不打 tag、不改文件、不碰
   仓库状态，只把产物建出来挂上去。
 
@@ -82,8 +82,8 @@ tag 推上去之后，`.github/workflows/release.yml` 被触发，构建并上�
 已经没有意义了。两处都断言的结果是两边迟早不一致，而人只会看那个绿的。
 
 为什么也不让 `release.mjs` 等这个工作流：那样发布脚本就要轮询 Actions API、
-处理"排队""runner 挂了"这些和发布无关的状态。现在的耦合只有一个方向——
-工作流的最后一步会**等 Release 对象出现**（`release.mjs` 先推 tag 再建
+处理"排队""runner 挂了"这些和发布无关的状态。现在的耦合只有一个方向：
+工作流的末尾那一步会**等 Release 对象出现**（`release.mjs` 先推 tag 再建
 Release，两者之间有几十秒的窗口），超时就报错退出，不静默地少传文件。
 
 ### 构建失败时
@@ -111,7 +111,7 @@ make release-dry VERSION=1.0   # 先确认正文对不对
 node scripts/release.mjs 1.0 --allow-existing-tag
 ```
 
-`--allow-existing-tag` 是必需的——正常情况下 tag 已存在时脚本会拒绝执行，
+`--allow-existing-tag` 是必需的：正常情况下 tag 已存在时脚本会拒绝执行，
 防止误覆盖。补建时要注意：正文里如果标着「依 tag/提交/README 重建」，
 那必须是真的（v1.0 的正文就是这样，因为它当时没有 Release 对象）。
 
@@ -130,7 +130,7 @@ node scripts/release.mjs 1.0 --allow-existing-tag
 4. **契约 `info.version` == 版本号。**
 5. **Release 上四个平台的二进制和两个架构的启动包都在**，见 Release 工作流
    那一次运行的结果。少了的话按上面的「构建失败时」重跑，不要手敲 `go build`
-   补一个上去——手工补的产物和 CI 出来的不可比（工具链版本、`-trimpath`、
+   补一个上去。手工补的产物和 CI 出来的不可比（工具链版本、`-trimpath`、
    `-ldflags` 都可能不一样）。
 
 ## 这个流程有意不做的事

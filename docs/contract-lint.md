@@ -11,7 +11,7 @@
 | `spec` job | 这份契约**本身**写得对不对 | ci.yml |
 | 生成器（oapi-codegen / openapi-typescript） | 契约**能不能**生成出代码 | ci.yml 的 contract job |
 
-关键的是第一行和第二行的区别：漂移检查对一份写错的契约完全无感——只要
+关键的是第一行和第二行的区别：漂移检查对一份写错的契约完全无感：只要
 生成物跟着同步了，`git diff --exit-code` 就是绿的。枚举写了两个一样的成员、
 `$ref` 旁边挂了兄弟键、`example` 和 schema 对不上、新加的参数忘了写
 description，这些都不会让生成器报错，只会让两端生成出一份错误的类型。
@@ -40,11 +40,11 @@ npx --yes --no-fund --no-audit @stoplight/spectral-cli@6.15.0 \
 
 oas 规则集里绝大多数检查的严重度是 warning，而 spectral **默认只在 error 上
 返回非零**。不显式提这一档的话，这个 target 会对着所有真正有价值的问题保持
-绿色——等于加了一个只看不说的门禁。
+绿色，等于加了一个只看不说的门禁。
 
 ### 它不在 `make check` 里
 
-`make check` 承诺的是"提交前快速自查、不联网、不依赖外部服务"；spectral 是
+`make check` 承诺的是"提交前快速自查，不联网，不依赖外部服务"；spectral 是
 npx 拉下来的，首次跑必须联网。契约 lint 只需要在"改了
 `contracts/openapi.yaml` 之后"和 CI 上跑。
 
@@ -67,13 +67,13 @@ No results with a severity of 'warn' or higher found!
   而人会照着它写前端；一个和 schema 对不上的 example 会让人写出错误的代码，
   而且错的地方离原因很远。
 - `operation-operationId-unique` / `path-params` / `no-$ref-siblings` /
-  `array-items` —— 结构性的硬错误。
+  `array-items`：结构性的硬错误。
 - `oas3-unused-component` —— 定义了但没人引用的组件。现在一条都没有。
 
 ## 豁免的三条，与各自的理由
 
 三条有一个共同点：**它们的唯一消费者是文档站**（Swagger UI / Redoc 渲染出来
-的那套页面）。本项目没有文档站，也不打算有——契约的读者是两端生成器和
+的那套页面）。本项目没有文档站，也不打算有。契约的读者是两端生成器和
 `internal/` 下的实现，人的文档是 `docs/` 和契约里那些字段旁边的注释。
 
 | 规则 | 它想要什么 | 为什么关掉 |
@@ -82,7 +82,7 @@ No results with a severity of 'warn' or higher found!
 | `operation-tags` | 每个 operation 有非空的 tags 数组 | tags 的唯一作用是文档站里的分组导航。这份契约的"分组"已经由 URL 前缀（`/api/v1/agents`、`/api/v1/runs`）和注释分隔条承担了；加上 tags 会让同一个信息存在三处，而只有 tags 那一处没人读 |
 | `info-contact` | info 块里有 contact（name/url/email 之一） | 这是本地优先的单机应用，契约描述的服务跑在用户自己机器上，不存在"对外提供 API 的服务方"，也就没有一个可以被联系的对象。归属与许可在仓库根的 LICENSE，找人的入口是 issue 页——两样都在契约之外，而且都是活的 |
 
-完整的理由（包括每条"什么时候该回来重开"）写在 `.spectral.yaml` 里每条规则的
+完整的理由（包括每条在什么条件下该重开）写在 `.spectral.yaml` 里每条规则的
 上方。
 
 ### 什么时候该回来重开
@@ -115,5 +115,4 @@ issue #68 的验收写的是"要么修契约里真正的问题，要么写豁免
 往这份文件里加端点）编辑。为三条只服务文档站的 warning 去改 27 处，
 换到的是一次几乎必然的合并冲突，和一份"为了过 lint 而写的"重复文案。
 
-要补的话，那应该是一个**单独的动作**：等契约安静下来，按上面的"什么时候该
-回来重开"补齐 tags 与 description，然后把 `.spectral.yaml` 里那三条删掉。
+要补的话，那应该是一个**单独的动作**：等契约安静下来，按上面那一节的条件补齐 tags 与 description，然后把 `.spectral.yaml` 里那三条删掉。
