@@ -387,7 +387,7 @@ func (r *PgRepo) ToolEffectApplied(ctx context.Context, q platform.Querier, step
 	return exists, nil
 }
 
-// 崩溃扫描与 checkpoint 回收 ────────────────────────────────
+// 崩溃扫描与 checkpoint 回收
 
 // InterruptRunningRuns 见 port.go 的契约。
 //

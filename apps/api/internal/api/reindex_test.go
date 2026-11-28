@@ -139,7 +139,7 @@ func TestReindexKnowledgeBase_ZeroIsNotJSONNull(t *testing.T) {
 	assert.NotContains(t, w.Body.String(), "null")
 }
 
-// 契约与实现的锁步 ────────────────────────────────────────────
+// 契约与实现的锁步
 
 // 两个新端点必须声明它们真的会返回的状态码。
 //

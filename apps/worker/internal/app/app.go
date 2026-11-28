@@ -108,7 +108,7 @@ func Run() error {
 	}
 	logger := platform.NewLogger(cfg)
 
-	// 基础设施 ──────────────────────────────────────
+	// 基础设施
 	//
 	// 和 apps/api 的池不同，这个池要接 AfterConnect，注册
 	// pgvector 的 pgx 编解码器，worker 是唯一真正把 []float32 编码成
@@ -139,7 +139,7 @@ func Run() error {
 		return fmt.Errorf("init secret box: %w", err)
 	}
 
-	// 叶子：各模块的 repo ───────────────────────────
+	// 叶子：各模块的 repo
 	kbRepo := knowledge.NewPgRepo()
 	docRepo := knowledge.NewPgDocRepo()
 	llmRepo := llm.NewPgConfigRepo()

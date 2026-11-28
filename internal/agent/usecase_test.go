@@ -376,7 +376,7 @@ func (f *fakeRepo) ToolEffectApplied(ctx context.Context, q platform.Querier, st
 	return false, nil
 }
 
-// 崩溃扫描与 checkpoint 回收 ──────────────────────────────
+// 崩溃扫描与 checkpoint 回收
 
 func (f *fakeRepo) InterruptRunningRuns(ctx context.Context, q platform.Querier) ([]uuid.UUID, error) {
 	f.mu.Lock()

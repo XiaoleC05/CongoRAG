@@ -459,7 +459,7 @@ function formatQuestionTable(records) {
 
 function formatAggregate(summary, aggregated) {
   const lines = [];
-  lines.push(`── 生成指标（${summary.counts.total} 题 × N 遍的极差）──`);
+  lines.push(`生成指标（${summary.counts.total} 题 × N 遍的极差）`);
   for (const [key, m] of Object.entries(aggregated)) {
     if (m.block !== "generation") continue;
     lines.push(
@@ -467,7 +467,7 @@ function formatAggregate(summary, aggregated) {
     );
   }
   lines.push("");
-  lines.push("── 检索指标在多遍之间是否逐位一致（不一致说明有非检索因素在影响检索侧）──");
+  lines.push("检索指标在多遍之间是否逐位一致（不一致说明有非检索因素在影响检索侧）");
   for (const [key, m] of Object.entries(aggregated)) {
     if (m.block !== "retrieval") continue;
     lines.push(`  ${metricLabel(key).padEnd(26)} ${m.stable ? "一致" : "不一致 ← 需要查"}`);
@@ -710,7 +710,7 @@ export async function main(argv = process.argv.slice(2)) {
       const judged = records.filter((r) => r.judged && r.judged.supported !== null);
       const ok = judged.filter((r) => r.judged.supported).length;
       console.log("");
-      console.log("── 裁判指标（另一次模型调用，不属于上面两个 block）──");
+      console.log("裁判指标（另一次模型调用，不属于上面两个 block）");
       console.log(
         `  回答被引用支撑的比例        ${judged.length === 0 ? "—" : (ok / judged.length).toFixed(3)}  ${ok}/${judged.length}`,
       );

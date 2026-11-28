@@ -133,7 +133,7 @@ describe('useStartAgentRun', () => {
     expect(result.current.runner.isRunning).toBe(false)
   })
 
-  // 取消（issue #79） ──────────────────────────────────────────────
+  // 取消（issue #79）
   //
   // 契约里取消是运行层的动作：POST /api/v1/runs/{runId}/cancel 返回取消
   // **生效之后**的那条 run。而 runId 在此之前根本不在流里，它只出现在

@@ -137,7 +137,7 @@ func TestUpdateModel_NotFound(t *testing.T) {
 	require.ErrorIs(t, err, platform.ErrNotFound)
 }
 
-// 删除 ──────────────────────────────────────────────────────
+// 删除
 
 // 当前生效的那个删不掉：判据用的是 LatestByKind，和"哪个模型在生效"
 // 是同一套规则。删掉它之后失败点离用户的操作很远（发下一条消息才炸）。

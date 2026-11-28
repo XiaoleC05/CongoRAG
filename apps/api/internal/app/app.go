@@ -72,7 +72,7 @@ func Run(webFS embed.FS) error {
 		return fmt.Errorf("validate prompt registry: %w", err)
 	}
 
-	// 基础设施 ──────────────────────────────────────
+	// 基础设施
 	//
 	// 这个池也要注册 pgvector 编解码器：M2 起，conversation.Usecase.Send
 	// 会调用 retrieval.Usecase.Search，Search 内部把查询文本的 []float32
@@ -115,7 +115,7 @@ func Run(webFS embed.FS) error {
 		return fmt.Errorf("create river client: %w", err)
 	}
 
-	// 叶子：各模块的 repo ───────────────────────────
+	// 叶子：各模块的 repo
 	// repo 是无状态的：连接由 usecase 每次调用时作为 q 传入。
 	kbRepo := knowledge.NewPgRepo()
 	docRepo := knowledge.NewPgDocRepo()
@@ -123,7 +123,7 @@ func Run(webFS embed.FS) error {
 	chunkRepo := retrieval.NewPgRepo()
 	files := knowledge.NewLocalFileStore(cfg.DocumentsDir)
 
-	// 业务：各模块的 usecase ────────────────────────
+	// 业务：各模块的 usecase
 	// 顺序即依赖图拓扑序：repo → usecase。
 	//
 	// llm.Registry 是本项目唯一 import Eino 的入口（internal/llm/eino.go）。
@@ -241,7 +241,7 @@ func Run(webFS embed.FS) error {
 	// 还有别的模块要装配时，加在这里。
 	// 接不上就说明某个包的依赖方向错了，这段代码同时是依赖图的可执行校验。
 
-	// HTTP ──────────────────────────────────────────
+	// HTTP
 	r := gin.New()
 
 	// 关掉尾斜杠自动重定向：默认 true 时，GET /api/v1/knowledge-bases/
@@ -317,7 +317,7 @@ func Run(webFS embed.FS) error {
 		return fmt.Errorf("mount embedded frontend: %w", err)
 	}
 
-	// 启动与优雅退出 ────────────────────────────────
+	// 启动与优雅退出
 	//
 	// 不用 r.Run，因为gin 的 Engine.Run 在内部构造一个**局部**的
 	// http.Server 再 ListenAndServe，那个 server 既没返回也没存字段，

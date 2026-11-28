@@ -54,7 +54,7 @@ func (s *Server) ListConversations(c *gin.Context, params ListConversationsParam
 		return
 	}
 	// 空切片不是 nil：契约里 items 是数组，nil 会序列化成 null，
-	// 前端拿到 null 去 .map() 直接崩（和 toAPIKBList 那条同一个约定）。
+	// 前端拿到 null 去 .map() 会直接崩。
 	out := make([]Conversation, 0, len(convs))
 	for _, cv := range convs {
 		out = append(out, toAPIConversation(cv))
@@ -122,8 +122,8 @@ func (s *Server) writeFallbackError(sink *sseSink, cause error) {
 		detail = "服务内部错误"
 	}
 
-	// 这一帧不查库也不写库，是唯一能在数据库不可用时送达的通道，
-	// 所以写失败除了让连接自己坏掉，没有别的补救。
+	// 这一帧不查库也不写库，是数据库不可用时唯一能送达的通道，
+	// 写失败只能让连接断开。
 	_ = sink.writeFallbackError(sseErrorData{Type: typ, Detail: detail})
 }
 

@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 /**
  * 助手消息正文的 Markdown 渲染（issue #87）。
  *
- * ── 选型：react-markdown + remark-gfm + lowlight（显式语言子集） ────────
+ * 选型：react-markdown + remark-gfm + lowlight（显式语言子集）
  *
  * 这里不自己解析、也不用 innerHTML：raw HTML 那一派（marked、markdown-it
  * 直出字符串 + dangerouslySetInnerHTML）要先"渲染成 HTML 再插进 DOM"，

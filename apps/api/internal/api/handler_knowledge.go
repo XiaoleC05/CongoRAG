@@ -187,7 +187,7 @@ func (s *Server) DownloadDocumentFile(c *gin.Context, id openapi_types.UUID) {
 	rc, err := s.deps.Files.Open(ctx, doc.StorageKey)
 	if err != nil {
 		// 元信息还在、文件没了，是"数据库和磁盘不同步"的坏状态。
-		// 对客户端来说就是 404：它要的东西不在了。
+		// 文件已不在，按 404 返回。
 		if errors.Is(err, os.ErrNotExist) {
 			s.fail(c, fmt.Errorf("file of document %s is gone: %w", id, platform.ErrNotFound))
 			return

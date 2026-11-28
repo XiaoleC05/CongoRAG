@@ -2,18 +2,13 @@
 /**
  * SSE 并发压测模拟器（R5）。
  *
- * 它用一个内置的 mock SSE 服务，让 N 条并发连接同时接收 token 帧，
- * 量的是连接成功率 / TTFB 分位 / 事件吞吐 / 接收字节率，以及错误数与进程 RSS 峰值。
+ * 内置 mock SSE 服务，让 N 条并发连接同时接收 token 帧，统计连接成功率、
+ * TTFB 分位、事件吞吐、接收字节率、错误数与进程 RSS 峰值。mock 只按
+ * docs/sse-protocol.md 的帧格式发字节，所以量到的是客户端侧分帧与解析的成本；
+ * 需要真实后端时用 --target 指向，延迟由检索 SQL 与模型首字决定。
  *
- * mock 目标之所以说得通，是因为它只按 docs/sse-protocol.md 的帧格式发字节，
- * 没有数据库、没有模型调用。所以它测的是**压测器 + SSE 分帧/解析路径**的容量
- * （也就是客户端侧的成本），不是后端真实吞吐。真实后端（DB + 模型）用
- * --target URL 指向即可，但那条路的延迟主要由检索 SQL 与模型首字决定，
- * 本工具只负责发连接与统计，不改变被压服务的语义。
- *
- * 分帧逻辑自己写，规则和前端 web/src/lib/streamChat.ts 一致：
- * 累积字节，按空行切帧，再逐行解析 id:/event:/data: 并忽略 ":" 注释帧。
- * 用 EventSource 测不到这条路径（它把分帧藏在浏览器里）。
+ * 分帧与 web/src/lib/streamChat.ts 同规则：累积字节、按空行切帧、逐行解析
+ * id:/event:/data:，忽略 ":" 注释帧。
  *
  * 用法：
  *   node ops/loadtest/stream-load.mjs
@@ -34,9 +29,7 @@
  *   --allow-errors         成功率 <100% 也按 0 退出（默认有失败连接时退 1）
  *
  * 退出码：0 全部成功；1 有连接失败（报告照写）；2 参数/环境错误。
- *
- * 只用 Node 标准库。CI 与评审机器上不该为压测再装 ws/autocannon，
- * http + 定时器 + async/await 足够，而且"零依赖"本身是可复现性的一部分。
+ * 仅依赖 Node 标准库。
  */
 
 import http from 'node:http'

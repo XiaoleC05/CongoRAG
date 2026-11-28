@@ -33,7 +33,7 @@ import (
 // 比静默返回零值好。这也是本仓库既有的做法（见 server_test.go 顶部的
 // fakeKBRepo 注释）。
 
-// run 维度：重订阅 / 取消 / 恢复 ────────────────────────────
+// run 维度：重订阅 / 取消 / 恢复
 
 type fakeAgentRepo struct {
 	agent.Repo

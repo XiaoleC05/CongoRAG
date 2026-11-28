@@ -134,7 +134,7 @@ type Repo interface {
 	// 效果被记两次就是 23505。
 	ToolEffectApplied(ctx context.Context, q platform.Querier, stepID uuid.UUID) (bool, error)
 
-	// 崩溃扫描与 checkpoint 回收 ──────────────────────────
+	// 崩溃扫描与 checkpoint 回收
 	//
 	// InterruptRunningRuns 把库里所有 running 的 run 推进 interrupted，
 	// 并把它那些没跑完的 step 一起标 interrupted（ADR-007 的崩溃表前两行

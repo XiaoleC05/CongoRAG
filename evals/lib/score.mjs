@@ -401,7 +401,7 @@ export function formatReport(summary, opts = {}) {
   );
   lines.push("");
 
-  lines.push("── 检索指标（确定性：同样的语料和 embedding 模型就该得到同样的数）──");
+  lines.push("检索指标（确定性：同样的语料和 embedding 模型就该得到同样的数）");
   for (const key of Object.keys(metrics)) {
     const m = metrics[key];
     if (m.block !== "retrieval") continue;
@@ -415,7 +415,7 @@ export function formatReport(summary, opts = {}) {
   }
   lines.push("");
 
-  lines.push("── 生成指标（随机：契约里没有 temperature，同样的输入不保证同样的输出）──");
+  lines.push("生成指标（随机：契约里没有 temperature，同样的输入不保证同样的输出）");
   lines.push(`  ${"（建议加 --repeat 3 看极差，单次数字不要当结论）"}`);
   for (const key of Object.keys(metrics)) {
     const m = metrics[key];
@@ -436,11 +436,11 @@ export function formatReport(summary, opts = {}) {
 export function formatDiff(diff, baselineName = "baseline") {
   const lines = [];
   if (!diff.hasPrev) {
-    lines.push(`── 与 ${baselineName} 的对比 ──`);
+    lines.push(`与 ${baselineName} 的对比`);
     lines.push(`  ${diff.reason}`);
     return lines.join("\n");
   }
-  lines.push(`── 与 ${baselineName} 的对比（正数 = 本次更高）──`);
+  lines.push(`与 ${baselineName} 的对比（正数 = 本次更高）`);
   const worse = diff.deltas.filter((d) => d.worse);
   if (diff.deltas.length === 0) {
     lines.push("  没有可对比的同名指标。");
