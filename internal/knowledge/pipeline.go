@@ -1,6 +1,6 @@
 // pipeline.go 是文档处理管道里属于 knowledge 的那一半：parse → chunk。
 //
-// 【为什么 embed 不在这里】代码架构设计 §2.1 明确警告过：knowledge 里没有
+// 为什么 embed 不在这里：代码架构设计 §2.1 明确警告过：knowledge 里没有
 // `llm`，管线在这里被切成两段，knowledge 只做 parse → chunk，产出
 // []domain.Chunk 交给 ChunkIndexer；embed 和落库都在 retrieval（它才有
 // llm.Registry）。这个文件如果调用了任何 embedding API，就等于新加一条
@@ -25,7 +25,7 @@ const maxChunkChars = 1200
 
 // parseAndChunk 把原始文档内容切成若干个 domain.Chunk。
 //
-// 【MD/TXT 起步】两种格式都当纯文本处理，不解析 Markdown 的标题/列表
+// MD/TXT 起步：两种格式都当纯文本处理，不解析 Markdown 的标题/列表
 // 结构，只按空行分段。技术方案附录 A 把"更深入的文档解析"列为故意不做
 // 的事，M1 的验收只要求"文档上传落盘 + 入队链路可用"，不要求解析质量。
 //

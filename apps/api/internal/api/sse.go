@@ -1,7 +1,7 @@
 // sse.go 是 conversation.EventSink 唯一的生产实现，把持久化好的事件
 // 写成 docs/sse-protocol.md 定义的线路格式，发给浏览器。
 //
-// 【为什么这个类型在 api 包，不在 conversation 包】conversation 包
+// 这个类型放在 api 包，不放 conversation 包：conversation 包
 // 不认识 gin、不认识 HTTP（代码架构设计 §3 的表：业务包里没有
 // handler.go）。EventSink 接口在 conversation/port.go 声明（消费方
 // 声明它需要什么），这里是它的 HTTP 实现，和 knowledge.FileCleaner
@@ -23,7 +23,7 @@ import (
 
 // sseHeartbeatInterval 是"多久没写数据就补一条注释帧"的间隔。
 //
-// 【为什么要发心跳】浏览器与反向代理都会掐掉长时间没有任何字节的连接。
+// 心跳是必须的。浏览器与反向代理都会掐掉长时间没有任何字节的连接。
 // 一次 Agent run 在等模型/工具时可能几分钟不产生 token；没有心跳的话，
 // 用户看到的是"回答到一半突然没了"，而服务端日志里一切正常。注释帧
 // （以 ":" 开头）在 SSE 规范里被客户端忽略，不推进 lastEventId，是最安全的
@@ -58,7 +58,7 @@ type sseSink struct {
 
 	// mu 保护对 ResponseWriter 的所有写入。
 	//
-	// 【为什么需要它】v6.4.0 起有一个心跳 goroutine 会周期性往同一条流里写
+	// 这把锁是必须的。v6.4.0 起有一个心跳 goroutine 会周期性往同一条流里写
 	// 注释帧；handler 自己也在写事件帧。两个 goroutine 同时写 ResponseWriter
 	// 会把帧交错（SSE 是文本协议，交错就是坏帧），所以所有写入口
 	// （Emit / writeFallbackError / Flush / 心跳）共用这一把锁。
@@ -71,7 +71,7 @@ type sseSink struct {
 
 	// hb 让 Close 等心跳 goroutine 真的退出，closed 是它"该收手了"的判据。
 	//
-	// 【为什么光有 stop 通道不够】Close 只 close(stop) 就返回的话，心跳
+	// 光有 stop 通道不够。Close 只 close(stop) 就返回的话，心跳
 	// goroutine 可能正卡在 ticker.C 到写入之间；handler 一返回，net/http 就
 	// 开始 finishRequest 收尾（chunkWriter.close 也往同一个 bufio.Writer 写），
 	// 两边就撞在一起，CI 的 -race 在 v6.7.2 上就一直报这个竞态。往一个
@@ -86,7 +86,7 @@ type sseSink struct {
 // newSSESink 把响应头设成 SSE 要求的样子，返回一个可以直接传给
 // conversation.Usecase.Send 的 sink。
 //
-// 【为什么头在这里设，不在 handler 里设】设置响应头必须在写任何响应体
+// 头在这里设而不在 handler 里设，因为设置响应头必须在写任何响应体
 // 之前完成，把这一步和"构造 sink"绑在一起，调用方不会有机会在设置头
 // 之前不小心先写了数据（那样头会被 gin 提前用默认值 flush 掉，之后
 // 再设置 Content-Type 不会生效）。
@@ -110,7 +110,7 @@ func newSSESink(c *gin.Context) *sseSink {
 
 // startHeartbeat 起一个只在"确实空闲"时补注释帧的 goroutine。
 //
-// 【为什么要看 lastWrite 而不是无脑写】有数据在流的时候不需要心跳；无脑写
+// 心跳要看 lastWrite，不能无脑写。有数据在流的时候不需要心跳；无脑写
 // 会让每条正常回答里夹一堆注释帧（多耗带宽，日志也变吵）。这里每 tick 检查
 // 一次：距上次写入不足一个间隔就跳过。
 func (s *sseSink) startHeartbeat(interval time.Duration) {
@@ -154,7 +154,7 @@ func (s *sseSink) startHeartbeat(interval time.Duration) {
 
 // Close 停掉心跳 goroutine，并且等它退出。幂等，handler 用 defer 调用。
 //
-// 【为什么必须等到退出】handler 返回之后 net/http 会立刻收尾这条响应，
+// 必须等到心跳退出。handler 返回之后 net/http 会立刻收尾这条响应，
 // 心跳若还在写就是"往收尾中的 ResponseWriter 写"。顺序固定成
 // 置 closed（心跳在锁里看得见）→ close(stop)（把它从 ticker 等待里叫醒）
 // → 等 hb 归零，三步都做完才算关干净。
@@ -170,12 +170,12 @@ func (s *sseSink) Close() {
 
 // Emit 按 docs/sse-protocol.md 定义的帧格式写一条事件。
 //
-// 【为什么不用 gin 自带的 c.SSEvent】那个辅助方法把 data 字段用 JSON
+// 这里不用 gin 自带的 c.SSEvent。那个辅助方法把 data 字段用 JSON
 // 编码器现写一遍，会导致 payload 已经是 []byte 时被二次编码成一个
 // JSON 字符串（多一层转义）。这里的 Event.Payload 已经是
-// conversation.Usecase 组装好的完整 JSON,直接原样写出去。
+// conversation.Usecase 组装好的完整 JSON，直接原样写出去。
 //
-// 【ID 为 0 时整行省掉 id:，不是写 id: 0】0 是"这一帧没有对应的持久化
+// ID 为 0 时整行省掉 id:，而不是写 id: 0。0 是"这一帧没有对应的持久化
 // 事件"的约定值，agent.Usecase.emitUnpersisted 就用它发"run 根本没开始"
 // 那几类失败（两个计数器表的 next_event_id 都从 1 开始，0 不是任何真实
 // 事件的号）。SSE 规范里只有**带 id 字段**的帧才会更新客户端的 lastEventId，
@@ -206,7 +206,7 @@ func (s *sseSink) Emit(ev conversation.Event) error {
 
 // writeFallbackError 绕过持久化，直接往连接上写一条 error 帧。
 //
-// 【为什么不能用 Emit】这一帧在 conversation_events 里没有对应的行，
+// 这一帧不能用 Emit，因为它在 conversation_events 里没有对应的行，
 // 编不出真实 event_id。SSE 规范里**不带 id 字段**的帧不会更新客户端的
 // lastEventId，续传游标因此停在最后一个真实事件上；写 `id: 0` 反而会把
 // 游标退回到起点，下次续传要把整个会话重放一遍。

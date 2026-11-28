@@ -36,7 +36,7 @@ const agent: Agent = {
 /**
  * 工具目录三个等级各来一个。
  *
- * 【为什么三个都要有】契约里 sideEffectLevel 是必填的三值枚举，而用户勾选时
+ * 三个等级都要有。契约里 sideEffectLevel 是必填的三值枚举，而用户勾选时
  * 真正要看的是"这个工具会不会写东西"。只放 READ_ONLY 的话，"三个等级都能
  * 显示出来"这件事没有被任何断言钉住。
  */
@@ -110,12 +110,12 @@ afterEach(() => {
 /**
  * jsdom 里没有 ResizeObserver。
  *
- * 【为什么非要有这个桩】Radix 的 Checkbox 内部会渲染一个隐藏的原生输入
+ * 这个桩非有不可。Radix 的 Checkbox 内部会渲染一个隐藏的原生输入
  * （BubbleInput）来参与表单提交，它靠 `@radix-ui/react-use-size` 测量尺寸，
  * 那个 hook 直接 `new ResizeObserver(...)`。jsdom 没实现它，于是抛
  * `ReferenceError: ResizeObserver is not defined`，**这一抛是在提交阶段**，
- * React 会把整棵子树卸掉，测试里看到的现象不是"复选框没渲染"，而是
- * "弹窗里什么都没有了"（连"生效的模型"这种无关的断言一起红）。
+ * React 会把整棵子树卸掉，测试里看到的现象就成了弹窗里一片空白，
+ * 连"生效的模型"这种无关的断言也会一起红。
  * 这个坑 README 没记，第一次在 jsdom 里渲染 shadcn 的 Checkbox 就会撞上。
  */
 beforeAll(() => {
@@ -129,7 +129,7 @@ beforeAll(() => {
 /**
  * 取某个工具的勾选框。
  *
- * 【为什么不写 getByRole('checkbox', { name: /calculator/ })】勾选框在
+ * 先按行定位，不按角色 + 名字查。勾选框在
  * `<label>` 里，而那个 label 的可访问名是"工具名 + 副作用等级 + 描述"拼起来
  * 的一整串（还带一个 Badge），按角色 + 名字查会依赖这段拼接的确切形状。
  * 这里改成"先按工具名找到那一行，再在行里找唯一的勾选框"，改文案不会误伤。
@@ -216,7 +216,7 @@ describe('Agent 配置表单（issue #81）', () => {
     fireEvent.click(toolCheckbox('calculator'))
     fireEvent.click(screen.getByRole('button', { name: '创建' }))
 
-    // 【为什么用 waitFor】mutation 不是同步发出去的：TanStack 在微任务里
+    // 用 waitFor 是因为 mutation 不是同步发出去的：TanStack 在微任务里
     // 才执行 mutationFn，点击之后立刻断言会看到 0 次调用（实测过）。
     await waitFor(() =>
       expect(postMock).toHaveBeenCalledWith('/api/v1/agents', {

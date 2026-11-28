@@ -18,7 +18,7 @@ import (
 // TestSSEHeartbeat_WritesCommentWhenIdle 验证"长时间没有事件时连接不会被
 // 反代/浏览器掐掉"：真实 HTTP 流上必须收到以 ":" 开头的 SSE 注释帧。
 //
-// 【为什么用 httptest.Server 而不是 ResponseRecorder】心跳是 goroutine 在写，
+// 为什么用 httptest.Server 而不是 ResponseRecorder：心跳是 goroutine 在写，
 // 用 Recorder 读 Body 会和写入竞争（bytes.Buffer 不是并发安全的）。
 // 走真实 HTTP 客户端按行读，既没有数据竞争，测的也确实是线路上发生的字节。
 func TestSSEHeartbeat_WritesCommentWhenIdle(t *testing.T) {

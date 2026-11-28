@@ -58,7 +58,7 @@ type KBRepo interface {
 
 // PDFParser 是"把 PDF 原始字节解析成学术结构分块"的端口。
 //
-// 【为什么是 knowledge 声明、pdfparse 实现】依赖方向要从业务包指向
+// 由 knowledge 声明、pdfparse 实现，因为依赖方向要从业务包指向
 // 装配根：knowledge 不知道 PDF 是 Python 解析的还是 Go 解析的，只声明
 // "我需要一个能返回页码/坐标/章节的东西"。pdfparse.Client 的方法签名
 // 与本接口逐字相同，装配根直接把实例 SetPDFParser 进去，两边零 import 边。
@@ -128,17 +128,17 @@ type DocRepo interface {
 
 	// ListByKnowledgeBase 按 created_at 倒序取一个知识库下的文档，最多 limit 条。
 	//
-	// 【keyset 分页，不是 offset】游标是第一页最后那一行的 (created_at, id)。
+	// 用 keyset 分页而不是 offset，游标是第一页最后那一行的 (created_at, id)。
 	// 用 cursor 而不是 OFFSET 的两个理由：文档会被上传（新行插在头部），
 	// OFFSET 分页在插入之后会让第一页的尾部在第二页重复出现；而且这个列表
 	// 被前端每 2 秒轮询一次，OFFSET 每页都要让 Postgres 扫过并丢弃前 m 行。
 	//
-	// 【cur 为 nil 表示第一页】limit 由调用方（usecase）校验过区间。
+	// cur 为 nil 表示第一页，limit 由调用方（usecase）校验过区间。
 	//
 	// 返回值里的 bool 是 hasMore：还有没有下一页。它是**多取一条**得来的，
 	// 不是 COUNT(*)，见实现里的注释。
 	//
-	// 【两个并列键缺一不可】同一毫秒创建的两行 created_at 相同，只按时间
+	// 两个并列键缺一不可，同一毫秒创建的两行 created_at 相同，只按时间
 	// 翻页会稳定地多出或漏掉一行。id 作为第二排序键让它成为严格全序。
 	ListByKnowledgeBase(ctx context.Context, q platform.Querier, kbID uuid.UUID, cur *platform.ListCursor, limit int) ([]*Document, bool, error)
 
@@ -151,7 +151,7 @@ type DocRepo interface {
 	// DeleteByKnowledgeBase 删除一个知识库下的全部文档，返回被删文档的
 	// storage_key 列表，调用方（Usecase.Delete）用它们去异步清理磁盘文件。
 	//
-	// 【故意不依赖 ON DELETE CASCADE】级联删除会删掉数据库里的行，但不会
+	// 这里故意不依赖 ON DELETE CASCADE，级联删除会删掉数据库里的行，但不会
 	// 告诉调用方"删了哪些 storage_key"，而磁盘文件的清理恰恰需要这份名单。
 	// 所以这里用显式 DELETE ... RETURNING，级联删除仍然存在（保护
 	// document_chunks），只是不再是清理磁盘的唯一依据。
@@ -160,7 +160,7 @@ type DocRepo interface {
 	// ExistingStorageKeys 在给定的一批 storage_key 里，返回其中真的被某个
 	// document 引用着的那些。孤儿对账用它判断"磁盘上这个文件还有主吗"。
 	//
-	// 【这是对方案里 OrphanCandidates 签名的修正】原始签名
+	// 这是对方案里 OrphanCandidates 签名的修正。原始签名
 	// `OrphanCandidates(ctx, q, before time.Time) ([]string, error)` 只靠
 	// 一个时间参数、不接触文件系统，无法回答"磁盘上哪些文件没人认领"，
 	// 这个问题的答案必须同时看"磁盘上有什么"（FileStore.List）和
@@ -171,11 +171,11 @@ type DocRepo interface {
 
 	// ── 重新索引（issue #39）──────────────────────────────────
 	//
-	// 【为什么是批量 UPDATE 而不是逐行 UpdateStatus】三个方法都要改一批行，
+	// 用批量 UPDATE 而不是逐行 UpdateStatus：三个方法都要改一批行，
 	// 逐行做就是 N 条 SQL；而且 UpdateStatus 的 CAS 只认单一起点状态，
 	// 这里要同时覆盖 ready / failed / processing 三种。
 	//
-	// 【这三个方法必须是无分页的全量语义】将来给列表查询加 limit/offset 时，
+	// 这三个方法必须是无分页的全量语义，将来给列表查询加 limit/offset 时，
 	// 绝不能把它们改成复用带分页的列表方法，重建一个 500 份文档的库却只
 	// 排了 20 份，而且不报错，是这条路径上最像"看起来成功了"的缺陷。
 
@@ -198,7 +198,7 @@ type DocRepo interface {
 type FileStore interface {
 	// WriteTemp 把 r 的内容写进一个临时文件，返回它的路径和实际写入的字节数。
 	//
-	// 【字节数从这里来，不是从 multipart.FileHeader.Size 来】表单头里的
+	// 字节数从这里来，不从 multipart.FileHeader.Size 来，表单头里的
 	// Size 是客户端上报的，不可信；这里的字节数是服务端自己数出来的，
 	// 落进 documents.byte_size 的必须是这一个。
 	WriteTemp(ctx context.Context, r io.Reader) (tmpPath string, size int64, err error)
@@ -222,7 +222,7 @@ type FileStore interface {
 	// SweepTemp 删掉 tmp/ 目录里 mtime 早于 olderThan 的临时文件，返回
 	// 删除过程中遇到的错误（单个文件删不掉只记日志，不让整轮清扫失败）。
 	//
-	// 【为什么需要一个专门的清扫口】WriteTemp 失败时会自己删掉半成品，
+	// 需要一个专门的清扫口：WriteTemp 失败时会自己删掉半成品，
 	// 但删除本身也可能失败（句柄还没关、被杀毒软件占着），那条路径返回的
 	// 路径是空串，调用方拿不到文件名、也就没法补一刀。而 tmp/ 对
 	// FileStore.List 是不可见的（它只扫 rootDir 顶层），孤儿对账因此看不见
@@ -243,17 +243,17 @@ type Enqueuer interface {
 
 	// EnqueueProcessingBatch 一次把多份文档排进队列，供重新索引用。
 	//
-	// 【为什么要批量】换 embedding 模型时要把全库的文档重新排队，逐个
+	// 要批量：换 embedding 模型时要把全库的文档重新排队，逐个
 	// InsertTx 在文档上千时是一次请求上千条 INSERT。批量版走 River 的
 	// InsertManyTx，仍然是事务性的（与状态标记同事务）。
 	EnqueueProcessingBatch(ctx context.Context, q platform.Querier, documentIDs []uuid.UUID) error
 }
 
-// ChunkIndexer 是【规则 A】的例子：knowledge 声明它需要什么，
+// ChunkIndexer 是规则 A 的例子：knowledge 声明它需要什么，
 // retrieval.Usecase 实现它，knowledge 因此不需要 import llm
 // （embed 和落库都在 retrieval，见代码架构设计 §2.1 的警告）。
 //
-// 【为什么拆成 EmbedChunks / ReplaceChunks 两个方法（issue #97）】
+// 拆成 EmbedChunks / ReplaceChunks 两个方法（issue #97）是因为
 // 它们对应"索引一份文档"里性质完全相反的两半：EmbedChunks 只发对上游
 // embedding 服务的 HTTP 调用（单份文档的处理上限是 30 分钟，见 river.go
 // 的 Timeout），ReplaceChunks 只在数据库里先删后插。
@@ -289,10 +289,10 @@ type ChunkIndexer interface {
 	// ReplaceChunks 把文档上一次的分块换成本次的：先删后插。只有这一半
 	// 允许在事务里跑。
 	//
-	// 【零分块也要删】一份内容变成空的文档（被清空的文件、只剩空白字符）
+	// 零分块也要删，一份内容变成空的文档（被清空的文件、只剩空白字符）
 	// 必须把上一版的分块清掉，否则检索还会命中已经不存在的文本。
 	//
-	// 【先删后插是重试安全性的核心】River 的任务可能被重投，同一个文档会
+	// 先删后插是重试安全性的核心，River 的任务可能被重投，同一个文档会
 	// 重新跑一遍：不先清空的话，表里会留下上一次已经插入的部分分块，重试
 	// 一次就多一份重复数据。先删后插让这个方法本身对重试幂等。
 	ReplaceChunks(ctx context.Context, q platform.Querier, docID uuid.UUID, chunks []domain.Chunk, vecs [][]float32, model string) error
@@ -303,7 +303,7 @@ type ChunkIndexer interface {
 
 // FileCleaner 是磁盘文件的异步清理。
 //
-// 【为什么是 Schedule 不是 Remove】删知识库时，磁盘清理必须在事务外
+// 用 Schedule 而不是 Remove：删知识库时，磁盘清理必须在事务外
 // （文件系统不支持回滚，见代码架构设计 §8.3），而且不该阻塞住那次
 // HTTP 请求，用户点"删除"不该等磁盘 I/O。Schedule 把 storageKeys 交给
 // 异步任务，方法本身立刻返回。

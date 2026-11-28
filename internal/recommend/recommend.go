@@ -1,6 +1,6 @@
 // Package recommend 把 arXiv 的候选论文按"与本地知识库的相关性"排序（科研助手 M4）。
 //
-// 【为什么在服务端做排序而不是直接把 arXiv 结果给前端】推荐要满足三件事：
+// 为什么在服务端做排序而不是直接把 arXiv 结果给前端：推荐要满足三件事：
 // 与本库主题相关、尽量新、优先带开源代码。这三件事都可以从标题/摘要/comment
 // 里算出来，不需要模型调用；纯函数实现也便于单测和解释"为什么推荐它"。
 package recommend
@@ -38,7 +38,7 @@ var stopWords = map[string]struct{}{
 
 // Build 对候选论文打分排序，返回最多 limit 条。
 //
-// 【排序规则】相关性（与库内标题的词重合数）为主，近期发表与 GitHub 代码
+// 排序规则：相关性（与库内标题的词重合数）为主，近期发表与 GitHub 代码
 // 为加分项；同一篇论文（标题归一化后相同）只保留一条。
 // votes 里 down 过的论文直接过滤（用户明确表示不感兴趣）。
 func Build(libraryTitles []string, papers []arxiv.Paper, votes map[string]string, limit int) []Result {

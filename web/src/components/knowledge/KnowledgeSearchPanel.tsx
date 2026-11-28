@@ -17,7 +17,7 @@ type Hit = Schemas['KnowledgeSearchHit']
  * topK 的上下界。**和契约的 minimum / maximum 必须一致**（`
  * contracts/openapi.yaml` 的 KnowledgeSearchRequest.topK 是 1–50）。
  *
- * 【客户端这一份不夹取，只拦下】§6：客户端校验只是省一次白跑的往返，
+ * 客户端这一份不夹取，只拦下：§6：客户端校验只是省一次白跑的往返，
  * 真正的强制在后端（超范围后端返 400）。把 80 悄悄改成 50 发出去，
  * 用户会以为"只命中这么多"，调试视图上这个区别很关键。
  */
@@ -38,13 +38,13 @@ function validateTopK(raw: string): string | null {
 /**
  * 检索调试视图（Hit Testing，issue #77 的前端一半）。
  *
- * 【它解决的是什么问题】用户能看到的往往只有最终答案和引用角标，
+ * 它解决的是什么问题：用户能看到的往往只有最终答案和引用角标，
  * "这个问题为什么答错了"完全无法自查，是没检索到、还是检索到了但排序不对、
  * 还是检索对了而生成跑偏？这个视图把中间那一步摊开：query → 命中分块 +
  * 相似度。对 BYOK 的本地工具尤其要紧：embedding 模型好不好、切分合不合适，
  * 都只能从这里看出来。
  *
- * 【命中卡片为什么不复用 CitationBadge】契约里两者字段是逐个对应的
+ * 命中卡片为什么不复用 CitationBadge：契约里两者字段是逐个对应的
  *（chunkId / documentId / filename / snippet / score），复用是原本的意图。
  * 但 CitationBadge 是**行内**引用角标：渲染成 `[1] [2] [3]` 的上标，
  * 内容藏在 HoverCard 里、一次只看得见一个。调试视图要的恰好相反，
@@ -52,7 +52,7 @@ function validateTopK(raw: string): string | null {
  * 没有等价交互（§15，那是 issue #86 的范围）。所以这里自己渲染一份
  * 片段的展示：同样的字段、不同的呈现目的。
  *
- * 【它是读操作】虽然契约里写的是 POST（query 在请求体里），它不改任何数据。
+ * 它是读操作：虽然契约里写的是 POST（query 在请求体里），它不改任何数据。
  * 所以失败**不进 toast**，留在页内的 Alert 里（§16：写操作 toast / 查询失败
  * 页内 Alert，判据是语义而不是方法）。
  */
@@ -140,7 +140,7 @@ export function KnowledgeSearchPanel({ kbId }: { kbId: string }) {
       {search.isPending ? (
         <SearchingSkeleton />
       ) : search.error ? (
-        // 【"检索失败"和"没有命中"是两件事】前者是一个 4xx/5xx（Key 不对、
+        // "检索失败"和"没有命中"是两件事：前者是一个 4xx/5xx（Key 不对、
         // 配额用完、知识库没了），后者是一个成功的空数组。合成一个文案，
         // 用户就分不清该改配置还是该改问法。
         <Alert variant="destructive">
@@ -173,7 +173,7 @@ export function KnowledgeSearchPanel({ kbId }: { kbId: string }) {
  * 一个命中分块。字段与 SSE 的 citation 事件逐个对应，所以读法与对话页
  * 的引用一致：文件名 + 相似度 + 片段。
  *
- * 【片段在这里不截断】引用卡片（CitationBadge）是行内角标，空间有限，
+ * 片段在这里不截断：引用卡片（CitationBadge）是行内角标，空间有限，
  * 用 line-clamp 收起来是对的；调试视图恰恰要看全文，截断的片段没法判断
  * "是切分切坏了，还是真的就这一段最相关"。
  */

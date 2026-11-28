@@ -2,28 +2,28 @@
 //
 // 它只被测试文件 import，所以不会进任何生产二进制（api / worker 都不引用它）。
 //
-// ── 为什么要有这个包（issue #70）────────────────────────────────
+// ── 这个包存在的理由（issue #70）────────────────────────────────
 //
-// 在此之前，"测试库从哪来"是**环境约定**而不是代码：本机靠
+// 在此之前，"测试库从哪来"是环境约定而不是代码：本机靠
 // `make test-integration`（需要开发机的 compose 里那个 Postgres 在跑），
 // CI 靠 workflow 里的 service container，两者靠 `CONGORAG_TEST_DB_URL`
 // 这一个变量对齐。约定对齐得再好，它也是"两边各自准备一套、
 // 出了问题才知道不一样"。
 //
-// 这个包把那个约定写成代码：**它保证返回时 schema 已经就绪**，
+// 这个包把那个约定写成代码：它保证返回时 schema 已经就绪，
 // 两条路径给的是同一个保证。
 //
 // ── 两条路径 ─────────────────────────────────────────────────
 //
 //  1. `CONGORAG_TEST_DB_URL` 已设置（CI 的 integration job 用的）：
-//     连它，**不动 schema**，只**校验** schema 在不在。谁设的变量谁负责
+//     连它，不动 schema，只校验 schema 在不在。谁设的变量谁负责
 //     准备好它，CI 那一步是显式的 migration job step（看得见的一行）。
 //     校验而不是重跑，是因为对着一个外部库执行迁移会复制一份
 //     golang-migrate 的版本簿记，而那份簿记已经有一个实现。
 //     校验失败时报的错会写清该跑什么，而不是让测试用一堆
 //     "relation does not exist" 去猜。
 //
-//  2. 没设、但设了 `CONGORAG_TESTCONTAINERS=1`：**自己起一个容器**
+//  2. 没设、但设了 `CONGORAG_TESTCONTAINERS=1`：自己起一个容器
 //     （testcontainers-go），灌完 schema 再返回。镜像与
 //     `deployments/docker/docker-compose.yml` 用同一个常量，避免
 //     "测试库与开发库版本不同"这类假绿。`make test-integration` 走这条，
@@ -31,7 +31,7 @@
 //
 //  3. 两个都没设：跳过。
 //
-// ── 为什么容器那条要一个独立的开关，而不是"没设 URL 就起容器" ──────
+// ── 容器那条的独立开关 ────────────────────────────────────────
 // 那会让 `go test ./...`（以及 CI 里那个不连库的 go job）默认开始拉镜像、
 // 起容器，把一个离线、秒级、不需要 Docker 的动作变成联网、几十秒、
 // 依赖 Docker 的动作。这条包不该改变"默认什么也不做"。
@@ -59,17 +59,17 @@ import (
 
 // PostgresImage 是集成测试用的镜像。
 //
-// 【必须和 deployments/docker/docker-compose.yml 一致】两边版本不同的话，
+// 必须和 deployments/docker/docker-compose.yml 一致：两边版本不同的话，
 // 测试里绿的 SQL 可能在开发库上炸（或者反过来），而那种失败最费时间：
 // 它看起来像代码问题。CI 的 service container 也用的是这个 tag。
 //
-// 【为什么是 pgvector 镜像】migrations/0001 的第一句就是
+// 用 pgvector 镜像，因为 migrations/0001 的第一句就是
 // CREATE EXTENSION IF NOT EXISTS vector，官方 postgres 镜像没有这个扩展。
 const PostgresImage = "pgvector/pgvector:0.8.6-pg18"
 
 // 两个门控变量。
 const (
-	// urlEnv 指向一个**已经迁移好**的库。CI 的 integration job 用它
+	// urlEnv 指向一个已经迁移好的库。CI 的 integration job 用它
 	// （迁移是那一步里显式的一行，看得见）。
 	urlEnv = "CONGORAG_TEST_DB_URL"
 
@@ -93,13 +93,13 @@ const (
 
 // shared 是"每个测试进程一个容器"的缓存。
 //
-// 【为什么不是每条测试一个容器】容器能起来之后，一批 11 条测试就是 11 次
+// 不是每条测试一个容器：容器能起来之后，一批 11 条测试就是 11 次
 // 起停，实测 36 秒里有 33 秒花在这上面。而"一个进程共用一个库"本来就是这个
 // 包外部那条路径的现状（CI 与 make test-integration 给的都是一个库，
 // 同一个包里的测试本来就共享它）。让容器那条路径跟它一致，反而少一种差异。
 //
-// 【销毁交给谁】不显式 Terminate，testcontainers 的 Ryuk 会在**测试进程
-// 退出时**回收本次会话创建的容器，这正是它的用途。显式终止在这里反而会
+// 销毁交给 testcontainers：不显式 Terminate，它的 Ryuk 会在测试进程
+// 退出时回收本次会话创建的容器，这正是它的用途。显式终止在这里反而会
 // 打断后面那些还在用这个池的测试。
 var (
 	sharedOnce sync.Once
@@ -109,7 +109,7 @@ var (
 
 // Require 返回一个 schema 已经就绪的连接池；没法提供时跳过测试。
 //
-// 【同一个进程里多次调用返回同一个池】见上面 shared 的注释。
+// 同一个进程里多次调用返回同一个池，见上面 shared 的注释。
 func Require(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	ctx := context.Background()
@@ -142,9 +142,9 @@ func Require(t *testing.T) *pgxpool.Pool {
 
 // startShared 起容器、灌 schema、建池；返回空串表示成功。
 //
-// 【为什么返回错误字符串而不是在内部 t.Fatal】它在 sync.Once 里跑，
+// 返回错误字符串而不是在内部 t.Fatal，因为它在 sync.Once 里跑，
 // 拿不到"当前测试"，第一次调用它的那个测试未必是失败原因所在。
-// 把结论记下来，由 Require 在**每一个** t 上 Skip 出来。
+// 把结论记下来，由 Require 在每一个 t 上 Skip 出来。
 func startShared(ctx context.Context) string {
 	dbURL, ok := startContainer()
 	if !ok {
@@ -156,9 +156,9 @@ func startShared(ctx context.Context) string {
 		return "连不上刚起的测试容器：" + err.Error()
 	}
 
-	// 【灌 schema 之前先确认连得上】等待策略已经等到第二次 ready 了，
+	// 灌 schema 之前先确认连得上：等待策略已经等到第二次 ready 了，
 	// 但"日志打出来了"和"TCP 真的能握手"之间还有一个很短的窗口。
-	// 这里等的是**连接**而不是脚本成功，脚本不是幂等的（CREATE TABLE
+	// 这里等的是连接而不是脚本成功，脚本不是幂等的（CREATE TABLE
 	// 没写 IF NOT EXISTS），重跑一次会在"已经建过"上失败，
 	// 那时分不清是重跑还是真的坏了。
 	if !waitForConnect(pool) {
@@ -210,11 +210,11 @@ func startContainer() (string, bool) {
 			"POSTGRES_PASSWORD": "postgres",
 			"POSTGRES_DB":       "congorag",
 		},
-		// 【等待策略必须比"端口开了"更强，而且要等**第二次**那句 ready】
+		// 等待策略必须比"端口开了"更强，而且要等第二次那句 ready。
 		//
 		// postgres 官方镜像的启动分两段：先起一个只监听 unix socket 的临时
 		// 实例跑初始化脚本，关掉它，再用正式的配置（含 TCP）起第二次。
-		// 等待策略写 `ForLog(...)` 不带 occurrence 的话，会在**第一段**就
+		// 等待策略写 `ForLog(...)` 不带 occurrence 的话，会在第一段就
 		// 匹配上，然后立刻去连，那时临时实例正在关闭，连接以
 		// "unexpected EOF" 失败。实测踩过这一次。
 		//
@@ -231,7 +231,7 @@ func startContainer() (string, bool) {
 		Started:          true,
 	})
 	if err != nil {
-		// 【这里只 fmt 不打日志】它在共享初始化里跑，没有可用的 *testing.T
+		// 这里只 fmt 不打日志，因为它在共享初始化里跑，没有可用的 *testing.T
 		// （见 shared 的注释）。启动失败的原因由调用方 Skip 出来。
 		fmt.Printf("testdb: 起不了测试容器（本机 Docker 没在跑？）：%v\n", err)
 		return "", false
@@ -252,7 +252,7 @@ func startContainer() (string, bool) {
 		host, port.Port()), true
 }
 
-// applySchema 往一个**全新的**库上灌当前 schema。
+// applySchema 往一个全新的库上灌当前 schema。
 //
 // ── 为什么直接执行迁移文件，而不是引 golang-migrate 当库 ─────────
 // 这个库保证是空的（容器刚起来），所以"按文件名排序、逐个执行"与
@@ -260,7 +260,7 @@ func startContainer() (string, bool) {
 // 也没有半途失败要继续的语义。为这一件事再引一个依赖（还要捎上它的
 // 驱动）不划算。
 //
-// 【什么时候这条捷径会失效】有人开始依赖 dirty 库的恢复、或者
+// 这条捷径会失效的情形：有人开始依赖 dirty 库的恢复、或者
 // 迁移里出现需要 golang-migrate 特有的多语句事务边界时。
 // 那时应该改成引 golang-migrate 的库，而不是在这里加判断。
 func applySchema(ctx context.Context, pool *pgxpool.Pool) error {
@@ -307,7 +307,7 @@ func applySchema(ctx context.Context, pool *pgxpool.Pool) error {
 
 // waitForReady 等到库既连得上、schema 也在。
 //
-// 【为什么要探 schema 而不只是 Ping】这条包的存在意义就是"返回时 schema
+// 要探 schema 而不只是 Ping：这条包的存在意义就是"返回时 schema
 // 已经就绪"；只 Ping 的话，一个迁移没跑完的库会顺利通过，
 // 然后每一条测试各自以 "relation does not exist" 失败，
 // 那正是这个包想消掉的那种失败。
@@ -329,7 +329,7 @@ func waitForReady(pool *pgxpool.Pool) bool {
 
 // probeSchema 摸两张分别属于两套迁移系统的表。
 //
-// 【两张都要摸】只查业务表的话，"River 迁移没跑"会被漏过去，
+// 两张都要摸：只查业务表的话，"River 迁移没跑"会被漏过去，
 // 而 platform 的 scheduler 集成测试需要的正是 river_job。
 func probeSchema(ctx context.Context, pool *pgxpool.Pool) error {
 	ctx, cancel := context.WithTimeout(ctx, pingTimeout)
@@ -348,7 +348,7 @@ func probeSchema(ctx context.Context, pool *pgxpool.Pool) error {
 
 // repoRoot 从本文件的位置推回仓库根。
 //
-// 【为什么不能用相对路径 "../.." 】测试的工作目录是**它自己所在的包目录**
+// 不能用相对路径 "../.."：测试的工作目录是它自己所在的包目录
 // （internal/knowledge、internal/llm、internal/platform……），深度不一致，
 // 相对路径要在每个包里各写一遍。用 runtime.Caller 拿到本文件的绝对路径
 // 就与调用方无关了。

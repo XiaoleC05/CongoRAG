@@ -1,7 +1,7 @@
 /**
  * 知识库名字的长度上限。
  *
- * 【这个数字有三处必须一致】没有代码生成能把它从契约带到 TS，只能人工同步：
+ * 这个数字有三处必须一致：没有代码生成能把它从契约带到 TS，只能人工同步：
  *
  *   1. internal/knowledge/usecase.go  的 maxNameLen（真正的强制点）
  *   2. contracts/openapi.yaml         的 maxLength（给客户端看的声明）

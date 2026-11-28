@@ -7,7 +7,7 @@ import { useErrorToast } from '@/hooks/useErrorToast'
 import { AGENTS_KEY, agentRunsKey } from '@/hooks/useAgents'
 import { streamAgentRun } from '@/lib/streamAgentRun'
 
-/** 时间线上的一项，文本增量累积成一条,工具调用单独一项,按到达顺序排列。 */
+/** 时间线上的一项，文本增量累积成一条，工具调用单独一项，按到达顺序排列。 */
 export type TimelineItem =
   | { kind: 'text'; content: string }
   | { kind: 'tool'; id: string; name: string; args: unknown; result?: unknown }
@@ -15,18 +15,18 @@ export type TimelineItem =
 /**
  * 启动一次 Agent 运行 + 消费流式时间线。
  *
- * 【为什么不用 useMutation,和 useSendMessage 同样的理由】这是一个持续
- * 到 done 事件才结束的过程,中途要不断插入时间线条目，mutation 的
+ * 这里不用 useMutation，理由和 useSendMessage 那份一样：这是一个持续
+ * 到 done 事件才结束的过程，中途要不断插入时间线条目，mutation 的
  * pending/error/success 三态表达不了这种中间态。
  *
- * 【tool_call 后紧跟的文本另起一项,不接着上一段文本】模型决定调用
+ * tool_call 后面紧跟的文本另起一项，不接着上一段文本：模型决定调用
  * 工具之后再生成的文字，语义上是"看到工具结果后的新一轮发言"，
  * 和调用工具之前的文字混在一条气泡里会让"工具调用插入流"这个交互
  * 变得含糊，前端引用方案 §2.2 点名"可折叠工具卡片插入流"，
  * 卡片前后的文字应该是断开的两段。
  *
- * 【时间线与 agent_run_steps 一一对应】后端每收到一个 tool_call 就落一行
- * Step、每步都记 latency 与 error，这里也一卡一拍：tool_call 事件建卡、
+ * 时间线与 agent_run_steps 一一对应：后端每收到一个 tool_call 就落一行
+ * Step，每步都记 latency 与 error，这里也一卡一拍。tool_call 事件建卡，
  * tool_result 事件往同一张卡上补结果（按 toolCallID 关联，不能假设
  * "上一条 tool_call 对应下一条 tool_result"这种 FIFO 顺序，模型可以一次
  * 请求多个工具）。所以"正在发生的"（这里）和"已经落库的"（RunTracePage）
@@ -55,11 +55,11 @@ export function useStartAgentRun(agentId: string) {
   /** 这次流走到过哪个终态。null = 没走到。 */
   const terminalRef = useRef<'done' | 'error' | null>(null)
 
-  // 【离开页面就把这条流掐掉（issue #102）】理由和 useSendMessage 里那份
+  // 离开页面就把这条流掐掉（issue #102），理由和 useSendMessage 里那份
   // 一样：卸载之后事件流还在被消费，而「取消」按钮所在的页面已经没了，
   // 用户没有任何入口叫停它，只能看着它烧额度跑完。
   //
-  // 【这里丢的只是"听"】服务端那次运行的归宿是运行层的决定（POST
+  // 这里丢掉的只是"听"这一半。服务端那次运行的归宿是运行层的决定（POST
   // /runs/{runId}/cancel），不是卸载这一刻能代替用户做的：run_started 还没
   // 到时连 runId 都没有，而且这一步没有界面能反馈结果。所以和「停止」同一条
   // 路径，中止本地流，不算错误（见 streamAgentRun 的注释）。
@@ -67,7 +67,7 @@ export function useStartAgentRun(agentId: string) {
 
   const start = useCallback(
     async (input: string) => {
-      // 【进行中不许再起一次】和 useSendMessage 的同一道闸：按钮已经禁用了，
+      // 进行中不许再起一次，和 useSendMessage 是同一道闸：按钮已经禁用了，
       // 但回车提交这条路径还会到这儿。
       if (controllerRef.current) return
 
@@ -103,8 +103,8 @@ export function useStartAgentRun(agentId: string) {
             onEvent: (event) => {
               switch (event.type) {
                 case 'run_started':
-                  // 【runId 只有这一个来源】协议里此前五种事件都不带它，
-                  // 而取消（POST /runs/{runId}/cancel）、run 级重订阅、跳运行
+                  // runId 只有这一个来源：协议里此前五种事件都不带它。
+                  // 取消（POST /runs/{runId}/cancel）、run 级重订阅和跳运行
                   // 详情都要用。首帧永远会来，取不到就说明这次运行根本没开始
                   // 那时也没有东西可取消。
                   runIdRef.current = event.data.runId
@@ -159,8 +159,8 @@ export function useStartAgentRun(agentId: string) {
         // 行时才轮询，不主动失效的话它要等页面重挂载才出现（乐观更新原则
         // 在这里的落地：流结束这一刻就应用，不等用户手动刷新）。
         //
-        // 【本次运行的终态怎么来】协议里没有"run 状态"帧，正在跑的这一条
-        // 只能在客户端按流的收场方式推导：
+        // 本次运行的终态只能在客户端推导：协议里没有"run 状态"帧，正在跑
+        // 的这一条只能按流的收场方式对号入座：
         //   收到 done            → completed
         //   收到 error / 连接错误 → failed
         //   用户点了取消          → cancelled（用 cancel 端点返回的那条 run
@@ -184,11 +184,11 @@ export function useStartAgentRun(agentId: string) {
   /**
    * 取消这次在途运行（issue #79），接后端 POST /api/v1/runs/{runId}/cancel。
    *
-   * 【为什么不是本地掐断就完事】本地 abort 只是"我不想再听这条流了"，
+   * 取消不能只在本地掐断：本地 abort 只是"我不想再听这条流了"，
    * 服务端那次运行还在跑、还在花用户的额度。契约里取消是运行层的动作：
    * 后端会 cancel 掉执行它的那条 context，把没跑完的那一步留 interrupted、
    * 把 run 置成 cancelled（不是 failed，两者对用户的含义完全不同）。
-   * 响应里带的是**取消生效之后**的状态，所以这里直接用它，不自己推。
+   * 响应里带的是取消生效之后的状态，所以这里直接用它，不自己推。
    */
   const cancel = useCallback(async () => {
     const id = runIdRef.current
@@ -215,7 +215,7 @@ export function useStartAgentRun(agentId: string) {
       cancelRequestedRef.current = true
       setStatus(data.status)
 
-      // 【取消成功后把本地这条流也掐掉】取消端点返回时后端已经收尾完成
+      // 取消成功后把本地这条流也掐掉：取消端点返回时后端已经收尾完成
       // （它会等这次运行的终结写入），后续事件不会再有任何意义。等着服务端
       // 把连接关掉会让"取消"看起来没生效。掐断走的是和中止同一条路径，
       // 不算错误，不推 runError（见 streamAgentRun 的注释）。

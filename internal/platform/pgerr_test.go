@@ -27,7 +27,7 @@ func TestWrapPgErr_UniqueViolationBecomesDuplicateKey(t *testing.T) {
 	assert.Contains(t, out.Error(), "knowledge_bases_name_key")
 }
 
-// 23505 按约束名分流：幂等键的重复【不是错误】，
+// 23505 按约束名分流：幂等键的重复不算错误，
 // usecase 捕获 ErrIdempotentHit 后改为"返回已创建的资源"。
 // 分流错了的后果：用户重复提交会看到 409 报错，而不是既有结果。
 func TestWrapPgErr_IdempotencyKeyIsNotDuplicateKey(t *testing.T) {
@@ -61,7 +61,7 @@ func TestWrapPgErr_NotNullViolationBecomesInvalidArgument(t *testing.T) {
 	assert.Contains(t, out.Error(), "tool_names")
 }
 
-// 认不出的 SQLSTATE 必须【原样返回】。
+// 认不出的 SQLSTATE 必须原样返回。
 //
 // 包成某个 sentinel 的话，一个本该是 500 的数据库故障会被映射成 4xx，
 // 客户端以为是自己的参数问题，而真正的故障没人发现。
@@ -100,7 +100,7 @@ func TestWrapPgErr_FindsPgErrorThroughWrapping(t *testing.T) {
 }
 
 // tool_effect_log 的唯一冲突是第三种 23505 语义（issue #63）：
-// 它不是"这次请求不该成功"，而是"这个副作用已经发生过了"。
+// 它说的是"这个副作用已经发生过了"，跟"这次请求不该成功"是两回事。
 // 恢复路径靠它决定跳过重放，被错分成 ErrDuplicateKey 的话，
 // resume 的判据就没了，工具会被重复执行而且不报错。
 func TestWrapPgErr_ToolEffectAppliedIsNotDuplicateKey(t *testing.T) {
@@ -113,10 +113,10 @@ func TestWrapPgErr_ToolEffectAppliedIsNotDuplicateKey(t *testing.T) {
 	assert.NotErrorIs(t, out, ErrIdempotentHit, "它和幂等命中是两件事")
 }
 
-// 【防退化】约束名一旦和迁移文件里写的对不上，分流会静默失效：
+// 约束名一旦和迁移文件里写的对不上，分流会静默失效：
 // 幂等键冲突会被当成普通的 409，工具效果冲突会变成一次假的 500。
 //
-// 【为什么读文件而不是再断言一次字面量】断言常量等于它自己永远通过，
+// 这里读文件而不是再断言一次字面量。断言常量等于它自己永远通过，
 // 拦不住"迁移里改了约束名、常量没跟着改"这个真实故障。这里直接去
 // migrations/ 里找那个名字，它才是真相。
 func TestConstraintNamesMatchMigrations(t *testing.T) {

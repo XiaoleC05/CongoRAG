@@ -11,7 +11,7 @@ import {
  * 逐页 smoke：每页都断言 h1、无 console error/pageerror、1440×900 无横向溢出，
  * 再对三个典型页面在 390×844 下补"控件真的能点、点完有可见结果"。
  *
- * 【为什么每页都要量溢出】R1 审计发现过"六列表格被 overflow-hidden 裁掉、
+ * 为什么每页都要量溢出：R1 审计发现过"六列表格被 overflow-hidden 裁掉、
  * 而 documentElement.scrollWidth 看不出来"的静默缺陷；横向溢出是这一页
  * 最容易被新增列/长文案破坏的性质，逐页量一次成本很低。
  */

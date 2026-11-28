@@ -28,7 +28,7 @@ import (
 // 这一组测的是 v4.0 新增的三类端点在 **HTTP 边界**上的行为：
 // run 级重订阅、取消、恢复，以及检索调试。
 //
-// 【假实现为什么可以只实现一两个方法】它们都内嵌了对应的 port 接口，
+// 假实现为什么可以只实现一两个方法：它们都内嵌了对应的 port 接口，
 // 没实现的方法被调用时会在 nil 接口上 panic，测试写错了会立刻炸，
 // 比静默返回零值好。这也是本仓库既有的做法（见 server_test.go 顶部的
 // fakeKBRepo 注释）。
@@ -81,7 +81,7 @@ func (f *fakeAgentRepo) UpdateRunStatus(ctx context.Context, q platform.Querier,
 
 // errBoom2 让 GetRun 返回一个 **platform.ErrNotFound 的直接包装**。
 //
-// 【不能返回裸 sentinel】这正是 server_test.go 里 fakeKBRepo 那段注释的口径：
+// 不能返回裸 sentinel：这正是 server_test.go 里 fakeKBRepo 那段注释的口径：
 // 生产路径上到达 handler 的错误总是被 usecase 包过一层，
 // api 层所有关于 detail 的断言测的都是那个形状。裸 sentinel 会让
 // innermostMessage 取不到"倒数第二层"。
@@ -146,7 +146,7 @@ func TestSubscribeRunEvents_ReplaysPersistedFrames(t *testing.T) {
 	assert.Contains(t, body, "id: 1\nevent: run_started\n")
 	assert.Contains(t, body, "id: 2\nevent: token\n")
 	assert.Contains(t, body, `"text":"你好"`)
-	// 【响应必须在这里结束】不会挂在那里等新事件，那正是"补发"与"实时推送"
+	// 响应必须在这里结束：不会挂在那里等新事件，那正是"补发"与"实时推送"
 	// 的区别，客户端不该指望这个端点帮它等后续内容。
 	assert.Contains(t, w.Header().Get("Content-Type"), "text/event-stream")
 }
@@ -210,7 +210,7 @@ func TestCancelAgentRun_TerminalRun_Is409(t *testing.T) {
 	assert.Contains(t, w.Body.String(), `"type":"conflict"`)
 }
 
-// 【恢复的三道拒绝必须是正常的 409 Problem，不是流里一帧】
+// 恢复的三道拒绝必须是正常的 409 Problem，不是流里一帧
 // 这一条钉的是"先 PrepareResume 再开流"这个分两步的设计：一旦打开 SSE，
 // 状态码就锁死在 200 上，客户端再也没法按 type 分支。
 func TestResumeAgentRun_RefusalsAreProblemsNotFrames(t *testing.T) {
@@ -278,7 +278,7 @@ func (f *fakeChunkRepo) SearchLexical(ctx context.Context, q platform.Querier, k
 // fakeEmbedConfigRepo / fakeEmbedderRegistry / fakeEmbedder 让检索那条路径
 // 走完"把 query 变成向量"，而不需要联网、也不需要真的配一个 provider。
 //
-// 【三个都内嵌了接口】只实现这条路真正会用到的那几个方法，其余被调用时
+// 三个都内嵌了接口：只实现这条路真正会用到的那几个方法，其余被调用时
 // 会在 nil 接口上 panic，测试写错会立刻炸。
 type fakeEmbedConfigRepo struct {
 	llm.ConfigRepo
@@ -310,7 +310,7 @@ func (fakeEmbedder) Dim() int { return 3 }
 
 // newSearchUsecase 造一个"能真的算出一个向量"的检索 Usecase。
 //
-// 【为什么必须给它一个 embedding 模型】Usecase.Search 的第一步就是把 query
+// 为什么必须给它一个 embedding 模型：Usecase.Search 的第一步就是把 query
 // 变成向量，那条路径走不到的话，测的就不是检索端点，而只是一次参数校验。
 func newSearchUsecase(chunks []domain.Chunk) *retrieval.Usecase {
 	embedModel := &llm.Model{ID: uuid.New(), ModelID: "test-embed", Kind: llm.KindEmbedding}

@@ -1,6 +1,6 @@
 // 连真实 PostgreSQL 的写入路径测试（issue #97）。
 //
-// 【为什么要连真库】这条路径在 issue #97 里改了两处形状：写语句全部排到
+// 为什么要连真库：这条路径在 issue #97 里改了两处形状：写语句全部排到
 // embedding 之后（拆分成了 EmbedChunks / ReplaceChunks 两半，单测能钉，
 // 见 usecase_test.go 的 TestEmbedChunks_Fails_LeavesExistingChunksUntouched），
 // 以及逐条 INSERT 换成一条语句多行。后者不能靠单测，一条语句里塞几百组
@@ -8,13 +8,13 @@
 // 里是不是照样工作、参数上限有没有撞到，只有真的把它发给 PostgreSQL 才
 // 知道。假 repo 复刻的是"我以为的" SQL。
 //
-// 【用真库才看得见的第二件事】先删后插的重试安全性：这两个语句现在由
+// 用真库才看得见的第二件事：先删后插的重试安全性：这两个语句现在由
 // 调用方（knowledge.ProcessDocument）放进同一个事务，但"先删后插"这个顺序
 // 本身是 retrieval 的职责，所以这里仍然要显式验证"重跑一遍之后表里只有
 // 新的一份"。测试直接调两半、用连接池当 q，事务边界不在这里测（那是
 // knowledge 包的范围，见它 usecase_test.go 里那条事务位置的断言）。
 //
-// 【门控】和别的集成测试一样走 internal/testdb：设了 CONGORAG_TEST_DB_URL
+// 门控：和别的集成测试一样走 internal/testdb：设了 CONGORAG_TEST_DB_URL
 // 用它，没设就自己起容器（make test-integration），两个都没设就跳过。
 package retrieval
 
@@ -35,7 +35,7 @@ import (
 
 // requireTestDB 拿一个连上真库的池，并**把向量列设成本包假 embedder 的维度**。
 //
-// 【为什么必须自己设，不能假设列的现状】internal/llm 的集成测试会把
+// 为什么必须自己设，不能假设列的现状：internal/llm 的集成测试会把
 // document_chunks.embedding ALTER 成 halfvec(768)，那个文件自己记着这条
 // 全局副作用（"会动全局 schema，且这个副作用曾经真的咬过一次"）。而本包的
 // cappedEmbedder 返回的是 1 维向量（见 usecase_test.go 的 Dim()）。
@@ -138,7 +138,7 @@ func TestIntegration_EmbedThenReplace_SpansMultipleInsertStatements(t *testing.T
 	assert.Equal(t, 1, distinctModels)
 }
 
-// 【先删后插的重试安全性】River 会因为进程崩溃、网络抖动把同一个文档重投，
+// 先删后插的重试安全性：River 会因为进程崩溃、网络抖动把同一个文档重投，
 // 重投时整条索引路径会再跑一遍。跑完表里必须只剩新那一份，这条性质以前
 // 靠"DELETE 和 INSERT 在同一个事务里、回滚兜住"，现在靠 ReplaceChunks
 // 内部的顺序（先删后插）自己给。

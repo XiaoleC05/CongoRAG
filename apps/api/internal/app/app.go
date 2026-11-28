@@ -49,12 +49,12 @@ func Run(webFS embed.FS) error {
 	// 顶层 ctx 挂在信号上：Ctrl-C（Windows 的 os.Interrupt）和 SIGTERM
 	// （Linux 容器停机的标准信号）都会取消它，关停流程从这里开始。
 	//
-	// 【o.Interrupt 在 Windows 上够用】Windows 没有 SIGTERM，Go 运行时把
+	// o.Interrupt 在 Windows 上够用：Windows 没有 SIGTERM，Go 运行时把
 	// 控制台 CTRL_C_EVENT / CTRL_BREAK_EVENT 映射成 os.Interrupt，把
 	// CTRL_CLOSE_EVENT / CTRL_SHUTDOWN_EVENT 映射成 syscall.SIGTERM。
 	// 两个都注册上，开发期（Windows）和交付期（Linux 容器）就都能触发。
 	//
-	// 【stop 是延迟调用的，但关停路径里还会再显式调一次】原因见下面
+	// stop 是延迟调用的，但关停路径里还会再显式调一次，原因见下面
 	// 收到信号之后那段，不提前 stop() 的话第二次 Ctrl-C 会被吞掉。
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -74,7 +74,7 @@ func Run(webFS embed.FS) error {
 
 	// ── 基础设施 ────────────────────────────────────────
 	//
-	// 【为什么这个池也要注册 pgvector 编解码器】M2 起，conversation.Usecase.Send
+	// 这个池也要注册 pgvector 编解码器：M2 起，conversation.Usecase.Send
 	// 会调用 retrieval.Usecase.Search，Search 内部把查询文本的 []float32
 	// 向量编码成 halfvec 查询参数，这个池因此需要和 apps/worker 那个池
 	// 同样的 AfterConnect 钩子。M1 阶段（只有 BootstrapEmbedding 的
@@ -132,14 +132,14 @@ func Run(webFS embed.FS) error {
 	// 记忆检索、预算压缩都在这个进程里。
 	registry := llm.NewRegistry(llmRepo, box, pool, cfg.TiktokenCacheDir, llm.NewPgUsageRepo())
 
-	// 【启动时就把 tiktoken 词表准备好，不要等第一次聊天（issue #44）】
+	// 启动时就把 tiktoken 词表准备好，不要等第一次聊天（issue #44）。
 	//
 	// 词表首次使用要联网下载，而 conversation.Send 是唯一会用到它的地方。
 	// 不预热的话，"全新安装 + 离线/受限网络"下的表现是：app 正常启动、
 	// 引导页正常保存、文档正常上传，直到用户敲下第一句话才失败，而且错误
 	// 来自 tiktoken 而不是他配的模型，排查方向从一开始就是错的。
 	//
-	// 【失败就退出，不做降级】没有词表时聊天 100% 不可用，一个"起来了但
+	// 失败就退出，不做降级。没有词表时聊天 100% 不可用，一个"起来了但
 	// 每条消息都报错"的进程比一个明确拒绝启动的进程难查得多。这与上面
 	// Ping 数据库的做法是同一条原则：配错了就在启动时说，别等第一个请求。
 	// 错误信息里带着缓存目录、下载地址和手工放置的办法，离线用户照着放
@@ -177,7 +177,7 @@ func Run(webFS embed.FS) error {
 		knowUC.SetPDFParser(pdfparse.NewClient(cfg.PDFServiceURL, cfg.PDFTimeout))
 	}
 
-	// 【llmUC 必须排在 knowUC 之后，这不是顺序偏好】换 embedding 模型时，
+	// llmUC 必须排在 knowUC 之后，这不是顺序偏好。换 embedding 模型时，
 	// "清空旧向量 → 改列类型 → 全部文档重新排队"三步必须在同一个事务里，
 	// 而第三步是对 knowledge 的动作。llm 通过它自己声明的
 	// llm.DocumentReindexer 端口拿到这个能力（knowledge 零 import 边），
@@ -202,7 +202,7 @@ func Run(webFS embed.FS) error {
 	convUC.SetNoEvidenceRefusal(true)
 
 	// agent 管工具、Agent 配置和执行记录。三个内置工具全是 ReadOnly
-	// （代码架构设计 §5.9),conversation_search 依赖 convUC 已经装好,
+	// （代码架构设计 §5.9),conversation_search 依赖 convUC 已经装好，
 	// 所以工具注册必须排在 convUC 构造之后。
 	agentRepo := agent.NewPgRepo()
 	toolReg := agent.NewToolRegistry()
@@ -224,13 +224,13 @@ func Run(webFS embed.FS) error {
 		pool,
 	)
 
-	// 【升级时的在途 run：启动扫描，且必须在开始收请求之前】ADR-007 决策二：
+	// 升级时的在途 run 要做启动扫描，且必须在开始收请求之前。ADR-007 决策二：
 	// 升级时正在飞的 run 标 interrupted（不是 failed），语义准确，且与
 	// Resume 入口衔接。为什么"刚启动"这个时刻是安全的：一次 run 的执行
 	// 生命周期绑在**一条活的 SSE 请求**上（StartAgentRun handler 就跑在
 	// 这个进程里），所以进程刚起来时不可能有真正在飞的 run。
 	//
-	// 【失败不阻断启动】扫描写不进去意味着数据库现在有问题，而那不是
+	// 失败不阻断启动，扫描写不进去意味着数据库现在有问题，而那不是
 	// "不该启动"的理由（/readyz 会让编排器知道）；把它记成日志即可。
 	if n, err := agentUC.InterruptRunningRuns(ctx); err != nil {
 		logger.Warn("startup sweep of in-flight agent runs failed", "error", err)
@@ -244,10 +244,10 @@ func Run(webFS embed.FS) error {
 	// ── HTTP ────────────────────────────────────────────
 	r := gin.New()
 
-	// 【关掉尾斜杠自动重定向】默认 true 时，GET /api/v1/knowledge-bases/
+	// 关掉尾斜杠自动重定向：默认 true 时，GET /api/v1/knowledge-bases/
 	// 会被 gin 的路由层直接回一个 301 + HTML 跳到无斜杠版本。
 	// 两个问题：
-	//   1. 这个 301 发生在【中间件之前】，所以它没有 X-Request-Id，日志里追不到；
+	//   1. 这个 301 发生在中间件之前，所以它没有 X-Request-Id，日志里追不到；
 	//   2. 响应体是 HTML，而契约声明这个前缀下的一切都是 JSON / problem+json。
 	// 关掉之后带斜杠的路径落到 NoRoute，由 MountSPA 的 isAPIPath 判成
 	// 404 Problem，和拼错端点的行为一致。
@@ -268,7 +268,7 @@ func Run(webFS embed.FS) error {
 		return fmt.Errorf("configure rate limiter: %w", err)
 	}
 
-	// 【中间件顺序是三件事的折中】
+	// 中间件顺序是三件事的折中。
 	//   · SecurityHeaders 必须在 Recovery 之前：它在 c.Next() 之前把安全头
 	//     写进 Header map，panic 后 Recovery 写出的 500 Problem 才会带上这些头；
 	//   · RateLimit 必须在 OriginCheck 之后：跨站请求先被 403 掉，不浪费本机
@@ -303,7 +303,7 @@ func Run(webFS embed.FS) error {
 	// 路由不在这里写：RegisterHandlers 由 generated.go 生成，
 	// 按 contracts/openapi.yaml 把每个 URL 挂到对应的方法上。
 	//
-	// 【必须传 ErrorHandler】包装层的参数绑定失败（比如路径里的 uuid 格式不对）
+	// 必须传 ErrorHandler，包装层的参数绑定失败（比如路径里的 uuid 格式不对）
 	// 默认会返回 {"msg": ...} + application/json，和契约声明的 Problem 不一致。
 	api.RegisterHandlersWithOptions(r, srv, api.GinServerOptions{
 		ErrorHandler: api.BindErrorHandler,
@@ -319,11 +319,11 @@ func Run(webFS embed.FS) error {
 
 	// ── 启动与优雅退出 ──────────────────────────────────
 	//
-	// 【为什么不用 r.Run】gin 的 Engine.Run 在内部构造一个**局部**的
+	// 不用 r.Run，因为gin 的 Engine.Run 在内部构造一个**局部**的
 	// http.Server 再 ListenAndServe，那个 server 既没返回也没存字段，
 	// 外部拿不到 → 无法调 Shutdown。所以这里自己造 server。
 	//
-	// 【ReadTimeout 能设，WriteTimeout 绝对不能设】两者不是一类东西，区别在
+	// ReadTimeout 能设，WriteTimeout 绝对不能设，两者不是一类东西，区别在
 	// 于超时盯的是请求的哪一侧，而不在长短：
 	//
 	//   · WriteTimeout 的 deadline 覆盖到**整个响应写完**为止。SSE 是长响应。
@@ -333,7 +333,7 @@ func Run(webFS embed.FS) error {
 	//     跑起来，而 SSE 的长全部长在响应方向，请求侧只有「打开连接、发一个
 	//     JSON」这一下。两者因此不冲突。
 	//
-	// 【它不会误伤 SSE 的排空】本仓的排空建立在
+	// 它不会误伤 SSE 的排空，本仓的排空建立在
 	// sseSink.Done() == c.Request.Context().Done() 上（见 drain 的注释），所以
 	// 「读 deadline 到期会不会顺手取消请求 ctx」是决定性的：不会。net/http 那个
 	// 用来探测客户端断开的后台读，启动之前会自己清掉读 deadline（server.go 的
@@ -347,22 +347,22 @@ func Run(webFS embed.FS) error {
 
 	// apiReadTimeout 是单个请求（请求头 + body）的读取上限。
 	//
-	// 【5 分钟是跟着上传上限算出来的，不是随手拍的】最慢的合法请求是把一份
+	// 5 分钟是跟着上传上限算出来的，不是随手拍的。最慢的合法请求是把一份
 	// 32 MiB 的文档传上来（CONGORAG_MAX_UPLOAD_BYTES 的默认值）：5 分钟意味着
 	// 链路慢到 ~110 KB/s 也传得完；比这再慢的，多半就是一条卡住的连接。
 	// 谁要调小它请先把这个算式重算一遍，别照着 ReadHeaderTimeout 的 10 秒降。
 	//
-	// 【一个良性副作用，写在这里免得下次有人"发现"它】IdleTimeout 没有设，
+	// 这里还有一个良性副作用，写在这里免得下次有人"发现"它：IdleTimeout 没有设，
 	// net/http 的空闲超时于是回落到 ReadTimeout：两个请求之间空置 5 分钟以上的
 	// keep-alive 连接从此会自己退场（以前是永久挂着）。浏览器和 fetch 都会透明
 	// 地重连，而 SSE 那条流跑在 handler 里，不受这一条影响。
 	const apiReadTimeout = 5 * time.Minute
 
-	// 【ReadHeaderTimeout 仍然要单独设】它只管请求头那一小段，比整个请求的
+	// ReadHeaderTimeout 仍然要单独设，它只管请求头那一小段，比整个请求的
 	// ReadTimeout 短得多（10 秒 vs 5 分钟，net/http 取两者中更早到期的那个，
 	// 所以慢头请求在 10 秒就出局，不必等满 5 分钟）。
 	//
-	// 【BaseContext 是排空的关键】它让每个请求的 ctx 都挂在 rootCtx 上。
+	// BaseContext 是排空的关键，它让每个请求的 ctx 都挂在 rootCtx 上。
 	// 关停时 cancelRoot() 会让所有在途 handler 的 ctx.Done() 立刻触发，
 	// 而 sseSink 的 Done() 返回的正是 c.Request.Context().Done()，
 	// 这就是「排空 SSE 不需要改 sse.go 一行」的原因。
@@ -398,7 +398,7 @@ func Run(webFS embed.FS) error {
 	case <-ctx.Done():
 	}
 
-	// 【必须先 stop()】ctx 已经取消之后，NotifyContext 仍然占着信号处理器，
+	// 必须先 stop()：ctx 已经取消之后，NotifyContext 仍然占着信号处理器，
 	// 不 stop() 的话第二次 Ctrl-C 会被它吃掉，用户就失去了「再按一次
 	// 强行退出」这条路，只能去杀进程。
 	stop()
@@ -411,7 +411,7 @@ func Run(webFS embed.FS) error {
 	// drain 返回时监听已经关闭（Shutdown 或 Close 都保证这一点），
 	// 所以这个接收一定会到，不会挂住。
 	//
-	// 【不能把它的值丢掉】能走到这里的正常情况是 nil（ErrServerClosed 已被
+	// 不能把它的值丢掉，能走到这里的正常情况是 nil（ErrServerClosed 已被
 	// 过滤掉），但如果监听在收到信号的前后刚好以别的原因失败，这里丢掉它
 	// 就等于让 Run 以"成功"返回，进程退出码 0，而实际是启动失败。
 	// 返回它让 log.Fatal 把原因打出来。

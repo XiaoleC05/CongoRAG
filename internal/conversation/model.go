@@ -27,7 +27,7 @@ const (
 // Message 是持久化实体，字段与 migrations/0003_conversations.up.sql 的
 // messages 表一一对应。
 //
-// 【和 llm.Message 不是一回事】那是线路层类型（发给模型的一条消息，
+// 和 llm.Message 不是一回事：那是线路层类型（发给模型的一条消息，
 // 没有 id/sequence_no/status 这些数据库概念），这里是数据库里真实的一行。
 type Message struct {
 	ID             uuid.UUID
@@ -48,10 +48,10 @@ type Message struct {
 
 // Conversation 是一个会话。
 //
-// 【KnowledgeBaseID 是可空的，方案文档没有定义这个关联，这是实现时
-// 补上的决策】一个会话可选关联一个知识库：关联了，Send 检索增强时
-// 用它做检索范围；nil 就是一次不带 RAG 的纯对话。删除知识库不会删除
-// 引用过它的会话（migrations/0003 用 ON DELETE SET NULL，不是 CASCADE）。
+// KnowledgeBaseID 可空，关联是可选的：关联了，Send 检索增强时用它做
+// 检索范围；nil 就是一次不带 RAG 的纯对话。删除知识库不会删除引用过
+// 它的会话（migrations/0003 用 ON DELETE SET NULL，不是 CASCADE）。
+// 方案文档没有定义这个关联，是后来补上的决策。
 type Conversation struct {
 	ID              uuid.UUID
 	Title           string
@@ -63,7 +63,7 @@ type Conversation struct {
 // Summary 是一个会话的滚动摘要，字段对应
 // migrations/0004_conversation_summaries.up.sql。
 //
-// 【一个会话最多一行，不是历史版本序列】MaintainSummary 每次触发都整体
+// 一个会话最多一行，不是历史版本序列：MaintainSummary 每次触发都整体
 // 替换 Summary 和 CoveredUntilSequenceNo，不追加新行，旧摘要的价值
 // 已经被"合并进新摘要"这个动作吸收了，单独保留没有意义。
 type Summary struct {
@@ -76,7 +76,7 @@ type Summary struct {
 // SummaryCandidate 是"这个会话的摘要该更新了"这条判据，连同更新时需要的
 // 三个输入（issue #118）。
 //
-// 【它不是 Summary 的一部分，也不是一条消息】判据（LatestSequenceNo 与
+// 它不是 Summary 的一部分，也不是一条消息：判据（LatestSequenceNo 与
 // CoveredUntilSequenceNo 的差越过门槛）和取数在一条 JOIN 里一次算完，
 // 逐会话的那两三次往返就消失了（见 Repo.SummaryMaintenanceCandidates）。
 // 把输入随判据一起带回来是同一件事的第二步：MaintainSummary 拼 prompt
@@ -121,12 +121,12 @@ type IdempotencyRecord struct {
 	// Endpoint 是「哪个资源上的哪次操作」，形如
 	// "POST /api/v1/conversations/<uuid>/messages"。
 	//
-	// 【为什么把会话 id 编进这一列】表的主键是 (endpoint, idempotency_key)，
+	// 为什么把会话 id 编进这一列：表的主键是 (endpoint, idempotency_key)，
 	// 把会话 id 写进 endpoint 就等于把作用域收窄到会话，同一个键在另一个
 	// 会话里不会命中。这样既不用改主键（pgerr.go 的 23505 分流依赖
 	// idempotency_keys_pkey 这个约束名），也不用动表结构。
 	//
-	// 【全局作用域会出什么错】同一个键在会话 B 复用时命中会话 A 的行，
+	// 全局作用域会出什么错：同一个键在会话 B 复用时命中会话 A 的行，
 	// 客户端会拿到对不上的东西。
 	Endpoint string
 	Key      string

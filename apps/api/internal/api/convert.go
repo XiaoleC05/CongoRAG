@@ -96,7 +96,7 @@ func toAPIDocumentList(docs []*knowledge.Document) []Document {
 
 // intPtrOrNil 把"0 表示没有"的整数转成契约里的 nullable 字段。
 //
-// 【为什么不是直接传 int 的地址】0 是一个合法的值（页数从 1 开始，页码 0
+// 为什么不是直接传 int 的地址：0 是一个合法的值（页数从 1 开始，页码 0
 // 不是合法页码），但零值语义是"没有页码"。直接取地址会让前端拿到 page=0，
 // 分不清"第 0 页"和"没有页"。
 func intPtrOrNil(v int) *int {
@@ -266,9 +266,9 @@ func toAPIAgentRunList(runs []*agent.Run) []AgentRun {
 }
 
 // toAPIRawJSON 把可能为空的 json.RawMessage 转成契约里 interface{}
-// 字段期望的形状，nil/空切片必须转成 Go 的 nil,不能是 json.RawMessage(nil)
-// 这个具体类型的零值,否则 encoding/json 序列化时会把它当成非 nil 的
-// "长度为 0 的原始字节"处理,输出 `""` 而不是契约期望的字段整体消失
+// 字段期望的形状，nil/空切片必须转成 Go 的 nil，不能是 json.RawMessage(nil)
+// 这个具体类型的零值，否则 encoding/json 序列化时会把它当成非 nil 的
+// "长度为 0 的原始字节"处理，输出 `""` 而不是契约期望的字段整体消失
 // （omitempty 只认 Go 层面的 nil interface{}，不认"底层是空切片的具名类型"）。
 func toAPIRawJSON(raw json.RawMessage) interface{} {
 	if len(raw) == 0 {
@@ -316,7 +316,7 @@ func toAPIToolCatalog(entries []agent.ToolCatalogEntry) []ToolCatalogEntry {
 
 // toAPIKnowledgeHits 把检索结果映射成契约类型。
 //
-// 【抽出来是因为写作 Copilot 的 citations 用的是同一个 schema】两处
+// 抽出来是因为写作 Copilot 的 citations 用的是同一个 schema：两处
 // 各写一份映射，加字段时必然漏一处；而漏掉的那一处不会报错，只是
 // 某一条路径上的页码悄悄变成 null。
 func toAPIKnowledgeHits(chunks []domain.Chunk) []KnowledgeSearchHit {
@@ -343,7 +343,7 @@ func toAPIKnowledgeHits(chunks []domain.Chunk) []KnowledgeSearchHit {
 
 // excerptChunks 把分块拼成一段文本并截断到 limit 个 rune。
 //
-// 【为什么放在这里而不是某个 handler 文件】它被两个资源域用：文档版本差异
+// 为什么放在这里而不是某个 handler 文件：它被两个资源域用：文档版本差异
 // （knowledge）和多篇对比的证据片段（research）。放在其中一边会让另一边
 // "反向依赖"一个 handler 文件里的私有函数；它是纯字符串工具，和 toAPI* 一样
 // 属于 HTTP 层共享的纯函数，所以落在 convert.go。
@@ -362,7 +362,7 @@ func excerptChunks(chunks []domain.Chunk, limit int) string {
 
 // toAPIPromptEntry 把提示词注册表条目转成契约类型。
 //
-// 【为什么哈希在这里算而不存进注册表】哈希是内容的派生值：存一份就可能与
+// 为什么哈希在这里算而不存进注册表：哈希是内容的派生值：存一份就可能与
 // 内容不同步（改了文本忘了更新哈希，而且不会报错）。每次转换时现算，
 // 保证"界面上的哈希"与"界面上的内容"永远一致。
 func toAPIPromptEntry(e prompt.Entry) PromptEntry {

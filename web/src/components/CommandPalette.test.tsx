@@ -10,11 +10,11 @@ import { api } from '@congorag/api-client'
 import { CommandPalette } from '@/components/CommandPalette'
 
 /**
- * 命令面板的交互面：快捷键、过滤、键盘选择、导航、关闭与焦点归还。
+ * 命令面板的交互面包括快捷键、过滤两个入口行为，以及键盘选择、导航与关闭，还有焦点归还。
  *
- * 【为什么要 mock 整个 api-client】面板的数据源是三个列表 hook；用例要验的是
+ * mock 掉整个 api-client 是因为面板的数据源是三个列表 hook；用例要验的是
  * "这些数据怎么变成可搜索的条目"，不是 HTTP。mock 掉网络层之后，每个用例
- * 只关心"输入什么、选中什么、导航到哪"。
+ * 只关心输入、选中和导航的结果。
  */
 vi.mock('@congorag/api-client', () => ({ api: { GET: vi.fn() } }))
 

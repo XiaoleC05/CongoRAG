@@ -18,7 +18,7 @@ import (
 // contractPath 从 go test 的工作目录（包目录）往上找仓库根的
 // contracts/openapi.yaml。
 //
-// 【为什么不写死 "../../../.."】层数写死的话，这个包一挪位置测试就变成
+// 为什么不写死 "../../../.."：层数写死的话，这个包一挪位置测试就变成
 // "file not found" 的假失败；往上找只依赖那个文件在仓库里的相对位置。
 func contractPath(t *testing.T) string {
 	t.Helper()
@@ -39,7 +39,7 @@ func contractPath(t *testing.T) string {
 
 // contractOperationResponses 取出某个 operationId 声明的响应码集合。
 //
-// 【为什么手切缩进而不引 YAML 解析器】go.mod 里现有的几个 yaml 包都是别人的
+// 为什么手切缩进而不引 YAML 解析器：go.mod 里现有的几个 yaml 包都是别人的
 // 间接依赖，为了这条测试把它们提升成直接依赖，go.mod / go.sum 都要跟着动，
 // 而 CI 的 go job 会跑 `go mod tidy` + `git diff --exit-code`。这份契约的
 // 缩进是固定的（paths → 方法 → operationId 与 responses → 响应码，逐级两格），
@@ -92,7 +92,7 @@ func contractOperationResponses(t *testing.T, operationID string) map[string]boo
 	return codes
 }
 
-// 【这条测试拦的是什么】契约写"这个操作只会返回 202/400/500"，而它真的会
+// 这条测试拦的是什么：契约写"这个操作只会返回 202/400/500"，而它真的会
 // 返回 404，按声明状态集写重试 / 跳转 / 日志分支的调用方会漏掉那个分支。
 // 三个操作都会碰到"父行不存在"：上传到已删除的知识库（外键违规）、删除
 // 不存在的文档（ErrNoRows）、给已删除的知识库建会话（外键违规），而

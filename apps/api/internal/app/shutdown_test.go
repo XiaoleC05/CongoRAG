@@ -33,7 +33,7 @@ func discardLogger() *slog.Logger {
 // 返回 c.Request.Context().Done()）。drain 必须靠 cancelRoot() 叫醒它，
 // 而不是干等到超时。
 //
-// 【这条测试真的会红】把 drain 里的 cancelRoot() 注释掉：handler 会一直
+// 这条测试真的会红：把 drain 里的 cancelRoot() 注释掉：handler 会一直
 // 阻塞到自己的兜底计时器，Shutdown 只能等满 drainCtx，drain 返回
 // DeadlineExceeded，下面第一个断言就失败。
 //
@@ -89,7 +89,7 @@ func TestDrain_CancelsInFlightHandlerAndReturnsBeforeTimeout(t *testing.T) {
 // 会阻塞，而且不受 ctx 取消影响）。这时 Shutdown 到点也等不到 handler
 // 返回，drain 必须走 Close() 把连接掐掉，否则关停就是「永不返回」。
 //
-// 【这条测试钉的是 Close，不是超时返回】Shutdown 自己到点就会返回
+// 这条测试钉的是 Close，不是超时返回：Shutdown 自己到点就会返回
 // DeadlineExceeded，所以只断言 drain 报错是钉不住 Close 的：把
 // `_ = httpSrv.Close()` 注释掉，drain 依然报同一个错。真正能区分的是
 // **客户端的连接有没有被掐断**，下面那条断言就是为此写的。
@@ -104,7 +104,7 @@ func TestDrain_ForceClosesConnectionWhenHandlerIgnoresCancellation(t *testing.T)
 		close(handlerEntered)
 		<-release // 无视 r.Context().Done()
 	})
-	// 【defer 顺序要紧】LIFO：close(release) 先跑，ts.Close() 后跑。
+	// defer 顺序要紧：LIFO：close(release) 先跑，ts.Close() 后跑。
 	// httptest 的 Close 会等所有在途请求结束，反过来的话这里会死锁。
 	defer ts.Close()
 	defer close(release)

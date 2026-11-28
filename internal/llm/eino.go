@@ -1,8 +1,8 @@
 // eino.go 是全项目唯一 import cloudwego/eino 的文件。
 //
-// 换编排框架时,只有这一个文件需要重写，port.go 里的 ChatModel/Embedder/
-// Registry 都是本包自己定义的接口,不是 Eino 的类型,其余七个业务包
-// 拿到的永远是这些接口,从未见过 schema.Message 或 *openai.ChatModel。
+// 换编排框架时，只有这一个文件需要重写，port.go 里的 ChatModel/Embedder/
+// Registry 都是本包自己定义的接口，不是 Eino 的类型，其余七个业务包
+// 拿到的永远是这些接口，从未见过 schema.Message 或 *openai.ChatModel。
 package llm
 
 import (
@@ -32,7 +32,7 @@ var _ Registry = (*registry)(nil)
 //
 // 三个依赖：repo/db 用来把 modelID（llm_models.id）解析成
 // "哪个 provider + 哪个模型名",box 用来把存的密文变回明文 Key，
-// 每次真正要调用模型时才解密,不提前缓存明文。
+// 每次真正要调用模型时才解密，不提前缓存明文。
 type registry struct {
 	repo ConfigRepo
 	box  platform.SecretBox
@@ -56,12 +56,12 @@ func NewRegistry(repo ConfigRepo, box platform.SecretBox, db platform.Querier, t
 
 // RecordUsage 记一次模型调用的用量（issue #47）。
 //
-// 【为什么入口在这里】12 个 LLM 调用点里有 11 个通过 Registry 拿到模型句柄，
+// 入口放在这里，是因为 12 个 LLM 调用点里有 11 个通过 Registry 拿到模型句柄，
 // 而它们的用量由适配器内部自动记（见下面 einoChatModel / einoEmbedder）。
 // 唯一例外是 Agent 的 ADK 循环，它自己构造 Eino 原生模型、刻意不经过适配器
 // （见 agent/eino_adk.go 的文件头注释），所以那条路径由调用方把用量报回来。
 //
-// 【为什么接收的是 modelID 字符串】调用方（agent.Usecase）手里只有从
+// 接收 modelID 字符串，是因为调用方（agent.Usecase）手里只有从
 // ActiveModelID 拿到的那个字符串。解析成行是这里的事。
 func (r *registry) RecordUsage(ctx context.Context, modelID string, kind Kind, u Usage) {
 	rec, err := r.recorderFor(ctx, modelID, kind)
@@ -94,7 +94,7 @@ func (r *registry) recorderFor(ctx context.Context, modelID string, kind Kind) (
 	}, nil
 }
 
-// resolve 把 modelID 解析成"这个模型属于哪个 provider,该用哪个明文 Key"。
+// resolve 把 modelID 解析成"这个模型属于哪个 provider，该用哪个明文 Key"。
 //
 // modelID 是 llm_models.id 的字符串形式（port.go 的 Registry 注释解释了
 // 为什么不用人类可读的 ModelID 字段）。
@@ -157,7 +157,7 @@ func (r *registry) Chat(ctx context.Context, modelID string) (ChatModel, error) 
 	return &einoChatModel{inner: cm, rec: rec}, nil
 }
 
-// ResolveChatEndpoint 见 port.go 的注释：只返回裸字符串,不返回 Eino 类型。
+// ResolveChatEndpoint 见 port.go 的注释：只返回裸字符串，不返回 Eino 类型。
 func (r *registry) ResolveChatEndpoint(ctx context.Context, modelID string) (baseURL, apiKey, modelName string, err error) {
 	m, p, key, err := r.resolve(ctx, modelID)
 	if err != nil {
@@ -193,9 +193,9 @@ func (r *registry) Embedder(ctx context.Context, modelID string) (Embedder, erro
 	return &einoEmbedder{inner: emb, rec: rec}, nil
 }
 
-// ProbeEmbeddingDimension 直接用表单上的原始字段发一次真实请求,
+// ProbeEmbeddingDimension 直接用表单上的原始字段发一次真实请求，
 // 不经过 ConfigRepo，探测这一步的存在理由就是"决定要不要把这些字段
-// 写成一行 llm_models",不能要求先有那一行才能探测。
+// 写成一行 llm_models"，不能要求先有那一行才能探测。
 func (r *registry) ProbeEmbeddingDimension(ctx context.Context, baseURL, apiKey, modelID string) (int, error) {
 	emb, err := einoembedding.NewEmbedder(ctx, &einoembedding.EmbeddingConfig{
 		APIKey:  apiKey,
@@ -206,7 +206,7 @@ func (r *registry) ProbeEmbeddingDimension(ctx context.Context, baseURL, apiKey,
 		return 0, fmt.Errorf("%w: init embedder: %v", platform.ErrUpstream, err)
 	}
 
-	// 探测文本内容不重要,只要上游把它当成一次合法的 embedding 请求处理。
+	// 探测文本内容不重要，只要上游把它当成一次合法的 embedding 请求处理。
 	vecs, err := emb.EmbedStrings(ctx, []string{"CongoRAG embedding dimension probe"})
 	if err != nil {
 		return 0, fmt.Errorf("%w: probe request: %v", platform.ErrUpstream, err)
@@ -280,7 +280,7 @@ func (c *einoChatModel) Generate(ctx context.Context, msgs []Message, opts ...Ca
 	if err != nil {
 		return nil, fmt.Errorf("%w: generate: %v", platform.ErrUpstream, err)
 	}
-	// 【非流式的 usage 在 ResponseMeta 上】fromEinoMessage 只复制正文，
+	// 非流式的 usage 在 ResponseMeta 上：fromEinoMessage 只复制正文，
 	// ResponseMeta 被丢掉，所以要在转换之前读。
 	//
 	// 摘要压缩、偏好抽取与预算压缩走的都是这条路（它们调 Generate）。
@@ -298,7 +298,7 @@ func (c *einoChatModel) Stream(ctx context.Context, msgs []Message, opts ...Call
 
 // resolveCallConfig 把 Functional Options 收敛成一个配置结构。
 //
-// 【为什么单独一个函数】它是"调用方要什么"与"适配器怎么传下去"之间的
+// 单独一个函数，是因为它是"调用方要什么"与"适配器怎么传下去"之间的
 // 唯一接缝：单测可以只验它（不需要真的模型），适配器层则只做映射。
 func resolveCallConfig(opts ...CallOption) CallConfig {
 	var cfg CallConfig
@@ -312,7 +312,7 @@ func resolveCallConfig(opts ...CallOption) CallConfig {
 
 // toEinoOptions 把本包的 CallOption 转成 Eino 的 model.Option。
 //
-// 【v6.3.0 修掉的缺陷】在此之前 Temperature/MaxTokens 被适配器用 _ = opts
+// v6.3.0 修掉的缺陷：在此之前 Temperature/MaxTokens 被适配器用 _ = opts
 // 直接丢弃：调用方以为"翻译用 0.1"，实际模型收到的是默认温度。这不只是
 // 参数失效，它让 docs/prompt-audit.md 里的采样参数记录与运行时不一致，
 // 而提示词审计恰恰要求这两者能对上。
@@ -338,7 +338,7 @@ type einoStream struct {
 
 	// ctx 只用来取记账需要的东西（调用方注入的 message_id）。
 	//
-	// 【为什么把 ctx 存在结构体上】llm.Stream 接口的 Recv/Close 没有 ctx
+	// ctx 存在结构体上，是因为 llm.Stream 接口的 Recv/Close 没有 ctx
 	// 参数，而记账发生在 Recv 里。它不参与生命周期控制，记录时用的是
 	// context.WithoutCancel（见 usageRecorder.record），所以这个 ctx 被取消
 	// 不影响记账，也不会因为被存下来而泄漏什么东西。
@@ -351,10 +351,10 @@ type einoStream struct {
 
 // recordOnce 记一行用量，且一次调用只记一行。
 //
-// 【msg 为 nil 是"上游根本没回 usage"那一档】它记一行 token 为 0 的。
+// msg 为 nil 是"上游根本没回 usage"那一档，这时记一行 token 为 0 的。
 // 行数代表调用次数，是可观测事实，少一行比 token 记 0 更难发现。
 //
-// 【为什么每个块都要过一遍】上游的 usage 可能挂在最后一个正文块上，也可能
+// 每个块都要过一遍：上游的 usage 可能挂在最后一个正文块上，也可能
 // 单独发一个"只有 ResponseMeta、Content 为空"的块。两种都要认，reported
 // 保证只落一行。
 func (s *einoStream) recordOnce(msg *schema.Message) {
@@ -373,23 +373,23 @@ func (s *einoStream) recordOnce(msg *schema.Message) {
 func (s *einoStream) Recv() (*Message, error) {
 	msg, err := s.inner.Recv()
 	if err != nil {
-		// io.EOF 原样传递，llm.Stream 接口的约定和 Eino 一致,
-		// 调用方（M2 的 conversation.Send）靠它判断流结束,不靠额外的信号。
+		// io.EOF 原样传递，llm.Stream 接口的约定和 Eino 一致，
+		// 调用方（M2 的 conversation.Send）靠它判断流结束，不靠额外的信号。
 		//
-		// 【EOF 时也要兜底记一行】正常路径下 usage 随最后一个块到达、上面
+		// EOF 时也要兜底记一行。正常路径下 usage 随最后一个块到达、上面
 		// 那次 recordStreamUsage 已经记过了（reported 会挡住重复）。这里
 		// 覆盖的是另一种结尾：上游根本没回 usage。少记一条和把 token 记成
 		// 0 是两回事，前者没有痕迹可查。
 		s.recordOnce(nil)
 		return nil, err
 	}
-	// 【在转换之前读】fromEinoMessage 只复制正文，ResponseMeta 会被丢掉。
+	// 要在转换之前读：fromEinoMessage 只复制正文，ResponseMeta 会被丢掉。
 	s.recordOnce(msg)
 	return fromEinoMessage(msg), nil
 }
 
 func (s *einoStream) Close() error {
-	// 【Close 也必须兜底记一行】客户端断开时 conversation 的流循环会提前
+	// Close 也必须兜底记一行。客户端断开时 conversation 的流循环会提前
 	// return，deferred 的 Close 被调用，而 Recv 根本走不到 EOF 那一支。
 	// 不在这里补，那种调用的用量就一行都不留，而契约里写着"行数 = 调用次数"。
 	// reported 保证与 Recv 那条路径不会重复记。
@@ -405,9 +405,9 @@ func (s *einoStream) Close() error {
 // einoEmbedder 把 eino 核心的 embedding.Embedder（EmbedStrings 返回
 // [][]float64）适配成 llm.Embedder（[][]float32）。
 //
-// 【为什么要转 float32】pgvector 的 halfvec 底层是 float32（存储时再压成
-// float16,但 Go 侧的接口是 float32）,float64 的向量存不进去。
-// 这个转换只在这一处发生,业务层往下传的向量全部是 float32。
+// 要转 float32，因为 pgvector 的 halfvec 底层是 float32（存储时再压成
+// float16，但 Go 侧的接口是 float32），float64 的向量存不进去。
+// 这个转换只在这一处发生，业务层往下传的向量全部是 float32。
 type einoEmbedder struct {
 	inner embedding.Embedder
 	rec   usageRecorder
@@ -417,13 +417,13 @@ type einoEmbedder struct {
 }
 
 func (e *einoEmbedder) Embed(ctx context.Context, texts []string) ([][]float32, error) {
-	// 【embedding 的用量只能从回调里拿】eino 的 embedding.Embedder 接口只返回
+	// embedding 的用量只能从回调里拿：eino 的 embedding.Embedder 接口只返回
 	// [][]float64，用量不在这条返回值上，上游把它放在
 	// embedding.CallbackOutput.TokenUsage 里通过 callbacks.OnEnd 发出来。
 	// InitCallbacks 是公开包里唯一能在 standalone 调用上挂 handler 的入口
 	// （不要用已废弃的全局 InitCallbackHandlers）。
 	//
-	// 【拿不到也要记一行】有些上游（本地 ollama、部分中转）不回 usage。这时
+	// 拿不到也要记一行：有些上游（本地 ollama、部分中转）不回 usage。这时
 	// 记一行 token 为 0 的：行数即调用次数，这里缺一条最难查，文档索引一
 	// 份大文档就是几十次调用，少记了看不出来。
 	var captured *embedding.TokenUsage
@@ -454,8 +454,8 @@ func (e *einoEmbedder) Embed(ctx context.Context, texts []string) ([][]float32, 
 		out[i] = float64SliceToFloat32(v)
 	}
 
-	// 记住这次调用量出的维度,供 Dim() 在探测流程里读回，
-	// Dim() 本身不发请求,只报告"上一次 Embed 调用得到了几维"。
+	// 记住这次调用量出的维度，供 Dim() 在探测流程里读回，
+	// Dim() 本身不发请求，只报告"上一次 Embed 调用得到了几维"。
 	if len(out) > 0 {
 		e.mu.Lock()
 		e.dim = len(out[0])

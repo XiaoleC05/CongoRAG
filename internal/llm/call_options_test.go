@@ -8,7 +8,7 @@ import (
 
 // TestResolveCallConfig 守住"调用方传的温度/上限真的被解析出来"。
 //
-// 【为什么值得单测】v6.3.0 之前这两个选项被适配器 _ = opts 丢弃：
+// 为什么值得单测：v6.3.0 之前这两个选项被适配器 _ = opts 丢弃：
 // 调用方以为翻译温度是 0.1，实际模型收到默认值。单测钉住解析层，
 // toEinoOptions 的映射层再由它保证输入非空。
 func TestResolveCallConfig(t *testing.T) {

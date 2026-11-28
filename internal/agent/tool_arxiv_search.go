@@ -13,7 +13,7 @@ var _ Tool = (*ArxivSearch)(nil)
 
 // ArxivSearcher 是工具依赖的检索能力（*arxiv.Client 实现）。
 //
-// 【为什么工具层不直接依赖 arxiv.Client】和知识库那个工具同一个理由：
+// 为什么工具层不直接依赖 arxiv.Client：和知识库那个工具同一个理由：
 // 测试要能在不联网的情况下验证参数解析/结果序列化；真实客户端只负责
 // 网络与解析，两层各自可测。
 type ArxivSearcher interface {
@@ -22,7 +22,7 @@ type ArxivSearcher interface {
 
 // ArxivSearch 让 Agent 能检索 arXiv 预印本（科研助手 M4）。
 //
-// 【为什么是独立工具而不是塞进 knowledge_search】两者的数据源、可靠性、
+// 为什么是独立工具而不是塞进 knowledge_search：两者的数据源、可靠性、
 // 语义都不同：知识库检索的是"用户已上传的文档"，arXiv 检索的是"互联网
 // 上的最新预印本"。模型需要自己决定"这个问题应该查本地资料还是查 arXiv"，
 // 混成一个工具就拿掉了这个选择。

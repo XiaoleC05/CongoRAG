@@ -138,7 +138,7 @@ describe('停止生成（issue #79）', () => {
     // 中止真的落到了这条流上（不是只改了个 state）
     await waitFor(() => expect(signal?.aborted).toBe(true))
 
-    // 【中止态不是 error 态】页面上没有"生成失败"，而是一条会留下来的"已停止"
+    // 中止态不按 error 处理。页面上没有"生成失败"，只有一条会留下来的"已停止"
     expect(await screen.findByText('已停止生成')).toBeTruthy()
     expect(screen.queryByText('生成失败')).toBeNull()
     // 提交按钮回来了（可以继续打字）
@@ -201,7 +201,7 @@ describe('重新生成（issue #90）', () => {
     // 同一句提问再来一次（不是"再发一条新消息"）
     expect(text).toBe(question.content)
 
-    // 【旧回答不删、不当没发生】后端没有删消息的端点，那一轮已经落库、
+    // 旧回答不删，也不当没发生过。后端没有删消息的端点，那一轮已经落库、
     // 已经计过费；前端把它藏起来只会让界面和数据库分叉。标出来让分支看得见。
     expect(await screen.findByText('已被重新生成')).toBeTruthy()
     expect(screen.getByText(answer.content)).toBeTruthy()
@@ -269,7 +269,7 @@ describe('重新生成（issue #90）', () => {
   })
 })
 
-// 【失败的重新生成不该在旧回答上留下「已被重新生成」】
+// 失败的重新生成不该在旧回答上留下「已被重新生成」。
 //
 // 这个标记原来写在**请求发出之前**：一次根本没到服务端的重新生成（后端没起、
 // 代理断了）会在界面上同时留下红色「生成失败」和旧回答下面的「已被重新生成」
@@ -279,7 +279,7 @@ describe('重新生成：失败时不改标记（issue #90）', () => {
     mockHistory([question, answer])
     // 流没到服务端就报错。
     //
-    // 【必须走 onError，不能让假实现 throw】`streamChat` 的真实契约是
+    // 假实现必须走 onError，不能直接 throw。`streamChat` 的真实契约是
     // **自己把错误吃下来交给 onError**（`lib/streamChat.ts` 的 catch：
     // 没被中止就调 onError），只有中止那一条路不调。用一个会 throw 的假实现
     // 测出来的是"假实现和真实现不一样"，不是产品行为。

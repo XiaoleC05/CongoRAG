@@ -1,12 +1,12 @@
 // Package pdfparse 调 Python PDF 解析 sidecar（_dev/pdf-service），
 // 把学术 PDF 变成带"页码 + 归一化坐标 + 章节路径"的结构化分块。
 //
-// 【为什么是 HTTP 而不是 Go 内嵌 PDF 库】双栏阅读顺序、扫描件 OCR、公式/
+// 为什么是 HTTP 而不是 Go 内嵌 PDF 库：双栏阅读顺序、扫描件 OCR、公式/
 // 表格结构、541 页长文档分片这些能力都在 Python 生态里（PyMuPDF/RapidOCR），
 // 用 Go 重写既慢又差。sidecar 只做"解析"这一件事，不提供公网端点，由
 // worker 在进程内调用；接口契约见 _dev/CONTRACT_pdf-service.md。
 //
-// 【这个包不 import knowledge】knowledge 声明 PDFParser 端口，本包的
+// 这个包不 import knowledge：knowledge 声明 PDFParser 端口，本包的
 // ParsePDF 方法签名与它逐字相同，装配根直接把自己传进去，依赖方向是
 // 装配根 → 两边，而不是 knowledge ↔ pdfparse 互相认识。
 package pdfparse
@@ -75,9 +75,9 @@ type block struct {
 }
 
 // ParsePDF 实现 knowledge.PDFParser 端口：上传 PDF 原始字节，返回
-// (页数, 解析器版本, 分块列表, error)。
+// (页数， 解析器版本， 分块列表， error)。
 //
-// 【错误分类】sidecar 不可达/非 200 → 返回 error，由 knowledge 侧走
+// 错误分类：sidecar 不可达/非 200 → 返回 error，由 knowledge 侧走
 // failProcessing（重试到终态）；返回 200 但 blocks 全空 → 视为"解析成功
 // 但没有可取文本"的合法结果（扫描件 OCR 失败就是这种），让文档能标 ready
 // 并保留原始文件，而不是卡在 processing。
@@ -137,13 +137,13 @@ func (c *Client) ParsePDF(ctx context.Context, filename string, content []byte) 
 
 // chunksFromBlocks 把 sidecar 的 block 列表映射成 domain.Chunk。
 //
-// 【为什么保留 page 而不是拼成一篇长文再切】页码是"溯源"的锚点：引用跳转、
+// 为什么保留 page 而不是拼成一篇长文再切：页码是"溯源"的锚点：引用跳转、
 // 阅读器高亮、评测的页码命中率都依赖它。按 block 1:1 保留，等于把
 // sidecar 的学术结构（标题/公式/表格/参考文献）原样带进检索层。
 func chunksFromBlocks(blocks []block) []domain.Chunk {
 	out := make([]domain.Chunk, 0, len(blocks))
 	for _, b := range blocks {
-		// 【必须去掉 NUL】PDF 文本抽取偶尔会带 \u0000（0x00）。Postgres 的
+		// 必须去掉 NUL：PDF 文本抽取偶尔会带 \u0000（0x00）。Postgres 的
 		// text 类型不接受 NUL 字节，会以 "invalid byte sequence for encoding
 		// UTF8: 0x00" 拒绝整条 INSERT，一份 541 页的文档里只要有一个分块
 		// 带 NUL，整篇就会在落库那一步失败并反复重试（本机实测）。

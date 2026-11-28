@@ -7,7 +7,7 @@
 // 路由不用手写：generated.go 里的 RegisterHandlers 按 contracts/openapi.yaml
 // 把每个 URL 挂到 ServerInterface 对应的方法上。
 //
-// 【本文件只放"外壳"】依赖注入（Deps / Server / NewServer）、健康检查、
+// 本文件只放"外壳"：依赖注入（Deps / Server / NewServer）、健康检查、
 // 以及所有 handler 共用的请求工具（分页参数、JSON 绑定与响应体上限）。
 // 具体端点按资源域放在同包的 handler_*.go 里，纯 DTO 转换在 convert.go。
 // 这样拆的理由：server.go 曾经是 2000+ 行的单文件，六个资源域的 handler、
@@ -96,7 +96,7 @@ func (s *Server) Healthz(c *gin.Context) {
 
 // readinessProbeTimeout 是 /readyz 探测数据库的上限。
 //
-// 【必须有这个超时】pgxpool.Ping 内部是 Acquire（可能要新建连接）+ 一次
+// 必须有这个超时：pgxpool.Ping 内部是 Acquire（可能要新建连接）+ 一次
 // 往返，两者都只认 ctx；连接串里没写 connect_timeout 时 pgx 不设
 // ConnectTimeout，一个被防火墙丢包的数据库会让 Ping 一直挂着。探针要回答
 // 的是"现在能不能发流量"，不是"等到有答案"。
@@ -104,7 +104,7 @@ const readinessProbeTimeout = 2 * time.Second
 
 // parseListParams 把三个分页端点共用的 limit / cursor 解出来（issue #45）。
 //
-// 【为什么在 handler 里校验】"参数越界返回 400"是 HTTP 边界的语义。
+// 在 handler 里校验，因为"参数越界返回 400"是 HTTP 边界的语义。
 // usecase 里也会再校验一遍（它可能被别的调用方直接调），那是纵深不是重复。
 //
 // 返回的 bool 为 false 表示已经写过响应了，调用方直接 return。
@@ -128,7 +128,7 @@ func (s *Server) parseListParams(c *gin.Context, limit *Limit, cursor *Cursor) (
 
 // nullableCursor 把内部用的空串转成契约里的 null / 缺省。
 //
-// 【空串在内部表示"没有更多"】契约里这个字段是 nullable 的字符串，前端拿
+// 空串在内部表示"没有更多"：契约里这个字段是 nullable 的字符串，前端拿
 // 到 null 就该把「加载更多」收起来。用空串表达的话前端要多判一种情况，
 // 而且空串是一个合法的字符串值，语义上区分不干净。
 func nullableCursor(next string) *string {
@@ -140,44 +140,44 @@ func nullableCursor(next string) *string {
 
 // maxJSONBodyBytes 是 JSON 端点允许的最大请求体字节数。
 //
-// 【为什么需要它】ShouldBindJSON 内部是 json.Decoder，读到 EOF 才停。没有
+// 需要它是因为 ShouldBindJSON 内部是 json.Decoder，读到 EOF 才停。没有
 // 上限时一个几百 MB 的 body（本机脚本跑飞、前端 bug）会被整个解进内存。
 // 上传那条路早就有上限了（Deps.MaxUploadBytes，见 UploadDocument 的注释），
 // 其余端点一直没有，config.go 里"没有上限时几 GB 的请求体在任何拒绝点存在
 // 之前就已经被吃完"那条论证对它们同样成立。
 //
-// 【为什么是常量，不是 platform.Config 的一项】上传上限来自部署配置，因为它
+// 写成常量而不是 platform.Config 的一项：上传上限来自部署配置，因为它
 // 决定"用户能把多大的文件交进来"，是对外承诺；这个值只是"一条 HTTP 请求该
 // 有多小"的防御线。1 MiB 对任何 JSON 端点都远远够用（最长的字段是聊天正文，
 // 前端按字符数计），没有按部署调整的理由，写成常量也就只有一处可看。
 //
-// 【SSE 的 POST 端点也走这条路】SendMessage / StartAgentRun 的响应是流，
-// 请求体却是普通 JSON：限的是**读**，不影响写，1 MiB 也不是流式响应的限制。
+// SSE 的 POST 端点也走这条路：SendMessage / StartAgentRun 的响应是流，
+// 请求体却是普通 JSON：限的是读，不影响写，1 MiB 也不是流式响应的限制。
 //
-// 【为什么 1 MiB 而不是更小】不能小到把合法请求挡在门外。这个值是"整条 body
+// 取 1 MiB 而不是更小，因为不能小到把合法请求挡在门外。这个值是"整条 body
 // 的上限"而不是"某个字段的上限"，所以判断依据是最宽的那个端点（agents 的
 // instruction），1 MiB 大约是 30 万汉字，任何手写配置都到不了。
 const maxJSONBodyBytes int64 = 1 << 20
 
 // bindJSON 把请求体绑进 dst；失败时写好 400 响应并返回 false。
 //
-// 【为什么收敛成一个方法】这段样板原来散在十个 handler 里，承载的是一条策略：
+// 收敛成一个方法，因为这段样板原来散在十个 handler 里，承载的是一条策略：
 // "绑定失败 → 400 + 固定文案 +（对 SSE 端点）必须在 newSSESink 之前"。
 // 散在十处时，改文案或加请求体上限漏掉一处不会有任何编译错误或测试失败。
 // 现在两点都只加在这一处，十个调用点自动一致。
 //
-// 【返回值的约定】false 表示响应已经写过，调用方直接 return，和
+// 返回值的约定：false 表示响应已经写过，调用方直接 return，和
 // parseListParams 同一个形状。SendMessage / StartAgentRun 要特别注意：
 // 这次调用必须在 newSSESink 之前，sink 一构造出来响应就切成 200 + SSE 了，
 // 那时再想回一个 400 Problem 已经来不及。
 func (s *Server) bindJSON(c *gin.Context, dst any) bool {
-	// 【MaxBytesReader 必须在绑定之前包上】ShouldBindJSON 会一路读到 EOF；
+	// MaxBytesReader 必须在绑定之前包上：ShouldBindJSON 会一路读到 EOF；
 	// 等它返回再判长度，超限的 body 已经整个进过内存了，这正是
 	// UploadDocument 里"上限必须在 FormFile 之前设"的同一件事。
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxJSONBodyBytes)
 
 	if err := c.ShouldBindJSON(dst); err != nil {
-		// 【超限和"不是合法 JSON"要分开报】MaxBytesReader 超限返回的是
+		// 超限和"不是合法 JSON"要分开报：MaxBytesReader 超限返回的是
 		// *http.MaxBytesError，文案（"http: request body too large"）是标准库
 		// 内部的说法，对客户端没有意义，换成一句带上限值的，和上传那条路
 		// 一致。gin 的 json 绑定把 Decoder 的错误原样返回、不包一层，
@@ -196,7 +196,7 @@ func (s *Server) bindJSON(c *gin.Context, dst any) bool {
 
 // Readyz 是就绪探针：进程活着之外，还要求数据库能用。
 //
-// 【探测什么、不探测什么】只探这个进程服务每一个请求都离不开的东西，
+// 探测范围只覆盖这个进程服务每一个请求都离不开的东西，
 // 也就是连接池。不探：
 //   - schema_migrations 的版本：它不在请求路径上（运行时没有代码读它），
 //     一次没跑完或 dirty 的迁移是运维要处理的事，不是"这个实例不能干活"。
@@ -207,7 +207,7 @@ func (s *Server) bindJSON(c *gin.Context, dst any) bool {
 //     upstream_llm_error(502) 的形式失败；用探针每几秒去敲一次第三方，
 //     等于把对方的抖动变成"你本地应用挂了"。
 //
-// 【失败为什么不走 s.fail】fail 的 5xx 分支会把 detail 换成"服务内部错误"
+// 失败不走 s.fail，因为 fail 的 5xx 分支会把 detail 换成"服务内部错误"，
 // 那恰恰是就绪探针最需要说清楚的信息（是数据库，不是别的），换掉之后
 // 运维只能去翻日志；而且它按 Error 级别记日志，一个几秒一次的探针会把日志
 // 淹掉。这里直接 writeProblem，和 spa.go 的 NoRoute 404 属于同一类：

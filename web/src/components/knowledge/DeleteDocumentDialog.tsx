@@ -26,17 +26,17 @@ type Props = {
 /**
  * 删除一份文档的确认框（issue #91）。
  *
- * 【和 DeleteKnowledgeDialog 同一套做法，不是"长得像"】破坏性 / 不可逆的
+ * 和 DeleteKnowledgeDialog 同一套做法，不是"长得像"：破坏性 / 不可逆的
  * 操作用 AlertDialog：它的 role 是 `alertdialog`、默认焦点落在取消上，
  * 语义上就是"请先确认"；用 Dialog 的话，两者在读屏软件里念出来是一样的，
  * 用户分不出哪个是危险操作（web/README.md §20）。
  *
- * 【正文必须点明连带代价，不能只写"确定删除吗"】数据库那边文档与分块的
+ * 正文必须点明连带代价，不能只写"确定删除吗"：数据库那边文档与分块的
  * 外键是 ON DELETE CASCADE，向量也跟着走；而这份文档此前已经在参与检索，
  * 删掉之后**同一个问题的回答会变**。用户点之前得知道这件事，事后才发现
  * 检索结果变了是查不出来的那类问题。
  *
- * 【确认按钮文案是"确定"而不是"删除"】和 DeleteKnowledgeDialog / Dify 一致：
+ * 确认按钮文案是"确定"而不是"删除"：和 DeleteKnowledgeDialog / Dify 一致：
  * 红色已经表达了危险性，按钮再重复一遍动词反而啰嗦。
  */
 export function DeleteDocumentDialog({ target, onOpenChange, pending, error, onConfirm }: Props) {

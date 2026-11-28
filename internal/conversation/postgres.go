@@ -72,7 +72,7 @@ func (r *PgRepo) GetConversation(ctx context.Context, q platform.Querier, id uui
 
 // DeleteConversation 见 port.go 的契约。
 //
-// 【为什么不做软删】技术方案 §9 定的是级联硬删（和删除知识库同一条规则）：
+// 不做软删，因为技术方案 §9 定的是级联硬删（和删除知识库同一条规则）：
 // 软删会让"删了的会话还在向量/事件表里被查出来"这种事发生，而那种不一致
 // 不报错。要软删就得连检索与补发那两条路径一起改。
 func (r *PgRepo) DeleteConversation(ctx context.Context, q platform.Querier, id uuid.UUID) error {
@@ -156,7 +156,7 @@ func (r *PgRepo) AppendMessage(ctx context.Context, q platform.Querier, m *Messa
 }
 
 // tokenUsageJSON 把可能为 nil 的 *domain.TokenUsage 序列化成 jsonb 参数。
-// 用户消息没有 token 用量,这里必须能安全地传 nil 进去存成 SQL NULL。
+// 用户消息没有 token 用量，这里必须能安全地传 nil 进去存成 SQL NULL。
 func tokenUsageJSON(tu *domain.TokenUsage) []byte {
 	if tu == nil {
 		return nil
@@ -173,7 +173,7 @@ func tokenUsageJSON(tu *domain.TokenUsage) []byte {
 
 // NextSequenceNo 查当前最大序号后 +1。
 //
-// 【为什么不用独立的计数器表】调用方（Usecase.lockAndWriteInitialMessages）
+// 不引入独立的计数器表，因为调用方（Usecase.lockAndWriteInitialMessages）
 // 已经在 advisory lock 保护的临界区内调用这个方法，直接查
 // max(sequence_no) 在锁的保护下是安全的，不需要像 event_id 那样引入
 // 一张独立的计数器表（event_id 的分配不在这把锁保护范围内）。
@@ -192,7 +192,7 @@ func (r *PgRepo) NextSequenceNo(ctx context.Context, q platform.Querier, convID 
 }
 
 func (r *PgRepo) RecentMessages(ctx context.Context, q platform.Querier, convID uuid.UUID, afterSequenceNo, beforeSequenceNo int64, limit int) ([]*Message, error) {
-	// 【为什么是子查询 + 外层 ASC】要同时满足两件事："最近 limit 条"
+	// 用子查询加外层 ASC，要同时满足两件事："最近 limit 条"
 	// 和"按旧 → 新返回"。直接 ORDER BY sequence_no ASC LIMIT n 拿到的是
 	// 最旧的 n 条，方向对了内容错了；直接 DESC LIMIT n 内容对了方向错。
 	// 内层按 DESC 取最近 n 条，外层重排成 ASC。
@@ -200,7 +200,7 @@ func (r *PgRepo) RecentMessages(ctx context.Context, q platform.Querier, convID 
 	// beforeSequenceNo = 0 表示无上界，sequence_no 从 1 开始分配
 	//（NextSequenceNo 空会话返回 1），0 不可能是一个真实存在的序号。
 	//
-	// 【为什么只挡上界、不加 status <> 'streaming' 谓词】上一轮中断留下的
+	// 只挡上界、不加 status <> 'streaming' 谓词，因为上一轮中断留下的
 	// streaming 行是助手已经生成的真实内容（客户端断开时不会补写完成态），
 	// 按状态过滤会把它从历史里删掉，而 GET /messages 仍然把它展示给用户，
 	// 模型看到的历史会和用户看到的转写不一致。本轮自己的占位行是空内容，
@@ -232,16 +232,16 @@ func (r *PgRepo) RecentMessages(ctx context.Context, q platform.Querier, convID 
 // ListMessagesPage 取一个会话里「比 beforeSequenceNo 更早」的最新 limit 条消息，
 // 按 sequence_no 升序返回（issue #45）。
 //
-// 【为什么是"最新的 limit 条"而不是"最旧的 limit 条"】聊天页打开时应该看到
+// 取"最新的 limit 条"而不是"最旧的 limit 条"，因为聊天页打开时应该看到
 // 最近发生的事。给最旧的 50 条意味着一个 5000 条的会话要翻 100 次才到最新
-// 那是把分页做成了功能退化。翻更多是往**更早**的方向走。
+// 那是把分页做成了功能退化。翻更多是往更早的方向走。
 //
-// 【排序方向陷阱，极易写反】内层必须 DESC 取 limit+1 条，在 DESC 序下切掉
-// 多取的那条（它是最旧的，落在尾部），**然后**才反转成升序返回。
+// 排序方向极易写反：内层必须 DESC 取 limit+1 条，在 DESC 序下切掉
+// 多取的那条（它是最旧的，落在尾部），然后才反转成升序返回。
 // 先反转再切的话切掉的是最新的那条，症状是"每翻一页少一条最新消息"，
 // 而且不报错。test 里有一条"两页拼起来恰好等于全量且升序"的断言钉它。
 //
-// 【不用 keyset 的 (created_at, id) 那一套】sequence_no 由 advisory lock 内
+// 不用 keyset 的 (created_at, id) 那一套，因为 sequence_no 由 advisory lock 内
 // 分配（见 NextSequenceNo），在会话内天然唯一，一个键就够。
 func (r *PgRepo) ListMessagesPage(ctx context.Context, q platform.Querier, convID uuid.UUID, beforeSequenceNo int64, limit int) ([]*Message, bool, error) {
 	rows, err := q.Query(ctx,
@@ -261,7 +261,7 @@ func (r *PgRepo) ListMessagesPage(ctx context.Context, q platform.Querier, convI
 		return nil, false, err
 	}
 
-	// 【先切再反转】DESC 序下多取的那条在最尾。
+	// 先切再反转：DESC 序下多取的那条在最尾。
 	hasMore := len(msgs) > limit
 	if hasMore {
 		msgs = msgs[:limit]
@@ -293,7 +293,7 @@ func (r *PgRepo) MessagesAfter(ctx context.Context, q platform.Querier, convID u
 
 // LatestSequenceNo 只数已定稿（status = 'completed'）的行。
 //
-// 【为什么排除生成中的占位行】每轮 send 先把助手消息以空内容、
+// 排除生成中的占位行，因为每轮 send 先把助手消息以空内容、
 // status='streaming' 落库占位（usecase.go），这一行此刻的正文还没有定稿。
 // 如果它算进水位，摘要任务就会在一个空占位行上被触发、还可能把
 // covered_until_sequence_no 推过它，生成结束后写进去的正文既不在摘要里，
@@ -317,16 +317,16 @@ func (r *PgRepo) LatestSequenceNo(ctx context.Context, q platform.Querier, convI
 // SummaryMaintenanceCandidates 实现「哪些会话的摘要该更新了 + 更新它需要的
 // 三个输入」，一条 JOIN 替代原来的 2N 次往返（issue #118）。
 //
-// 【判据写在 WHERE 里，不要拿回 Go 里筛】"latest - covered_until >= 门槛"
+// 判据写在 WHERE 里，不拿回 Go 里筛："latest - covered_until >= 门槛"
 // 就是筛选本身：放在 SQL 里，返回的行数只和真正要维护的会话数有关；拿回
 // Go 里筛，虽然省掉了往返，却仍然要把每个会话的两行都传一遍。
 //
-// 【内连接而不是 LEFT JOIN messages】没有已定稿消息的会话（刚建的、或者
+// 用内连接而不是 LEFT JOIN messages：没有已定稿消息的会话（刚建的、或者
 // 只有一条 streaming 占位行的）在聚合子查询里根本没有行，内连接自然把它们
 // 排除，这正是 LatestSequenceNo 返回 0、门槛判不过的效果，不需要额外的
 // COALESCE 兜底。
 //
-// 【ORDER BY updated_at DESC】整表扫描被 job 超时截断时（platform 的
+// 按 updated_at DESC 排：整表扫描被 job 超时截断时（platform 的
 // periodicTaskTimeout 是 30 分钟），排在前面的是最近活跃的会话，用户此刻
 // 最可能在等的就是它们。顺序本身不影响正确性，只影响被截断时的取舍。
 func (r *PgRepo) SummaryMaintenanceCandidates(ctx context.Context, q platform.Querier, triggerMessages int64) ([]*SummaryCandidate, error) {
@@ -401,12 +401,12 @@ func (r *PgRepo) PreferenceExtractionCandidates(ctx context.Context, q platform.
 
 // PruneConversationEvents 删掉保留窗口之外的事件行（issue #98）。
 //
-// 【为什么是一整条 DELETE，不分批】保留窗口由 retention.go 的 eventsRetention
+// 用一整条 DELETE 而不分批，是因为保留窗口由 retention.go 的 eventsRetention
 // 定义，而它在稳态下只让这张表装下"最近 24 小时、且已经攒过批的事件"，
 // 本地单机一天的量。分批删除要自己维护游标、还要处理"删到一半失败"，
 // 换来的是省下一次本来就很快的删除。
 //
-// 【没有 created_at 索引，这是一次顺序扫描】主键是 (conversation_id,
+// 没有 created_at 索引，这是一次顺序扫描。主键是 (conversation_id,
 // event_id)，服务的是按会话续传（唯一的热路径）。为剪枝加的索引要一条新迁移，
 // 不在本包范围内；而这张表被窗口限制在有限规模，删一次是毫秒级。
 func (r *PgRepo) PruneConversationEvents(ctx context.Context, q platform.Querier, before time.Time) (int64, error) {
@@ -546,7 +546,7 @@ func (r *PgRepo) EventsAfter(ctx context.Context, q platform.Querier, convID uui
 }
 
 func (r *PgRepo) ReserveIdempotencyKey(ctx context.Context, q platform.Querier, rec *IdempotencyRecord, expiredBefore time.Time) error {
-	// 【清理与插入必须同一次调用】两次并发预留如果各自「先清理、再插入」，
+	// 清理与插入必须在同一次调用里：两次并发预留如果各自「先清理、再插入」，
 	// 中间会有一个两边都没覆盖到的窗口。调用方在 WithConversationLock 的
 	// 事务里调这个方法，两者就天然原子。
 	if _, err := q.Exec(ctx,
@@ -644,8 +644,8 @@ func (r *PgRepo) UpsertSummary(ctx context.Context, q platform.Querier, s *Summa
 }
 
 // extractEventType 从 SSE 事件的 JSON payload 里取出 "type" 字段。
-// Usecase 写入时把 {"type": "...", ...} 整个当 payload 存,这里只是
-// 读回来时把类型摘出来单独放进 Event.Type,方便调用方按类型分支处理，
+// Usecase 写入时把 {"type": "...", ...} 整个当 payload 存，这里只是
+// 读回来时把类型摘出来单独放进 Event.Type，方便调用方按类型分支处理，
 // 不用每次都自己解析一遍 JSON。
 func extractEventType(payload []byte) string {
 	var probe struct {
@@ -686,7 +686,7 @@ func NewPgLockedWriter(pool *pgxpool.Pool) *PgLockedWriter {
 // 加一个固定盐值是为了和"将来别的功能也用 advisory lock、但传的
 // 恰好是同一个 bigint"这种巧合冲突的概率进一步降低（虽然本项目
 // 目前只有这一处用到 advisory lock）。
-const lockKeySalt = 0x636f6e766f // "convo" 的十六进制近似,纯粹是个容易辨认的常数
+const lockKeySalt = 0x636f6e766f // "convo" 的十六进制近似，纯粹是个容易辨认的常数
 
 func (w *PgLockedWriter) WithConversationLock(ctx context.Context, convID uuid.UUID, fn func(q platform.Querier) error) error {
 	conn, err := w.pool.Acquire(ctx)

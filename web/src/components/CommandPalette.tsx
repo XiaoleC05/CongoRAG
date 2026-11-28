@@ -22,20 +22,20 @@ import { cn } from '@/lib/utils'
 /**
  * 全局命令面板（⌘K / Ctrl+K）。
  *
- * 【为什么需要它】这个应用有 6 个页面 + 三类实体（知识库/会话/Agent），
+ * 命令面板是必要的。这个应用有 6 个页面 + 三类实体（知识库/会话/Agent），
  * 找东西的路径全是"先回列表页、再翻、再点"。命令面板把"我要去 X"
  * 压缩成一次输入；⌘K 是这类产品里用户已经形成肌肉记忆的入口。
  *
- * 【为什么挂在 AppLayout 而不是每个页面各挂一个】快捷键要在**任何页面**
+ * 它挂在 AppLayout 而不在每个页面各挂一个，因为快捷键要在**任何页面**
  * 都能用；挂在布局路由上只注册一次监听，切页也不会重建。
  *
- * 【为什么数据 hooks 放在 PaletteBody 里、且只在打开时才挂载】
+ * 数据 hooks 放在 PaletteBody 里，且只在打开时才挂载。
  * Dialog 关闭时 Radix 根本不渲染 Content，PaletteBody 因此不挂载，
  * 知识库/会话/Agent 三个列表查询也就不会在每次打开页面时被"顺手拉一遍"。
  * 面板打开时这三个 hook 读的都是 TanStack Query 的缓存（页面大多已经拉过），
  * 不额外增加首屏请求。
  *
- * 【为什么不做"搜索所有消息内容"】那需要全文检索端点；现在拿不到就是拿不到，
+ * 这里不做"搜索所有消息内容"。那需要全文检索端点；现在拿不到就是拿不到，
  * 做成本地过滤已加载的消息会给出"搜不到 = 不存在"的假结论。面板只搜
  * **导航目标与实体名**（知识库名、会话标题、Agent 名），范围写在 placeholder 里。
  */
@@ -60,7 +60,7 @@ const GROUP_LIMIT = 5
 /**
  * 子序列模糊匹配（大小写不敏感）。
  *
- * 【为什么是子序列而不是 includes】"zl" 能命中"知识库列表"这种中文缩写场景、
+ * 匹配用子序列而不是 includes。"zl" 能命中"知识库列表"这种中文缩写场景、
  * 也能命中路径片段；includes 要求连续匹配，实际用起来会很挫。
  * 代价是误命中更多，对命令面板来说"多给一条"比"搜不到"好。
  */
@@ -84,7 +84,7 @@ type Props = {
   /**
    * 是否由组件自己注册 ⌘K/Ctrl+K。
    *
-   * 【默认 true，AppLayout 里传 false】面板是懒加载 chunk：chunk 还没到时组件
+   * 默认 true，AppLayout 里传 false。面板是懒加载 chunk：chunk 还没到时组件
    * 根本没挂载，快捷键也就注册不上，用户首屏后就按 ⌘K 会遇到"没反应"。
    * 所以真实应用里由布局层（一定已加载）注册快捷键，组件这里只在测试/独立
    * 使用时才自己注册。两处同时注册会切换两次（开了又关），所以要能关掉。
@@ -104,7 +104,7 @@ export function CommandPalette({ open, onOpenChange, shortcutEnabled = true }: P
     wasOpen.current = open
   }, [open])
 
-  // 【快捷键注册在 window 上】面板要能从任何页面被叫出来；侧栏按钮只是
+  // 快捷键注册在 window 上。面板要能从任何页面被叫出来；侧栏按钮只是
   // 同一个动作的可见入口，不是唯一入口。
   useEffect(() => {
     if (!shortcutEnabled) return
@@ -126,7 +126,7 @@ export function CommandPalette({ open, onOpenChange, shortcutEnabled = true }: P
         className="top-[12%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-lg"
         showCloseButton={false}
         aria-modal="true"
-        // 【关闭后焦点回到打开它的元素】没有 DialogTrigger（入口在侧栏/快捷键里），
+        // 关闭后把焦点还给打开它的那个元素。这里没有 DialogTrigger（入口在侧栏/快捷键里），
         // Radix 不知道该还给谁，默认会落到 body，键盘用户按 Esc 后下一次 Tab
         // 会从页面开头重新走。这里显式还回去。
         onCloseAutoFocus={(event) => {
@@ -148,7 +148,7 @@ export function CommandPalette({ open, onOpenChange, shortcutEnabled = true }: P
 /**
  * 面板主体（输入框 + 分组列表）。
  *
- * 【为什么单独一层】它只用数据 hooks；拆出来之后"关闭即不挂载"能让三个
+ * 单独一层是为了只让它用数据 hooks。拆出来之后"关闭即不挂载"能让三个
  * 列表查询跟着停掉（见文件头注释）。
  */
 function PaletteBody({ onClose }: { onClose: () => void }) {
@@ -233,7 +233,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
     let flat = 0
     const built: Array<{ name: GroupName; items: Array<{ item: PaletteItem; index: number }> }> = []
     for (const name of GROUP_ORDER) {
-      // 【页面组不截断】它是一个封闭集合（数量 = 侧栏项数）。截断它等于
+      // 页面组不截断。它是一个封闭集合（数量 = 侧栏项数）。截断它等于
       // "某个侧栏能进的页面在面板里搜不到"，用户只能靠背路径，这不是
       // 截断想省的那点滚动。动态实体（知识库/会话/Agent）才需要每组截断。
       const limit = name === '页面' ? NAV.length : GROUP_LIMIT

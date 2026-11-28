@@ -28,7 +28,7 @@ const problemContentType = platform.ProblemContentType
 
 // writeProblem 按 RFC 7807 写出错误响应。
 //
-// 【为什么是个薄适配层】实现是 platform.WriteProblem：中间件的错误体
+// 为什么是个薄适配层：实现是 platform.WriteProblem：中间件的错误体
 // （OriginCheck / Recovery）也要按契约写，而它不能 import 本包（方向反了，
 // 本包依赖 platform）。两边各写一份的话，媒体类型、status 字段、
 // Cache-Control 漏在某一条路径上不会编译失败，只会让客户端在那条路径上
@@ -71,9 +71,9 @@ func (s *Server) fail(c *gin.Context, err error) {
 		return
 	}
 
-	// 4xx 走这里。detail 是给【调用方】看的，只取最内层那句。
+	// 4xx 走这里。detail 是给调用方：看的，只取最内层那句。
 	//
-	// 【为什么不用 err.Error()】错误一路上来被 %w 包了好几层，
+	// 为什么不用 err.Error()：错误一路上来被 %w 包了好几层，
 	// err.Error() 是所有层拼起来的整串：
 	//
 	//	"rename knowledge base <id>: knowledge base <id>: not found"
@@ -115,12 +115,12 @@ func innermostMessage(err error) string {
 	return platform.InnermostMessage(err)
 }
 
-// BindErrorHandler 处理【生成器包装层】的参数绑定失败。
+// BindErrorHandler 处理生成器包装层：的参数绑定失败。
 //
 // 什么时候会走到这里：路径参数格式不对（如 /knowledge-bases/not-a-uuid），
 // 在进入 handler 之前就被 generated.go 的包装层拦下。
 //
-// 【为什么必须传它】不传的话会落到 oapi-codegen 的默认分支：
+// 为什么必须传它：不传的话会落到 oapi-codegen 的默认分支：
 //
 //	c.JSON(statusCode, gin.H{"msg": err.Error()})
 //
@@ -135,7 +135,7 @@ func BindErrorHandler(c *gin.Context, err error, statusCode int) {
 		typ, title = "internal_error", "服务内部错误"
 	}
 
-	// 【不能直接用 err.Error()】生成器拼出来的原文长这样：
+	// 不能直接用 err.Error()：生成器拼出来的原文长这样：
 	//
 	//	Invalid format for parameter id: parsing value: invalid UUID length: 10
 	//
@@ -179,13 +179,13 @@ func bindErrorDetail(err error) string {
 	return "参数 " + name + " 的格式不正确"
 }
 
-// classify 把 error 翻译成 (HTTP 状态码, Problem.type, Problem.title)。
+// classify 把 error 翻译成 (HTTP 状态码， Problem.type, Problem.title)。
 //
 // 只有两档在这里特判，其余全部走 platform.Classify，REST 的 Problem.type
 // 和 SSE error 帧的 type 共用那一张表，同一个错误不会在实时帧里是 conflict、
 // 在断线重放里变成 internal_error（issue #112）。
 //
-// 【为什么这两档不能挪到 platform】ctxmgr.ErrOverflow 和
+// 为什么这两档不能挪到 platform：ctxmgr.ErrOverflow 和
 // llm.ErrEmbeddingResetRequired 是那两个包自己的领域概念，而它们都依赖
 // platform（反向 import 会成环），platform.Classify 认不了，和 conversation
 // 的 eventErrorType 特判 context_overflow 是同一个理由。两档都必须排在前面：

@@ -1,13 +1,13 @@
 // resolve.mjs，eval 的"真相校对"层：把数据集里的人写锚点，落到语料的具体文件上。
 //
-// 【为什么锚点不是 chunk_id】分块的 id 是每行 uuid.New() 现生成的
+// 为什么锚点不是 chunk_id：分块的 id 是每行 uuid.New() 现生成的
 // （internal/retrieval/postgres.go），而重建索引走的是"先删后插"
 // （internal/retrieval/usecase.go），所以每次重新处理、每次重新上传、
 // 每次任务重试，同一段内容都会换一个新的 id。把它写进数据集，等于把
 // 数据集绑死在一次特定的索引状态上，换一次 embedding 模型就全红。
 // 跨运行稳定的只有分块的内容，所以锚点是内容片段。
 //
-// 【为什么不在这里连数据库】锚点要拿来比对的东西是 citation 事件里的
+// 为什么不在这里连数据库：锚点要拿来比对的东西是 citation 事件里的
 // snippet，而 snippet 填的就是分块的完整正文
 // （internal/ctxmgr/usecase.go 的 Snippet: c.Content）。整个比对在
 // 内存里就能做完，不需要 psql、不需要 docker exec，也就不需要把
@@ -38,7 +38,7 @@ export class DatasetError extends Error {}
 
 // normalizeNewlines 把 CRLF / CR 统一成 LF。
 //
-// 【为什么这里也要做一遍】服务端 parseAndChunk 第一步就是 normalizeNewlines，
+// 为什么这里也要做一遍：服务端 parseAndChunk 第一步就是 normalizeNewlines，
 // 所以分块正文里的换行永远是 LF。如果语料文件在磁盘上是 CRLF（Windows 上
 // core.autocrlf=true 的默认后果），不归一化的话：锚点比对会失败（文件里是
 // \r\n、snippet 里是 \n），指纹也会因为一次 checkout 而变。归一化之后，
@@ -89,7 +89,7 @@ export function defaultDatasetPath() {
 
 // normalizeCorpus 把一份语料里的换行统一掉。
 //
-// 【为什么指纹和锚点比对都先过这一步】换行风格是磁盘/checkout 的属性，
+// 为什么指纹和锚点比对都先过这一步：换行风格是磁盘/checkout 的属性，
 // 不是内容的属性：git 的 core.autocrlf 能让同一份文件在不同机器上一个是
 // CRLF 一个是 LF。如果不过这一步，"指纹变了"和"锚点找不到了"都会在纯粹的
 // 换行差异上误报。服务端的切分也做同一件事（pipeline.go 的
@@ -103,7 +103,7 @@ function normalizeCorpus(corpus) {
 // 算法：文件名排序 → 每个文件算 sha256(文件名 + "\n" + 内容) → 把这些
 // 十六进制摘要用 \n 连起来再算一次 sha256。
 //
-// 【为什么先排序、为什么名字要参与哈希】排序让结果与 readdir 的返回顺序
+// 为什么先排序、为什么名字要参与哈希：排序让结果与 readdir 的返回顺序
 // 无关（不同文件系统、不同平台给出的顺序不一样）。名字参与哈希让"把
 // 内容从 a.md 挪到 b.md"这种改动能被识别出来，只算内容的话，重命名
 // 文件是看不见的。
@@ -152,7 +152,7 @@ export function anchorFiles(anchor, corpus) {
 
 // corpusChunkEstimate 粗略估一下这份语料会被切成多少个分块。
 //
-// 【为什么只估不精确】它模拟的是 pipeline.go 的贪心装段落，但没有跑 Go
+// 为什么只估不精确：它模拟的是 pipeline.go 的贪心装段落，但没有跑 Go
 // 代码，所以只用于报告里的量级提示（"语料只有几个分块时 K=5 会退化成
 // 全返回"）。真正的分块数以服务端为准，报告里另有一个观测值。
 export function corpusChunkEstimate(corpus) {
@@ -252,7 +252,7 @@ export function validateDataset(dataset, corpus, opts = {}) {
 
 // resolveAnchors 把每个 answerable 问题映射到它锚点命中的语料文件。
 //
-// 【为什么不让人手写文件名】数据集里再写一遍文件名，等于把"这段文字属于
+// 为什么不让人手写文件名：数据集里再写一遍文件名，等于把"这段文字属于
 // 哪个文件"这个事实存了两份，改语料时必然有一份忘了改。文件名是从锚点
 // 反查出来的，只有一份真相。
 export function resolveAnchors(dataset, corpus) {

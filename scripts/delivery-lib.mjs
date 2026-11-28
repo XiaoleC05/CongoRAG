@@ -2,13 +2,13 @@
 /**
  * 交付形态（启动包那套环境）的共用工具（issue #73 / #74）。
  *
- * 【为什么要有这个文件】upgrade.mjs 与 rollback.mjs 各要一半同样的东西：
+ * 要有这个文件，因为 upgrade.mjs 与 rollback.mjs 各要一半同样的东西：
  * 调 docker compose、走容器执行 psql/pg_dump、读写真有 `.env` 文件、
  * 解析卷名与镜像 tag。抄两遍的下场不是"多写几十行"，是**两边对同一件事
  * 给出不同答案**，比如一个按容器名找 postgres、另一个按 compose 服务名找，
  * 在"用户手工起过同名容器"这个场景下就会一个成功一个失败。
  *
- * 【这里的东西全部只读或幂等，没有一步会改用户的数据】写动作留在两个
+ * 这里的东西全部只读或幂等，没有一步会改用户的数据。写动作留在两个
  * 脚本里，这样"回滚会清库"这种话只有一个地方需要核对。
  */
 
@@ -18,7 +18,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join, resolve } from 'node:path'
 import { crc32 } from 'node:zlib'
 
-// 【这个上限不是随便写的】pg_dump 的自定义格式输出会整个进内存
+// 这个上限不是随便写的：pg_dump 的自定义格式输出会整个进内存
 // （见 dumpDatabase 的注释），一个几百 MB 的库会直接撞上默认的 1MB 上限，
 // 报一句和真实原因无关的 "maxBuffer length exceeded"。1 GiB 远大于本项目
 // 面向的"个人知识库"规模（32 MiB 单文件上限、几百份文档），又还留着上限。
@@ -80,12 +80,12 @@ export function runWithInput(cmd, args, input) {
 /**
  * 构造一个"在这个目录里跑 compose"的调用器。
  *
- * 【为什么每条命令都显式带 -f】不写 -f 的话 compose 从**当前工作目录**
+ * 每条命令都显式带 -f，因为不写 -f 的话 compose 从**当前工作目录**
  * 往上找 docker-compose.yml，而升级脚本的工作目录可能是仓库根（`make upgrade`
  * 就是），也可能是解压出来的启动包目录。写死 -f <dir>/docker-compose.yml
  * 让两种场合都成立。
  *
- * 【为什么还带 --project-directory】compose 的 `.env` 是按 -f 所在目录找的，
+ * 还带 --project-directory：compose 的 `.env` 是按 -f 所在目录找的，
  * 但相对路径的挂载点是按 project directory 解析的。两者都指到同一个目录，
  * 行为才和"用户 cd 进去再 docker compose up"完全一致，否则会出现
  * "脚本说起来了、用户自己敲却起不来"这种最难查的差异。
@@ -126,7 +126,7 @@ export function pgSqlOn(container, database, query) {
 /**
  * 把 `docker inspect` 模板的输出解析成卷名。
  *
- * 【为什么单独一个函数】"空"在这条路径上有三种来源：容器不在（`tryRun` 给的是
+ * 单独一个函数，因为"空"在这条路径上有三种来源：容器不在（`tryRun` 给的是
  * null）、destination 没有匹配的挂载（模板输出一串空行）、以及真的取到了名字。
  * 三者必须归成同一个结论（null / 名字），而这段判断是本模块里**唯一能脱离
  * docker 被测的部分**，volumeNameOf 剩下的工作只是把命令输出喂进来。
@@ -140,7 +140,7 @@ export function parseVolumeName(raw) {
 /**
  * 从一个容器上挂到 <destination> 的卷里取出卷名。读不到返回 null。
  *
- * 【为什么不按 `docker volume ls` 猜名字】卷名默认是
+ * 不按 `docker volume ls` 猜名字：卷名默认是
  * `<compose 项目名>_<卷名>`，而项目名会随 `name:` 字段、目录名、
  * `-p` 参数变。用 `docker inspect` 读**实际挂上去的那个**，是唯一不受
  * 这些规则影响的做法。
@@ -174,7 +174,7 @@ export function sha256File(path) {
 /**
  * 读真 `.env` 文件的键值（不引 shell、不引 dotenv）。
  *
- * 【只认 KEY=VALUE，不处理引号与 ${} 展开】这是刻意的：升级脚本只需要
+ * 只认 KEY=VALUE，不处理引号与 ${} 展开，这是刻意的：升级脚本只需要
  * 读 CONGORAG_VERSION 和 CONGORAG_DB_URL 两个值，而这两个在
  * .env.example 里的写法就是裸值。真要做完整的 dotenv 解析，就得把
  * "引号怎么剥""变量怎么展开"这些规则也实现一遍，而它们和 compose 自己的
@@ -197,7 +197,7 @@ export function readEnvFile(path) {
 /**
  * 就地改 `.env` 里某一个键的值；键不存在就追加到末尾。
  *
- * 【为什么是"就地改"而不是重写整个文件】用户会在 .env 里写注释、留自己
+ * 这里就地改而不重写整个文件：用户会在 .env 里写注释、留自己
  * 记的笔记。重写会把它们全抹掉，而这是一次升级里最不该发生的事，
  * 用户下次打开那个文件会认不出来。
  */
@@ -230,16 +230,16 @@ export function defaultBackupRoot(dir) {
 /**
  * 在 backupRoot 下挑最新的一份备份目录。
  *
- * 【按清单里的 createdAt 排，不按目录名】目录名是 `--backup-dir` 给什么就是
+ * 按清单里的 createdAt 排序而不按目录名，目录名是 `--backup-dir` 给什么就是
  * 什么，用户手工挪一下、解压一次就不可信了；清单里的时间戳是升级脚本自己
  * 写下来的，描述的是"这份备份是什么时候做的"，那才是"新"的定义。
  *
- * 【为什么把读不出清单的收集起来、而不是直接跳过】回滚是最后一次机会。把一份
+ * 把读不出清单的收集起来而不直接跳过，因为回滚是最后一次机会。把一份
  * "看起来是备份、但清单读不出来"的目录悄悄跳过、退回到更旧的一份，用户以为在
  * 还原 A、实际还原了 B，那比停下来把话说清楚糟得多。这里只负责收集，怎么处理
  * 由 rollback.mjs 定（它才是面向用户的那一端）。
  *
- * 【没有 manifest.json 的不算"损坏"】那种目录根本不是备份（可能是用户自己放的
+ * 没有 manifest.json 的不算"损坏"，那种目录根本不是备份（可能是用户自己放的
  * 东西），损坏指的是"看起来是备份、但读不出来"。
  *
  * @returns {{dir: string|null, corrupt: {path: string, reason: string}[]}}
@@ -255,7 +255,7 @@ export function pickNewestBackup(root) {
     if (!existsSync(manifestPath)) continue
     try {
       const createdAt = JSON.parse(readFileSync(manifestPath, 'utf8')).createdAt
-      // 【缺 createdAt 也要当成损坏】排序靠它，undefined 会让比较器抛
+      // 缺 createdAt 也要当成损坏，排序靠它，undefined 会让比较器抛
       // "Cannot read properties of undefined"，那正是这个函数要避免的那种
       // 莫名其妙的崩法，换成一条能读懂的理由。
       if (typeof createdAt !== 'string' || !createdAt) {
@@ -274,18 +274,18 @@ export function pickNewestBackup(root) {
 
 // ── zip ─────────────────────────────────────────────────────────
 //
-// 【为什么要自己写 zip】启动包要求是 .zip（issue #73），而少一个依赖比多一个
+// 自己写 zip：启动包要求是 .zip（issue #73），而少一个依赖比多一个
 // 重要：node 没有内置的 zip，`zip` 命令在 Windows 上不一定有（Git Bash 通常
 // 不带），而 Windows 自带的 bsdtar 能写 zip、Linux 的 GNU tar 不能，三平台
 // 找不到一个共同的命令。仓库里已经有"不依赖 gh、不装额外工具"的先例
 //（见 scripts/release.mjs 的文件头），这里沿用。
 //
-// 【为什么只用 store（不压缩）】包里体积的 99% 是 docker save 出来的
+// 只用 store 而不压缩：包里体积的 99% 是 docker save 出来的
 // images/*.tar.gz，它已经压缩过了，再 deflate 一遍是纯浪费。为了剩下的
 // 几个文本文件引第二条代码路径（method=8 + 压缩/未压缩两套尺寸字段）不值。
 // 于是整包 store：实现只有"写头部 + 拼字节"这一段，没有分支可写错。
 //
-// 【Node 22 自带 crc32】`zlib.crc32`（Node ≥ 22.2）。自己查表算 CRC 是一段
+// Node 22 自带 crc32，也就是`zlib.crc32`（Node ≥ 22.2）。自己查表算 CRC 是一段
 // 容易写错又难自证的代码，这里不必写。
 
 const ZIP_LOCAL_SIG = 0x04034b50
@@ -307,7 +307,7 @@ function dosTimestamp(d) {
  * @returns {{bytes: number, count: number}}
  */
 export function writeZip(outPath, entries) {
-  // 【64K 个文件 / 4 GiB 的上限要显式挡】不挡的话超限会写出一个**看起来正常、
+  // 64K 个文件 / 4 GiB 的上限要显式挡，不挡的话超限会写出一个**看起来正常、
   // 解压时报错**的包，而那是给用户的东西，失败发生在他们那边。
   if (entries.length > 0xffff) {
     fail(`zip 里超过 65535 个文件（${entries.length} 个），这个简易实现不支持 zip64。`)

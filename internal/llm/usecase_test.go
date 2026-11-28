@@ -139,7 +139,7 @@ func (f *fakeSecretBox) Seal(plaintext []byte) ([]byte, error) {
 func (f *fakeSecretBox) Open(ciphertext []byte) ([]byte, error) {
 	prefix := []byte(fakeSealPrefix)
 	if len(ciphertext) < len(prefix) || string(ciphertext[:len(prefix)]) != fakeSealPrefix {
-		return nil, platform.ErrInvalid // 复用现成的 sentinel,不新造一个只在测试里用的错误
+		return nil, platform.ErrInvalid // 复用现成的 sentinel，不新造一个只在测试里用的错误
 	}
 	return ciphertext[len(prefix):], nil
 }
@@ -199,9 +199,9 @@ func (f *fakeRegistry) ResolveChatEndpoint(ctx context.Context, modelID string) 
 	return "", "", "", errors.New("fakeRegistry.ResolveChatEndpoint: not implemented, this test should not reach here")
 }
 
-// fakeQuerier 是 platform.Querier 的假实现,只记录被执行过的 SQL,
+// fakeQuerier 是 platform.Querier 的假实现，只记录被执行过的 SQL，
 // 不真的连数据库。alterVectorColumns 现在先查两件事（列类型、非 NULL
-// 向量行数）再决定要不要 ALTER,所以 QueryRow 也得能应答。
+// 向量行数）再决定要不要 ALTER，所以 QueryRow 也得能应答。
 type fakeQuerier struct {
 	execSQL  []string
 	failExec bool
@@ -261,8 +261,8 @@ func (f *fakeQuerier) tableFor(sql string, args []any) string {
 	return ""
 }
 
-// fakeRow 按目标类型分派：列类型查回 *string,行数查回 *int。
-// 这两种目标在 alterVectorColumns 里就是唯一的两种,不再多加一层开关。
+// fakeRow 按目标类型分派：列类型查回 *string，行数查回 *int。
+// 这两种目标在 alterVectorColumns 里就是唯一的两种，不再多加一层开关。
 type fakeRow struct {
 	str string
 	num int
@@ -287,10 +287,10 @@ func (r fakeRow) Scan(dest ...any) error {
 	return nil
 }
 
-// fakeTxManager 直接调用 fn,不模拟真正的提交/回滚。
+// fakeTxManager 直接调用 fn，不模拟真正的提交/回滚。
 //
-// 【这意味着什么】用它测出来的"Bootstrap 出错时返回了 error"是可信的，
-// 那是 Bootstrap 自己的控制流。但"出错时数据被回滚了"这条**不能**靠
+// 用它测出来的"Bootstrap 出错时返回了 error"是可信的，
+// 那是 Bootstrap 自己的控制流。但"出错时数据被回滚了"这条不能靠
 // 这个假实现验证：fakeConfigRepo 的 map 一旦被写入就不会自动撤销，
 // 真正的回滚行为由 platform.txManager（真的 Postgres 事务）保证，
 // 那部分留给连真实数据库的集成测试（见 postgres_integration_test.go）。
@@ -304,9 +304,9 @@ func (f *fakeTxManager) InTx(ctx context.Context, fn func(q platform.Querier) er
 	return fn(f.q)
 }
 
-// newTestUsecase 组一套全假的依赖,外加一个可断言的 fakeQuerier。
+// newTestUsecase 组一套全假的依赖，外加一个可断言的 fakeQuerier。
 //
-// 【第六个参数（重新索引端口）传 nil】绝大多数用例走的是"拒绝"路径，那里
+// 第六个参数（重新索引端口）传 nil：绝大多数用例走的是"拒绝"路径，那里
 // 根本到不了入队。要验证重建的用例直接给返回的 uc 赋一个假的 reindexer
 // （同包，字段可写），比给这个构造器再加一个参数要少改十几处调用点。
 func newTestUsecase(repo *fakeConfigRepo, box *fakeSecretBox, reg *fakeRegistry, q *fakeQuerier) *Usecase {
@@ -332,7 +332,7 @@ func validBootstrapRequest() BootstrapRequest {
 // Bootstrap
 // ════════════════════════════════════════════════════════════════
 
-// 【校验用的值和落库的值必须是同一个】validateBootstrapRequest 用
+// 校验用的值和落库的值必须是同一个：validateBootstrapRequest 用
 // strings.TrimSpace 之后的串去查 ValidTokenizerTypes，而 newTokenizer
 // （tokenizer.go）拿的是原值、不做 trim。落库时如果不 trim，" cl100k_base "
 // 这一类的输入会通过校验、引导页照常 201，然后在之后每一条消息上失败，
@@ -367,13 +367,13 @@ func TestBootstrap_Success(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, result)
 
-	// 探测确实用了表单上的原始字段,不是别的来源。
+	// 探测确实用了表单上的原始字段，不是别的来源。
 	assert.True(t, reg.probed)
 	assert.Equal(t, req.BaseURL, reg.lastBaseURL)
 	assert.Equal(t, req.APIKey, reg.lastAPIKey)
 	assert.Equal(t, req.EmbeddingModelID, reg.lastEmbeddingID)
 
-	// Provider 落库,且能用 fakeSecretBox 解出原始 Key，
+	// Provider 落库，且能用 fakeSecretBox 解出原始 Key，
 	// 验证的是"确实调用了 Seal"，不是真实密码学强度（那是 secretbox_test.go 的事）。
 	require.Contains(t, repo.providers, result.Provider.ID)
 	ciphertext := repo.keys[result.Provider.ID]
@@ -381,7 +381,7 @@ func TestBootstrap_Success(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, req.APIKey, string(plain))
 
-	// 两个 Model 都落库,类型和维度对得上。
+	// 两个 Model 都落库，类型和维度对得上。
 	require.Contains(t, repo.models, result.ChatModel.ID)
 	require.Contains(t, repo.models, result.EmbeddingModel.ID)
 	assert.Equal(t, KindChat, repo.models[result.ChatModel.ID].Kind)
@@ -391,7 +391,7 @@ func TestBootstrap_Success(t *testing.T) {
 
 	// chat 模型的能力位原样保留。
 	assert.Equal(t, req.ChatModel.Capabilities, repo.models[result.ChatModel.ID].Capabilities)
-	// embedding 模型的能力位是 Bootstrap 自己填的,不是表单传的。
+	// embedding 模型的能力位是 Bootstrap 自己填的，不是表单传的。
 	assert.True(t, repo.models[result.EmbeddingModel.ID].Capabilities.Embedding)
 
 	// 两张表的 ALTER + 建索引都跑了。
@@ -409,7 +409,7 @@ func TestBootstrap_Success(t *testing.T) {
 // 取消引导/再次引导时最危险的一条：列类型已经是对的（比如同一套配置
 // 保存第二次），那条 ALTER 必须一条都不跑。
 //
-// 【为什么这条是回归测试】USING NULL 让 ATColumnChangeRequiresRewrite 恒为
+// 这条被留成回归测试，是因为 USING NULL 让 ATColumnChangeRequiresRewrite 恒为
 // true，即使目标 typmod 和当前完全相同，这条 ALTER 也会重写整张表并把
 // 所有向量置成 NULL。所以"列已经是 halfvec(1024) 且表里有 12 行向量"这个
 // 场景，修复前会静默清空整库向量；修复后只留下两条幂等的 CREATE INDEX。
@@ -480,8 +480,8 @@ func TestBootstrap_RefusesToWipeExistingVectors(t *testing.T) {
 			result, err := uc.Bootstrap(context.Background(), validBootstrapRequest())
 
 			assert.Nil(t, result)
-			// 【#39 之后用的是本包的 sentinel，不再是 platform.ErrConflict】
-			// 语义也变了：从"拒绝到底"变成"需要用户明确同意"，前端按这个
+			// #39 之后用的是本包的 sentinel，不再是 platform.ErrConflict，
+			// 语义也跟着变了：从"拒绝到底"变成"需要用户明确同意"，前端按这个
 			// type 弹确认框，带 allowEmbeddingReset 重发一次就能继续。
 			// 它仍然映射成 HTTP 409（见 problem.go 的 classify），所以
 			// "调用方要知道这是配置与已有数据的冲突"这条没有变。
@@ -502,7 +502,7 @@ func TestBootstrap_RefusesToWipeExistingVectors(t *testing.T) {
 	}
 }
 
-// 【维度没变、换的是模型：也必须拒绝】这是只看列类型会漏掉的那一条。
+// 维度没变、换的是模型，这种情况也必须拒绝：它是只看列类型会漏掉的那一条。
 // 探测出来的维度与列上已有的维度相同，format_type 一比"什么都不用做"，
 // 于是新的 model 行照写、Bootstrap 返回 201，可检索谓词
 // embedding_model = $2 里的 $2 已经是新模型名，库里每一行都还是旧模型名，
@@ -522,7 +522,7 @@ func TestBootstrap_RefusesWhenVectorsComeFromAnotherModel(t *testing.T) {
 	result, err := uc.Bootstrap(context.Background(), validBootstrapRequest())
 
 	assert.Nil(t, result)
-	// 【#39 之后是 ErrEmbeddingResetRequired，仍是 409】换模型属于"配置与
+	// #39 之后返回的是 ErrEmbeddingResetRequired，HTTP 码仍是 409：换模型属于"配置与
 	// 已有数据冲突"，只是现在由用户确认之后可以继续，而不是一律拒绝。
 	assert.ErrorIs(t, err, ErrEmbeddingResetRequired,
 		"换模型属于配置与已有数据冲突，不是 500；只是需要用户明确同意清空重建")
@@ -534,7 +534,7 @@ func TestBootstrap_RefusesWhenVectorsComeFromAnotherModel(t *testing.T) {
 	assert.Empty(t, q.execSQL, "维度相同时本就不该动列，但不能因此把换模型放过去")
 }
 
-// 【原样再保存一次不能算换模型】Bootstrap 每次都新铸一个 model 行 uuid，
+// 原样再保存一次不能算换模型：Bootstrap 每次都新铸一个 model 行 uuid，
 // 判据如果比行 id，这个最常见的良性操作（轮换 Key、改一个填错的字段）
 // 会被自己拒掉。所以比的是 provider 那侧的模型名。
 func TestBootstrap_ResavingSameModelIsAllowed(t *testing.T) {
@@ -664,8 +664,8 @@ func TestBootstrap_ValidationFailsBeforeProbe(t *testing.T) {
 
 // ALTER 失败时 Bootstrap 必须把错误原样传出去。
 //
-// 【不测"数据有没有回滚"】见 fakeTxManager 的注释，这条边界只有连
-// 真实 Postgres 才能验证,这里只验证 Bootstrap 自己的错误传递路径。
+// 这里不测"数据有没有回滚"：见 fakeTxManager 的注释，这条边界只有连
+// 真实 Postgres 才能验证，这里只验证 Bootstrap 自己的错误传递路径。
 func TestBootstrap_AlterFails_ErrorPropagates(t *testing.T) {
 	repo := newFakeConfigRepo()
 	reg := &fakeRegistry{probeDim: 1024}

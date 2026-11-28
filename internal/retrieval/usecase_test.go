@@ -250,7 +250,7 @@ func chatModel(id uuid.UUID, createdAt time.Time) *llm.Model {
 // 再 ReplaceChunks（生产代码里这两步中间夹着一个事务，这里不测事务本身，
 // 那是 knowledge 包的测试范围）。
 //
-// 【为什么要这个辅助函数】issue #97 把 IndexDocument 拆成两半之后，
+// 为什么要这个辅助函数：issue #97 把 IndexDocument 拆成两半之后，
 // "整条索引路径跑通"这件事要写两行才看得到；用例里关心的是拆分后的整体
 // 行为（落库内容、分批、幂等），不是某一半，所以合成一处。
 //
@@ -321,7 +321,7 @@ func TestEmbedThenReplace_Success(t *testing.T) {
 	require.Len(t, repo.vecs[docID], 2)
 }
 
-// 【先删后插是重试安全性的核心】不先清空的话，同一个文档被 worker
+// 先删后插是重试安全性的核心：不先清空的话，同一个文档被 worker
 // 重新处理一次（River 重试），表里会堆积两份重复的分块。
 func TestReplaceChunks_ClearsExistingChunksFirst(t *testing.T) {
 	model := embeddingModel(uuid.New(), "embed-1", time.Now())
@@ -360,7 +360,7 @@ func TestReplaceChunks_EmptyChunks_StillClearsOldOnes(t *testing.T) {
 	assert.False(t, registry.embedderCalled(), "零个分块不该发一次空的 embedding 请求")
 }
 
-// 【这条钉的是 issue #97 的写顺序】写语句只允许出现在全部 embedding
+// 这条钉的是 issue #97 的写顺序：写语句只允许出现在全部 embedding
 // 返回之后：embedding 是对上游的 HTTP 调用，调用方（knowledge.ProcessDocument）
 // 曾经把整条索引路径包在写事务里，那段往返的每一秒都占着连接池的一个
 // 连接。拆分之后这一半只发网络请求、不碰库（除了那次 ListModels 读），
@@ -425,7 +425,7 @@ func (e *cappedEmbedder) Embed(ctx context.Context, texts []string) ([][]float32
 
 func (e *cappedEmbedder) Dim() int { return 1 }
 
-// 【这条是#16的回归测试】以前整条索引路径把整篇文档的所有分块塞进一次
+// 这条是#16的回归测试：以前整条索引路径把整篇文档的所有分块塞进一次
 // embedder.Embed，一份切出几千块的文档必然 400：事务回滚、文档标 failed，
 // 重传还是同样的块数、同样失败，用户手上没有任何可调的杠杆。
 func TestEmbedChunks_LargeDocument_IsBatched(t *testing.T) {
@@ -642,7 +642,7 @@ func TestSearch_DefaultsTopKWhenNotSpecified(t *testing.T) {
 	assert.Equal(t, 20, repo.lastSearchTopK, "默认 topK=5 时召回放大到下限 20")
 }
 
-// WithTopK 这个 Functional Option 设的默认值应该被用上,
+// WithTopK 这个 Functional Option 设的默认值应该被用上，
 // 而不是包级常量 defaultTopK。
 func TestSearch_WithTopKOption_OverridesDefault(t *testing.T) {
 	model := embeddingModel(uuid.New(), "embed-1", time.Now())
@@ -662,7 +662,7 @@ func TestSearch_WithTopKOption_OverridesDefault(t *testing.T) {
 func TestSearch_NoEmbeddingModelConfigured(t *testing.T) {
 	repo := newFakeRepo()
 	registry := &fakeRegistry{embedder: &fakeEmbedder{}}
-	configRepo := &fakeConfigRepo{} // 空的,没有任何模型
+	configRepo := &fakeConfigRepo{} // 空的，没有任何模型
 	uc := NewUsecase(repo, registry, configRepo, nil)
 
 	_, err := uc.Search(context.Background(), domain.SearchRequest{

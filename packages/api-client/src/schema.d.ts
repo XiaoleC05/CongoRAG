@@ -446,11 +446,11 @@ export interface paths {
         /**
          * 列出会话（keyset 分页），按**最近活动时间**倒序。
          *
-         *     【为什么排序键不是 createdAt】这个列表的用处是"回到刚才那个会话"，
+         *     为什么排序键不是 createdAt：这个列表的用处是"回到刚才那个会话"，
          *     而一个三天前建的会话可能刚刚才被用过。按创建时间排会让它沉到列表
          *     底部，用户每次都得往下翻，列表的意义正好没了。
          *
-         *     【形状与另外三个列表一致】items + nextCursor，不是裸数组
+         *     形状与另外三个列表一致：items + nextCursor，不是裸数组
          *     （v3.0 把三个列表端点统一成了这个形状，新端点跟着走，
          *     否则会出现两种列表形状并存）。
          */
@@ -713,7 +713,7 @@ export interface paths {
         put?: never;
         /**
          * 启动一次 Agent 执行，响应是 SSE 流（text/event-stream），
-         *     和 sendMessage 同一个模式,帧格式见 docs/sse-protocol.md。
+         *     和 sendMessage 同一个模式，帧格式见 docs/sse-protocol.md。
          *
          *     **流的首帧永远是 `run_started`**（data: {"runId": ...}），
          *     新建与命中幂等键重放两种情况都会发。取消、run 级重订阅、
@@ -991,7 +991,7 @@ export interface components {
             /**
              * @description 最多返回多少个命中分块。省略时用 5。
              *
-             *     【越界返回 400，不静默夹取】夹取会让人以为"只命中这么多"，
+             *     越界返回 400，不静默夹取：夹取会让人以为"只命中这么多"，
              *     而实际是被服务端截断了，调试视图上这个区别很关键。
              */
             topK?: number | null;
@@ -1265,7 +1265,7 @@ export interface components {
              * Format: int64
              * @description 这份文档当前的向量分块数（issue #82）。
              *
-             *     【为什么它是"检索质量的第一个可观察量"】切分策略不合适时分块数
+             *     为什么它是"检索质量的第一个可观察量"：切分策略不合适时分块数
              *     会明显异常（一份 10 页的 PDF 切出 3 块、或者切出 8000 块）。
              *     它也是"文档到底处理完没有"的第二个信号：status 是 ready 但
              *     chunkCount 是 0，说明切分或向量化那一轮实际上什么都没产出。
@@ -2611,7 +2611,7 @@ export interface operations {
         responses: {
             /**
              * @description SSE 流。把 event_id > after_event_id 的事件补发一遍，然后结束响应。
-             *     【它不持有连接等新事件】，那条承诺从来没有被实现，本地单机场景
+             *     它不持有连接等新事件，那条承诺从来没有被实现，本地单机场景
              *     下也没有意义。要看某一轮后续的内容用 POST messages 的幂等键补发
              *     （见 docs/sse-protocol.md「幂等与断线的闭环」）。
              */

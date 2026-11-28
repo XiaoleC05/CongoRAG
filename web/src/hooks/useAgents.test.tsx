@@ -69,7 +69,7 @@ function cachedAgents(queryClient: QueryClient) {
 }
 
 /**
- * 【这条不是回归测试】issue #50 的前提在这里同样是错的：useAgents.ts:69 的
+ * 这条不是回归测试：issue #50 的前提在这里同样是错的：useAgents.ts:69 的
  * onSuccess 一直在 invalidateQueries({ queryKey: AGENTS_KEY })，今天跑就是绿的。
  *
  * 它钉住的是缓存 key 契约：断言走模块导出的 AGENTS_KEY。失效侧若写成别的字面量
@@ -114,7 +114,7 @@ describe('useCreateAgent', () => {
 /**
  * 编辑 Agent 走的是 PATCH /api/v1/agents/{id}（issue #81）。
  *
- * 【这条钉住的是"整体替换"这个契约】请求体里四个字段一个都不能少：契约的
+ * 这条钉住的是"整体替换"这个契约：请求体里四个字段一个都不能少：契约的
  * UpdateAgentRequest 把它们全列进了 required，语义是"改完之后的值"。
  * 只发改动过的字段会（按后端的语义）把没发的字段清空，那正是这条用例要防的。
  */
@@ -183,7 +183,7 @@ function run(id: string, status: AgentRun['status'], createdAt: string): AgentRu
 /**
  * 运行历史的排序与筛选（issue #92 的另一半）。
  *
- * 【这是纯函数的契约固定测试，不是回归测试】它钉的是三件事：筛选按状态、
+ * 这是纯函数的契约固定测试，不是回归测试：它钉的是三件事：筛选按状态、
  * 排序按**时间戳**（不是字符串）、以及默认顺序就是服务器顺序（不再排一遍）。
  * 拿字符串比时间会在跨时区偏移的数据上悄悄错序，所以这里故意用 +08:00
  * 与 Z 两种偏移混着写。

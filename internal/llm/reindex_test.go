@@ -58,7 +58,7 @@ func TestBootstrap_AllowEmbeddingResetRequeuesInTheSameTransaction(t *testing.T)
 	require.NoError(t, err)
 	require.NotNil(t, result)
 	assert.Equal(t, 1, reindexer.calls, "真的清掉了向量就必须重建一次")
-	// 【这一条钉的是原子性】newTestUsecase 的 fakeTxManager 把同一个 q 传进
+	// 这一条钉的是原子性：newTestUsecase 的 fakeTxManager 把同一个 q 传进
 	// 事务回调，所以指针相同 == 它在事务里被调用。传出去之后单独开事务的
 	// 实现会拿到另一个 querier。
 	assert.Same(t, platform.Querier(q), reindexer.gotQ,
@@ -68,7 +68,7 @@ func TestBootstrap_AllowEmbeddingResetRequeuesInTheSameTransaction(t *testing.T)
 
 // 同模型同维度地重存一次：什么都没清，就不该触发全库重建。
 //
-// 【为什么按 resetPerformed 判而不是按请求里的开关】前端判不出来"这次到底
+// 为什么按 resetPerformed 判而不是按请求里的开关：前端判不出来"这次到底
 // 会不会清"，所以换模型时它会把 allowEmbeddingReset 一律传 true。照开关判的话，
 // 每次轮换 Key、改一个填错的字段都会导致全库重建一遍。
 func TestBootstrap_NothingResetDoesNotRequeue(t *testing.T) {

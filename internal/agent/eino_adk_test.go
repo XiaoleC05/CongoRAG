@@ -120,10 +120,10 @@ func (s *hugeResultTool) Invoke(ctx context.Context, args json.RawMessage) (json
 	return json.Marshal(items)
 }
 
-// 【issue #109 的验收判据】超大的工具结果必须被截断，而且**显式告诉模型**
+// issue #109 的验收判据：超大的工具结果必须被截断，而且**显式告诉模型**
 // 结果被截断了，静默丢内容会让模型以为自己已经看到了全部。
 //
-// 【为什么不截断的后果比"太大"更麻烦】上游的错误会经 agentEventError 落到
+// 为什么不截断的后果比"太大"更麻烦：上游的错误会经 agentEventError 落到
 // upstream_llm_error，前端按 type 提示用户"检查 API Key 和配额"，而真正的
 // 原因只是这份结果太大（issue #34 修掉的是同一类误报）。
 func TestToolAdapter_HugeToolResult_IsCappedWithExplicitNotice(t *testing.T) {

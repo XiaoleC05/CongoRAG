@@ -4,7 +4,7 @@ import type { MouseEvent as ReactMouseEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import * as pdfjs from 'pdfjs-dist'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-// 【为什么用 ?worker 而不是 ?url】?url 会产出独立的 .mjs 资源，交给后端
+// 用 ?worker 而不是 ?url：?url 会产出独立的 .mjs 资源，交给后端
 // 静态服务时 MIME 由 Go 的 mime 表猜；猜错（text/plain）会被浏览器的
 // module script 校验直接拒绝。?worker 让 Vite 走自己的 worker 打包管线，
 // 产物是标准 .js + new Worker(...)，不依赖服务端 MIME 判断。
@@ -47,7 +47,7 @@ type ReferenceList = Schemas['ReferenceEntry'][]
 /**
  * PDF.js 的渲染任务被取消时抛这个异常。
  *
- * 【为什么按 name 判断而不是 instanceof】pdfjs-dist 的类型里没有把
+ * 按 name 判断而不是 instanceof，因为 pdfjs-dist 的类型里没有把
  * RenderingCancelledException 作为公开类导出，instanceof 依赖内部实现；
  * 它的 name 是跨版本稳定的公开约定（PDF.js 各处 catch 也这么判）。
  */
@@ -58,15 +58,15 @@ function isRenderCancelled(error: unknown): boolean {
 /**
  * 论文阅读器（科研助手），点 citation 的「在原文中查看」跳到这里。
  *
- * 【为什么自己用 pdfjs-dist 而不是 react-pdf】只需要"渲染 + 页码跳转 + 一个
+ * 自己用 pdfjs-dist 而不是 react-pdf，因为只需要"渲染 + 页码跳转 + 一个
  * 高亮框"，react-pdf 多一层组件抽象反而不好控制 canvas 与 overlay 的像素
  * 对齐。直连 pdfjs 的 API 少一个依赖、也少一个版本约束。
  *
- * 【bbox 的来源】citation 事件里带 page/bbox（归一化 0~1、左上原点），
+ * bbox 来自 citation 事件里的 page/bbox（归一化 0~1、左上原点），
  * 所以阅读器不需要再向后端要 blocks：URL 上的 bbox 直接按百分比盖在
  * canvas 上，缩放/翻页都不影响对齐。
  *
- * 【外层/内层为什么拆开】内层 ReaderView 以文档 id 为 key 挂载：换文档时
+ * 外层和内层拆开，是因为内层 ReaderView 以文档 id 为 key 挂载：换文档时
  * React 直接卸载重建，"把上一次的 pdf/错误状态清空"不需要在 effect 里
  * 同步 setState（那会触发 react-hooks 的 set-state-in-effect 告警，也会多
  * 一次无谓的级联渲染）。
@@ -78,7 +78,7 @@ export default function ReaderPage() {
   const section = search.get('section')
   const bbox = parseBBox(search.get('bbox'))
 
-  // 【citationPage 为什么单独传】bbox 属于"深链进来的那一页"，不是"当前页"。
+  // bbox 属于"深链进来的那一页"而不是"当前页"，所以 citationPage 单独传。
   // 用户从第 7 页的引用跳进来、再翻到第 8 页时，高亮必须只留在第 7 页，
   // 一直画在画布上会盖在完全无关的内容上，看起来像引用定位错了。
   return (
@@ -157,12 +157,12 @@ function ReaderView({
 
   // 章节目录（科研助手 M3）：点击某节直接把页码切过去。
   //
-  // 【本地再声明一次形状，而不是依赖 Schemas】useQuery 的返回类型在这里
+  // 本地再声明一次形状而不依赖 Schemas：useQuery 的返回类型在这里
   // 退化成 any（见 useDocuments.ts 里的说明），而 JSX 的 map 回调参数是
   // any 时 tsc 会报 noImplicitAny。这里把数据形状钉在消费侧最直接。
   const { data: outlineData } = useDocumentOutline(id)
   const outline: OutlineRow[] | undefined = outlineData
-  // 【高亮计算只做一次】原来是"每个目录项都 reduce 一遍"，O(n²)；
+  // 高亮计算只做一次：原来是"每个目录项都 reduce 一遍"，O(n²)；
   // 现在二分 + useMemo，只在 outline/pageNo 变化时重算。
   const activeOutline = useMemo(
     () => (outline ? activeOutlineIndex(outline, pageNo) : -1),
@@ -212,10 +212,10 @@ function ReaderView({
 
   // 加载 PDF：url 是后端的原始文件端点（inline application/pdf）。
   //
-  // 【worker 为什么每次挂载新建，而不是模块级单例】PDFDocumentLoadingTask.destroy()
+  // worker 每次挂载新建而不是模块级单例：PDFDocumentLoadingTask.destroy()
   // 会连带销毁 workerPort，这是实测出来的（R4 截图时 React StrictMode 的
   // 二次挂载直接抛 "PDFWorker.create - the worker is being destroyed"）。
-  // 单例写法下，**离开阅读器再进来**（生产环境也会发生）就会白屏报错；
+  // 单例写法下，离开阅读器再进来（生产环境也会发生）就会白屏报错；
   // 每份文档一个新 worker 是几毫秒开销，换的是"第二次打开还能用"。
   useEffect(() => {
     let cancelled = false
@@ -243,7 +243,7 @@ function ReaderView({
   useEffect(() => {
     if (!pdf || !canvasRef.current) return
     let cancelled = false
-    // 【为什么先 cancel 再开新的】PDF.js 不允许同一张 canvas 上并发两次
+    // 先 cancel 再开新的，因为 PDF.js 不允许同一张 canvas 上并发两次
     // render()（抛 "Cannot use the same canvas during multiple render()
     // operations"）。连续翻页/连点缩放时两次 effect 会重叠，不取消旧任务的话
     // 这个异常会落进 loadError，用户看到的是"PDF 加载失败"，而 PDF 其实完好。
@@ -299,7 +299,7 @@ function ReaderView({
     setHover(null)
   }, [])
 
-  // 【翻页前先关浮层】浮层是 fixed 坐标、绑在"打开那一刻的鼠标位置"上；
+  // 翻页前先关浮层：浮层是 fixed 坐标、绑在"打开那一刻的鼠标位置"上；
   // 翻页后那些坐标指向的是新页面里的无关内容。go() 里统一清掉。
   const go = useCallback(
     (next: number) => {
@@ -310,7 +310,7 @@ function ReaderView({
     [pdf, clearHover],
   )
 
-  // 【滚动时也要关】阅读区自己是滚动容器，scroll 事件不冒泡到 window，
+  // 滚动时也要关：阅读区自己是滚动容器，scroll 事件不冒泡到 window，
   // 所以用 capture 捕；滚过去之后浮层不跟手，留着只会指错位置。
   useEffect(() => {
     if (!hover) return
@@ -342,7 +342,7 @@ function ReaderView({
 
   // 当前页文本：双语对照打开时自动抽出来，翻页则跟着换页。
   //
-  // 【为什么不在 effect 里同步 setState】react-hooks 的 set-state-in-effect
+  // 不在 effect 里同步 setState，因为 react-hooks 的 set-state-in-effect
   // 会把"effect 里同步 setLoading(true)"判成级联渲染；这里只在 await 之后
   // 落文本，loading 状态由派生值 pageTextLoading 表达。
   useEffect(() => {
@@ -852,7 +852,7 @@ function ReaderView({
 /**
  * 章节目录列表（桌面左侧栏与窄屏抽屉共用）。
  *
- * 【为什么把空态/加载态也放进来】两处调用都要回答"没有目录时显示什么"；
+ * 把空态和加载态也放进来，因为两处调用都要回答"没有目录时显示什么"；
  * 各自写一遍迟早会一处说"没有章节"、另一处说"加载中"。
  */
 function OutlineList({

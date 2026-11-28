@@ -32,7 +32,7 @@ const (
 // maxInputLen 是一次 Agent 运行输入的长度上限，按字符数算（同
 // maxNameLen 的理由：避免响应体随语言膨胀）。
 //
-// 【为什么它和别的上限一样必须存在】这条输入被原样拼进模型的上下文
+// 它和别的上限一样必须存在：这条输入被原样拼进模型的上下文
 // （prepareRun → runAgent 的 input），而 Agent 这条路径**没有** ctxmgr
 // 那套 token 预算兜底（见 prepareRun 的注释）。超长输入让上游直接报错的
 // 时候，那个错误会被归到 upstream_llm_error，前端按 type 提示用户
@@ -47,7 +47,7 @@ const finalizeTimeout = 5 * time.Second
 
 // detachedWriteCtx 从请求 ctx 派生一个有界的、不受取消影响的写入 ctx。
 //
-// 【为什么不能用请求 ctx】SSE 端点的 ctx 就是 net/http 的请求 ctx
+// 不能用请求 ctx：SSE 端点的 ctx 就是 net/http 的请求 ctx
 // （apps/api/internal/api/server.go 把它一路传进来），客户端断开时它
 // 立刻被取消；pgx 拿着一个已取消的 ctx 连 pgxpool.Acquire 都过不去，
 // UPDATE/INSERT 一条都不会执行。收尾恰恰是最需要写成功的时候，失败
@@ -60,12 +60,12 @@ func detachedWriteCtx(ctx context.Context) (context.Context, context.CancelFunc)
 
 // Usecase 是 Agent 的业务层。
 //
-// 【没有 convo *conversation.Usecase 字段】方案 §5.10 的原稿带这个
+// 这里没有 convo *conversation.Usecase 字段。方案 §5.10 的原稿带这个
 // 字段，但这一轮唯一用到 conversation 包的地方是 Start 方法参数的
 // EventSink 类型，复用它，而不是本包另造一个结构相同但类型不同的
 // 事件接口，是因为 Go 的具名类型不支持"字段结构一样就自动兼容",
 // apps/api/internal/api/sse.go 的 sseSink 只能实现一个具体的 EventSink
-// 类型。代码架构设计标注"agent → conversation 单向"允许这个依赖方向,
+// 类型。代码架构设计标注"agent → conversation 单向"允许这个依赖方向，
 // 这里只是没有多存一个从没被调用过的 *conversation.Usecase 实例字段。
 type Usecase struct {
 	repo     Repo
@@ -79,12 +79,12 @@ type Usecase struct {
 
 	// running 是"本进程里正在执行的 run"，用于取消（issue #55）。
 	//
-	// 【为什么取消不能只改数据库】取消要真的把那一次模型/工具调用拆掉，
+	// 取消不能只改数据库：取消要真的把那一次模型/工具调用拆掉，
 	// 而拆它的唯一手段是 cancel 它那条 context，context 只活在执行它的
 	// 那个 goroutine 里，数据库里没有它。这张表就是"run id → 那条 context
 	// 的 cancel 函数"的映射。
 	//
-	// 【为什么它不需要跨进程一致】交付形态是单机单进程（README 的定位），
+	// 它不需要跨进程一致，交付形态是单机单进程（README 的定位），
 	// 一次 run 的执行生命周期绑在一条活的 SSE 请求上。多进程下这张表会
 	// 各看各的，届时取消要走数据库信号（轮询或 pg NOTIFY），
 	// 那是另一个设计，不是把这张表搬走就能解决的。
@@ -98,7 +98,7 @@ type runningRun struct {
 
 	// requested 记录"这次取消是用户点的"，与"客户端断开连接"区分开。
 	//
-	// 【为什么必须区分】两者的 ctx 都变成 Canceled，但终态不同：用户点
+	// 必须区分：两者的 ctx 都变成 Canceled，但终态不同：用户点
 	// 取消是 cancelled（他想要的），客户端断开是 interrupted（他没说不要，
 	// 只是连接没了）。只看 ctx.Err() 的话，点取消会得到一个 interrupted
 	// 的 run，而前端正是按 cancelled 决定要不要显示"已停止"的。
@@ -157,7 +157,7 @@ func (u *Usecase) log(ctx context.Context) *slog.Logger {
 // requireToolCapability 检查当前生效的 chat 模型是否声明了工具调用能力
 // （issue #38）。创建与运行两条路径共用它，文案因此不会漂移。
 //
-// 【为什么必须包 platform.ErrInvalid，而不是 ErrConflict】
+// 必须包 platform.ErrInvalid：
 // 运行期这条拒绝只能走 SSE 的 error 帧，handler 在调 Start 之前就已经把
 // 200 写出去了，改不了状态码。而 platform.SSEErrorType 只认
 // ErrInvalid / ErrNotFound / ErrUpstream 三档，ErrConflict 会落到 default
@@ -167,7 +167,7 @@ func (u *Usecase) log(ctx context.Context) *slog.Logger {
 // 语义上它也站得住：把一个不支持工具调用的模型配给要用工具的 Agent，
 // 这个请求本身就是无效的。
 //
-// 【报文必须是 sentinel 的直接包装者】apps/api/internal/api/problem.go 的
+// 报文必须是 sentinel 的直接包装者，apps/api/internal/api/problem.go 的
 // innermostMessage 只取错误链倒数第二层，也就是直接包装 sentinel 的那一层。
 // 再往外包一层的话，客户端拿到的 detail 会变成一句无关的半截话，
 // 而且不会报错，所以下面那个 fmt.Errorf 的 %w 必须直接落在
@@ -183,8 +183,8 @@ func requireToolCapability(m *llm.Model, agentName string, toolNames []string) e
 }
 
 // CreateAgent 校验并创建一个 Agent。toolNames 里任何一个不在 Registry
-// 里注册过就拒绝，不允许创建一个引用了不存在工具的 Agent,那种配置
-// 只会在真正执行时才报错,提前挡在创建这一步对用户更友好。
+// 里注册过就拒绝，不允许创建一个引用了不存在工具的 Agent，那种配置
+// 只会在真正执行时才报错，提前挡在创建这一步对用户更友好。
 func (u *Usecase) CreateAgent(ctx context.Context, name, description, instruction string, toolNames []string) (*Agent, error) {
 	name, description, instruction, toolNames, err := u.validateAgentFields(ctx, name, description, instruction, toolNames)
 	if err != nil {
@@ -204,11 +204,11 @@ func (u *Usecase) CreateAgent(ctx context.Context, name, description, instructio
 
 // UpdateAgent 改一个已存在的 Agent（issue #81）。
 //
-// 【校验与 CreateAgent 共用一份】名称/描述/instruction 的长度上限、工具
+// 校验与 CreateAgent 共用一份：名称/描述/instruction 的长度上限、工具
 // 必须已注册、工具能力门控，这些判据在两条路径上必须完全一致，各写一遍
 // 的话"建得了改不了"（或者反过来）这种不对称迟早会出现，而且不报错。
 //
-// 【整体替换，不是字段级合并】见契约里那个 operation 的 description：
+// 这里是整体替换而不是字段级合并，见契约里那个 operation 的 description：
 // 请求体给的就是改完之后的值。这样"把 system prompt 清空"是可表达的，
 // 而 PATCH 的字段级合并语义会让它表达不出来。
 func (u *Usecase) UpdateAgent(ctx context.Context, id uuid.UUID, name, description, instruction string, toolNames []string) (*Agent, error) {
@@ -236,7 +236,7 @@ func (u *Usecase) UpdateAgent(ctx context.Context, id uuid.UUID, name, descripti
 
 // validateAgentFields 是创建与编辑共用的校验，返回归一化之后的字段。
 //
-// 【为什么要返回归一化后的值而不是就地改】调用方拿到的必须是**能直接落库
+// 要返回归一化后的值而不是就地改，因为调用方拿到的必须是**能直接落库
 // 的那一份**：nil slice 归一成空数组这件事如果只在校验函数里做了而没传出来，
 // 调用方手里还是那个 nil，接着就会以 23502 的形式炸在 INSERT/UPDATE 上
 // （issue #18 就是这么来的）。
@@ -274,7 +274,7 @@ func (u *Usecase) validateAgentFields(ctx context.Context, name, description, in
 	// chat 模型（当前生效模型由 LatestByKind 按 created_at 决定，重跑一次
 	// 引导页就会换掉），只拦这里挡不住那条路径。
 	//
-	// 【零工具 Agent 不需要工具能力】它对模型没有这个要求，而且 ADK 对
+	// 零工具 Agent 不需要工具能力，它对模型没有这个要求，而且 ADK 对
 	// 零工具走的是另一条路径。所以判据是"这个 Agent 是否声明了至少一个
 	// 工具"，不是"模型有没有能力"。
 	if len(toolNames) > 0 {
@@ -358,7 +358,7 @@ func (u *Usecase) ListSteps(ctx context.Context, runID uuid.UUID) ([]*Step, erro
 
 // runPlan 是一次运行在"还没有落库"之前就已经定下来的全部东西。
 //
-// 【为什么要先把校验和落库分开】被拒的那一轮不该在 agent_runs 里留下一条
+// 先把校验和落库分开，被拒的那一轮不该在 agent_runs 里留下一条
 // running 行（否则历史列表里会出现一次用户从没见过的失败运行，还要靠
 // 收尾逻辑去补写终态）。prepare 只读、且全部可能失败的动作都在这一步；
 // 通过之后才分配 run id、占幂等键、插行。
@@ -369,16 +369,16 @@ type runPlan struct {
 	input     string
 }
 
-// Start 执行一次 Agent 运行,把 Eino ADK 的事件流归一化成 SSE 推给
-// sink,同时把每一步落成 agent_run_steps 的一行、每条事件落成
+// Start 执行一次 Agent 运行，把 Eino ADK 的事件流归一化成 SSE 推给
+// sink，同时把每一步落成 agent_run_steps 的一行、每条事件落成
 // run_events 的一行。
 //
-// 【和 conversation.Usecase.Send 的"任何失败先推 error 事件"是同一个
-// 模式】handler 一旦为这次请求打开了 SSE 连接,就不能再靠改 HTTP
+// 这和 conversation.Usecase.Send 的"任何失败先推 error 事件"是同一个
+// 模式：handler 一旦为这次请求打开了 SSE 连接，就不能再靠改 HTTP
 // 状态码告诉客户端"这次失败了"，docs/sse-protocol.md 定义的 error
 // 事件同样服务这里。
 //
-// 【idempotencyKey 非空时，命中重复键不重新执行】改为补发那条 run 已经
+// idempotencyKey 非空时，命中重复键就不重新执行，改为补发那条 run 已经
 // 记录的事件，首帧是 run_started（同一个 run id）。语义见 ADR-008。
 func (u *Usecase) Start(ctx context.Context, agentID uuid.UUID, input, idempotencyKey string, sink conversation.EventSink) (*Run, error) {
 	plan, err := u.prepareRun(ctx, agentID, input)
@@ -406,7 +406,7 @@ func (u *Usecase) Start(ctx context.Context, agentID uuid.UUID, input, idempoten
 
 // prepareRun 做全部只读校验，返回一个可以立刻执行的 plan。
 //
-// 【它也是 Agent 路径上唯一能拒绝"太大的输入"的地方】一旦过了这里，
+// 它也是 Agent 路径上唯一能拒绝"太大的输入"的地方。一旦过了这里，
 // 输入就原样进了模型上下文，而那条路径没有 ctxmgr 的预算兜底，普通聊天
 // 那条走 ctxmgr.Build（系统提示 + 历史 + chunk 都在那里按 token 裁），
 // Agent 这条是一个由 Eino 驱动的 ReAct 循环，上下文每轮都在长，没有一个
@@ -417,7 +417,7 @@ func (u *Usecase) prepareRun(ctx context.Context, agentID uuid.UUID, input strin
 	if input == "" {
 		return nil, fmt.Errorf("run input must not be empty: %w", platform.ErrInvalid)
 	}
-	// 【必须在建 run 行之前拒绝】run 行、幂等键的指纹都以它为输入；
+	// 必须在建 run 行之前拒绝，run 行、幂等键的指纹都以它为输入；
 	// 而超长请求要是放进去，报错会发生在模型那一侧、被归成
 	// upstream_llm_error，前端会把用户引向"检查 API Key 和配额"（见
 	// maxInputLen 的注释，issue #109）。
@@ -457,7 +457,7 @@ func (u *Usecase) prepareRun(ctx context.Context, agentID uuid.UUID, input strin
 
 // runsEndpoint 是幂等键的作用域字符串（issue #56 / ADR-008）。
 //
-// 【为什么把 Agent id 编进来】主键是 (endpoint, idempotency_key)，同一个键
+// 把 Agent id 编进来是有意的：主键是 (endpoint, idempotency_key)，同一个键
 // 在另一个 Agent 上不该命中。这与会话那一侧把会话 id 编进 endpoint 是同一个
 // 做法（见 conversation.messagesEndpoint 的注释）。
 func runsEndpoint(agentID uuid.UUID) string {
@@ -469,11 +469,11 @@ func runsEndpoint(agentID uuid.UUID) string {
 // 返回值：created 是这次真正新建的 run（existing 为 nil），
 // existing 非 nil 表示命中幂等键、这次不执行（created 为 nil）。
 //
-// 【顺序：先占键，再插行】反过来的话，命中重复键时那条已经插入的 run 行
+// 顺序是先占键再插行，反过来的话，命中重复键时那条已经插入的 run 行
 // 就得删掉，多一次写、多一个"删失败"的中间态。先占键则重复请求根本不会
 // 产生 run 行。
 //
-// 【被拒的那一轮为什么不留 run 行】见 runPlan 的注释；这里是在
+// 被拒的那一轮不留 run 行，见 runPlan 的注释；这里是在
 // prepareRun 之后才走到，所以被拒的情况（空输入、agent 不存在，或模型不支持
 // 工具）都不会进这个方法。
 func (u *Usecase) claimRun(ctx context.Context, plan *runPlan, idempotencyKey string) (created, existing *Run, err error) {
@@ -513,12 +513,12 @@ func (u *Usecase) claimRun(ctx context.Context, plan *runPlan, idempotencyKey st
 		StateSchemaVersion: CurrentStateSchemaVersion, CreatedAt: now, UpdatedAt: now,
 	}
 	if err := u.repo.InsertRun(ctx, u.db, run); err != nil {
-		// 【把占好的键放回去】占键与建 run 是两次写，中间失败的话那个键会指向
+		// 把占好的键放回去，占键与建 run 是两次写，中间失败的话那个键会指向
 		// 一条**不存在的 run**，用户重试同一个键时会走到 lookupExistingRun，
 		// 拿到的是一句"run not found"，而不是第一次真正的原因（比如 Agent 在
 		// 这两步之间被删了，InsertRun 撞的是外键）。
 		//
-		// 【这个窗口有多窄】两次写都连得上库才会走到这里，而且中间要有一次
+		// 这个窗口很窄：两次写都连得上库才会走到这里，而且中间要有一次
 		// 瞬时失败或一次并发删除。窄不等于不会发生，而"放回去"只是一个
 		// 方向明确的补偿动作；放不回也只是回到原来的行为，不会更糟。
 		if idempotencyKey != "" {
@@ -534,7 +534,7 @@ func (u *Usecase) claimRun(ctx context.Context, plan *runPlan, idempotencyKey st
 
 // lookupExistingRun 取回幂等键指向的那条 run。
 //
-// 【正文不同必须报错，不能重放】同一个键配不同的输入时，重放等于把上一次
+// 正文不同必须报错而不是重放，同一个键配不同的输入时，重放等于把上一次
 // 的那次运行的结果端给用户，而他新写的那句话既没执行、也不会报错，
 // 界面上只是旧结果又出现了一遍。这是本项目最忌讳的那类静默失败。
 func (u *Usecase) lookupExistingRun(ctx context.Context, agentID uuid.UUID, key, wantFingerprint string) (*Run, error) {
@@ -558,7 +558,7 @@ func (u *Usecase) lookupExistingRun(ctx context.Context, agentID uuid.UUID, key,
 // priorTurns 是恢复时重建的历史（新运行时为空）。
 // runExecution 是一次运行的 ctx 与在途句柄。
 //
-// 【为什么把它从 execute 里抽出来】因为**注册必须早于"把 run 标成 running"
+// 把它从 execute 里抽出来是因为因为**注册必须早于"把 run 标成 running"
 // 那一步**，而 Start 与 Resume 的这一步在各自不同的位置：
 //
 //	Start：建 run 行（本身就是 running）→ 注册 → 执行
@@ -578,7 +578,7 @@ type runExecution struct {
 // beginExecution 建出这次运行的 ctx、注册在途句柄，返回的 func 做收尾
 // （取消 ctx、从在途表摘掉并关掉 done）。
 //
-// 【把 run id 塞进 ctx 的也是这里】塞进去之后，这条路径上每一层用
+// 把 run id 塞进 ctx 的也是这里，塞进去之后，这条路径上每一层用
 // platform.LoggerFrom 打的日志都会带上 agent_run_id（issue #71）。
 func (u *Usecase) beginExecution(ctx context.Context, runID uuid.UUID) (*runExecution, func()) {
 	ctx = platform.WithAgentRunID(ctx, runID.String())
@@ -609,7 +609,7 @@ func (u *Usecase) execute(ctx context.Context, ex *runExecution, plan *runPlan, 
 
 	// 首帧必须是 run_started（ADR-008）：客户端凭它拿到这次运行的 id，
 	// 而取消端点、run 级重订阅与幂等重放都要用这个 id。
-	// 【取消按钮没有它就无从下手】此前五种事件里没有任何一种带 run id。
+	// 取消按钮没有它就无从下手，此前五种事件里没有任何一种带 run id。
 	if _, err := u.emitRunEvent(ctx, run.ID, sink, "run_started", map[string]string{"runId": run.ID.String()}); err != nil {
 		// 连首帧都发不出去，说明客户端已经走了或者库写不进去。
 		// 该收的尾照收，但要把它当失败处理，不能留下一条永远 running 的行。
@@ -631,13 +631,13 @@ func (u *Usecase) execute(ctx context.Context, ex *runExecution, plan *runPlan, 
 
 // finishRun 把 run 推进终态并把失败告诉客户端。
 //
-// 【终态的选择顺序：用户取消 > ctx 被取消 > 失败/成功】
+// 终态的选择顺序：用户取消压过 ctx 被取消，ctx 被取消压过失败与成功。
 //   - st.requested 为真 → cancelled（用户点了停止，终态就该是它点的那个）
 //   - ctx 已取消（客户端断开、服务端退出）→ interrupted（他没说不要，
 //     只是连接没了）
 //   - 其余失败 → failed
 //
-// 【不覆盖已有的终态】走的是 CAS（UpdateRunStatus 的 WHERE status = running）。
+// 它不覆盖已有的终态，走的是 CAS（UpdateRunStatus 的 WHERE status = running）。
 // 取消与收尾同时发生时只有一个能成功，另一个拿到 ErrConflict，
 // 这正是"不覆盖"这条要求的强制点，不是靠先检查后写入。
 func (u *Usecase) finishRun(ctx context.Context, run *Run, st *runningRun, cause error) (*Run, error) {
@@ -647,7 +647,7 @@ func (u *Usecase) finishRun(ctx context.Context, run *Run, st *runningRun, cause
 	wctx, cancelWrite := detachedWriteCtx(ctx)
 	defer cancelWrite()
 
-	// 【成功优先于取消标志】用户点取消的那一刻这次运行恰好跑完了，这时
+	// 成功优先于取消标志，用户点取消的那一刻这次运行恰好跑完了，这时
 	// 真正的结果是一个完整的回答，把它记成 cancelled 是在说谎（前端的
 	// 「已停止」和这条运行的 output 会互相矛盾）。取消标志只在**没有成功**
 	// 的那条路径上决定终态。
@@ -670,7 +670,7 @@ func (u *Usecase) finishRun(ctx context.Context, run *Run, st *runningRun, cause
 		to = RunInterrupted
 	}
 
-	// 【用户点的取消不推 error 帧，推一条 done】那条流是**按客户端的要求**
+	// 用户点的取消不推 error 帧，只推一条 done。那条流是**按客户端的要求**
 	// 结束的，不是出错；推 error 帧的话，事后重订阅或重放这条 run 会看到
 	// 一条 type 为 internal_error 的帧（`context.Canceled` 不在
 	// platform.SSEErrorType 认的三档里），而它要说的事情其实只是"到此为止"。
@@ -691,7 +691,7 @@ func (u *Usecase) finishRun(ctx context.Context, run *Run, st *runningRun, cause
 	}
 
 	if err := u.repo.UpdateRunStatus(wctx, u.db, run.ID, RunRunning, to); err != nil {
-		// 【取消撞上正常的收尾，不算故障】用户点取消的那一刻这次运行
+		// 取消撞上正常的收尾不算故障，用户点取消的那一刻这次运行
 		// 恰好跑完了，CAS 会因为状态已经不是 running 而失败。这时
 		// 真正的终态是数据库里那个（completed），把它读回来返回，
 		// 而不是把一次成功的运行报成错误。
@@ -735,7 +735,7 @@ func (u *Usecase) finishRun(ctx context.Context, run *Run, st *runningRun, cause
 //     走的是拒新请求 → drain 在途 SSE（apps/api/internal/app/shutdown.go），
 //     那条路径上客户端断开会把 run 收成 interrupted。
 //
-// 【为什么等 st.done（有上限）】取消端点的响应里如果带的是取消前读到的
+// 这里等 st.done，并且有上限：取消端点的响应里如果带的是取消前读到的
 // 状态（running），前端只能靠轮询判断"到底停下来没有"。等一下收尾写入，
 // 响应里就是真的终态。上限是为了不让一个卡住的运行把取消请求也拖死。
 func (u *Usecase) Cancel(ctx context.Context, runID uuid.UUID) (*Run, error) {
@@ -761,7 +761,7 @@ func (u *Usecase) Cancel(ctx context.Context, runID uuid.UUID) (*Run, error) {
 			return nil, ctx.Err()
 		}
 	} else {
-		// 【在途表里没有它，也要真的写下去】两种情形都落到这里：
+		// 在途表里没有它，也真的写下去，两种情形都落到这里：
 		//
 		//   running：上个进程被 KILL 留下的孤儿（启动扫描还没跑到），
 		//                  这一条是"把卡住的行收掉"；
@@ -790,8 +790,8 @@ func (u *Usecase) Cancel(ctx context.Context, runID uuid.UUID) (*Run, error) {
 const cancelFinalizeTimeout = 3 * time.Second
 
 // pendingCall 追踪一次尚未收到结果的工具调用，tool_call 和
-// tool_result 是两个独立的事件,中间可能夹着其它工具调用（模型一次性
-// 请求多个工具时),用 toolCallID 关联,不能假设"上一条 tool_call
+// tool_result 是两个独立的事件，中间可能夹着其它工具调用（模型一次性
+// 请求多个工具时)，用 toolCallID 关联，不能假设"上一条 tool_call
 // 对应下一条 tool_result"这种 FIFO 顺序。
 type pendingCall struct {
 	// step 是这次调用**在工具执行之前**就已经落库的那一行（status=running）。
@@ -806,7 +806,7 @@ type pendingCall struct {
 // recordToolEffect 写一次工具效果账本，这条路径上最后一处必须脱离请求
 // ctx 的写（见 detachedWriteCtx）。
 //
-// 【为什么它不能跟着请求 ctx 走】客户端断开正是这个端点最常见的触发场景，
+// 它不能跟着请求 ctx 走，客户端断开正是这个端点最常见的触发场景，
 // 那时 pgx 拿着一个已取消的 ctx 连 pgxpool.Acquire 都过不去，这次写入必然
 // 失败；而代码紧接着就把这一步标成 completed，于是账本在最需要它的那一刻
 // 静默地缺了一行。这和 insertStep / updateStep / checkpoint / emitRunEvent
@@ -817,17 +817,17 @@ func (u *Usecase) recordToolEffect(ctx context.Context, stepID uuid.UUID, effect
 	return u.repo.RecordToolEffect(wctx, u.db, stepID, effectKey)
 }
 
-// consumeEvents 排空 adkEvent 流,每步落一行 agent_run_steps,把事件
-// 转成 SSE 推给 sink（同时持久化进 run_events）,返回累积的最终文本输出。
+// consumeEvents 排空 adkEvent 流，每步落一行 agent_run_steps，把事件
+// 转成 SSE 推给 sink（同时持久化进 run_events），返回累积的最终文本输出。
 //
-// 【事件号问数据库要，不再是一个进程内计数器】issue #54 把 Agent 的运行
+// 事件号问数据库要，不再是一个进程内计数器。issue #54 把 Agent 的运行
 // 事件升级到了 run 维度：run_events 按 run 独立发号，断线重订阅与幂等重放
 // 都读它。进程内计数器在进程重启后会从零开始，而重放要读的正是"这个 run
 // 已经发到几号了"，那必须是数据库事实。
 func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelID string, events <-chan adkEvent, sink conversation.EventSink, st *runningRun) (string, error) {
 	var output strings.Builder
 
-	// 【Step 的编号从库里推导，不由调用方传进来】
+	// Step 的编号从库里推导，不由调用方传进来。
 	//
 	// 一次恢复是接着一条**已经有步骤**的 run 往下跑：它已经有 seq 1..N 了，
 	// 新落的步骤必须从 N+1 继续。从 1 重来的话，第一条 INSERT 会撞上
@@ -839,7 +839,7 @@ func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelI
 	// `duplicate key: agent_run_steps_run_seq_unique` 发现的；而它**不会**
 	// 让任何"从头跑一次"的单元测试变红。
 	//
-	// 【为什么是查库而不是让调用方传一个 startSeq 参数】传参的版本我写过一版：
+	// 这里查库而不是让调用方传一个 startSeq 参数，传参的版本我写过一版：
 	// PrepareResume 算好并放进 plan，execute 再转手给 consumeEvents。那条链
 	// 上有三个地方可以漏，而漏掉的表现是**静默的**（就是上面那个缺陷）。
 	// 从数据推导只有一处、也没有"忘传"这回事。代价是一次 MAX 查询。
@@ -858,7 +858,7 @@ func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelI
 
 	// roundStepClosed 表示"这一轮模型生成的 Step 已经记过账了"。
 	//
-	// 【为什么需要它】模型一次可以并行请求多个工具，eino_adk 的 emitToolCalls
+	// 这里需要它，因为模型一次可以并行请求多个工具，eino_adk 的 emitToolCalls
 	// 会为每一个调用各发一个 adkEventToolCall。tool_call 分支每个事件都
 	// open + close 一次的话，一次并行调用就会写出两条 llm 行，轨迹页上
 	// "模型跑了几轮"和每轮的 LatencyMS 都跟着错（issue #33：一条 llm 行
@@ -893,13 +893,13 @@ func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelI
 
 	// openLLMStep 在"这一轮的第一个助手事件"上开一条模型轮次记录。
 	//
-	// 【为什么 token 和 tool_call 都要开】模型不发正文、直接请求调用工具
+	// token 和 tool_call 都要开，因为模型不发正文、直接请求调用工具
 	// 是 ReAct 的常态；只在 token 上开 step 会让这种轮次一行都不落，
 	// 轨迹里看起来"模型什么都没做"就把工具跑了一遍，schema 里
 	// type=llm 的定义（migrations/0005_agents.up.sql:66）明确包含
 	// "工具调用请求"这一种输出（issue #33）。
 	//
-	// 【这一行在轮次开始时落库，不是结束时】issue #64 要求"崩溃时该 Step 标
+	// 这一行在轮次开始时落库，不是结束时。issue #64 要求"崩溃时该 Step 标
 	// interrupted，不假装成功"，要做到这一点，崩溃现场里必须已经有这一行。
 	// 轮次结束时只是把它更新成终态（见 closeLLMStep）。
 	openLLMStep := func() {
@@ -916,7 +916,7 @@ func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelI
 
 	// checkpoint 落一次 Step 边界的快照，CheckpointStore.Save 的调用点。
 	//
-	// 【state_snapshot 仍然传 nil，但 state_schema_version 是有意义的】
+	// state_snapshot 仍然传 nil，但 state_schema_version 是有意义的。
 	// 快照结构留给真正需要它的那一刻再定（不提前猜一个序列化格式），
 	// 而版本号在 Resume 入口被比较（issue #65），所以 run 行上那个数字
 	// 必须是真的，不能是硬编码的 1 而和常量脱节。
@@ -942,7 +942,7 @@ func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelI
 	// step：那些行本来是崩溃现场的记录，而这里是**正常返回**，正常返回
 	// 之后它们再也不会被更新。
 	//
-	// 【pending 里的工具步骤同样要关】它此前只关 llmStep，而 pending 里
+	// pending 里的工具步骤同样要关，它此前只关 llmStep，而 pending 里
 	// 那些以 Status=running 落库、结果还没回来的工具行一返回就永远是那个
 	// 样子（issue #106）。两个后果，第二个更重：
 	//
@@ -975,7 +975,7 @@ func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelI
 	}
 
 	for event := range events {
-		// 【这里刻意不检查 ctx.Err() 就退出】
+		// 这里刻意不检查 ctx.Err() 就退出。
 		//
 		// 请求 ctx 被取消的时刻意味着两件不同的事，客户端断开、或用户点了
 		// 取消，而两者都不该让"已经发生的事"从轨迹里消失：Eino 会在拆掉
@@ -1002,7 +1002,7 @@ func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelI
 			// 有 llm 行：模型不发正文、直接调工具时（ReAct 的常态）靠的就是
 			// 这里开的那一条（issue #33）。
 			//
-			// 【同一轮只记一次】一次并行调用会连着来 N 个 tool_call 事件，
+			// 同一轮只记一次，一次并行调用会连着来 N 个 tool_call 事件，
 			// 每个都 open+close 就会写出 N 条 llm 行，把"模型跑了几轮"和
 			// 每轮延迟都算错。roundStepClosed 保证这轮只记一次。
 			if !roundStepClosed {
@@ -1015,7 +1015,7 @@ func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelI
 				ID: uuid.New(), RunID: runID, Seq: seq, Type: StepTypeTool, Status: StepRunning,
 				ToolName: event.toolName, ToolArgs: event.toolArgs, CreatedAt: time.Now(),
 			}
-			// 【必须在工具执行之前落库】这一行就是崩溃现场里"这一步走到了
+			// 必须在工具执行之前落库，这一行就是崩溃现场里"这一步走到了
 			// 哪"的证据（ADR-007）。晚于执行的话，被 KILL 那一刻这一行
 			// 根本不存在，恢复逻辑连该不该重放都无从判断。
 			insertStep(toolStep)
@@ -1040,7 +1040,7 @@ func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelI
 				delete(pending, event.toolCallID)
 			} else {
 				// Eino 没给出这次调用的 toolCallID（比如某些非流式路径）
-				// 时退化成"追加一条新 seq"，宁可序号多一个,不能因为
+				// 时退化成"追加一条新 seq"，宁可序号多一个，不能因为
 				// 关联不上就整条丢弃工具的执行结果。
 				seq++
 				toolStep = &Step{
@@ -1061,7 +1061,7 @@ func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelI
 			effectKey := EffectKey(event.toolName, toolArgs)
 			if err := u.recordToolEffect(ctx, toolStep.ID, effectKey); err != nil {
 				if errors.Is(err, platform.ErrToolEffectApplied) {
-					// 【看到这个冲突 = 工具被重复执行了 = resume 没生效】
+					// 看到这个冲突就说明工具被重复执行了，也就是 resume 没生效：
 					// 项目文档 §9.5 就是这么判读的，而且特意提醒别搞反。
 					// 这里不能继续往下走：整条恢复机制的全部意义就是
 					// "不要静默重复执行"，把它咽下去等于把那句话作废。
@@ -1070,7 +1070,7 @@ func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelI
 						"tool %q was invoked twice for step %s within run %s: %w",
 						event.toolName, toolStep.ID, runID, platform.ErrToolEffectApplied)
 				}
-				// 【记不上账 = 无法判定，不能继续】以前这里只记一行日志就往下走，
+				// 记不上账就无法判定，不能继续：以前这里只记一行日志就往下走，
 				// 而紧接着这一步就被标成 completed，账本在最需要它的那一刻
 				// 静默缺一行。若进程随后被杀掉（步骤写没落库），现场就是
 				// "step running + 无账本"，恢复路径会判成"工具没跑过" → 重放 →
@@ -1106,7 +1106,7 @@ func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelI
 			roundStepClosed = false
 
 		case adkEventUsage:
-			// 【ADK 路径的记账要自己上报（issue #47）】它绕开 llm 包的适配器
+			// ADK 路径的记账要自己上报（issue #47），它绕开 llm 包的适配器
 			// 构造 Eino 原生模型（见 eino_adk.go 的文件头注释），所以那边
 			// 自动记账覆盖不到它，而 Agent 恰恰是最贵的一条路径（一次运行
 			// 最多 20 轮模型调用）。绕开封装的代价就是要自己把观测数据报出来。
@@ -1124,12 +1124,12 @@ func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelI
 			// 在轨迹里看得见，而不是整个 run 一行 Step 都没有。
 			openLLMStep()
 			closeLLMStep(StepFailed, event.err.Error())
-			// 【这条也是退出路径】工具节点自己失败时（工具返回基础设施
+			// 这条也是退出路径，工具节点自己失败时（工具返回基础设施
 			// 错误 → ToolsNode 把它当致命错误）事件流会在这里结束，而那条
 			// 工具调用的 tool_result 永远不会到达，不关掉的话它就永远停在
 			// running，正是 issue #106 要消掉的那个现场。
 			closeOpenStepsOnExit()
-			// 【不能一律当成上游故障】这一条错误来自整张 ReAct 图，不只有
+			// 不能一律当成上游故障，这一条错误来自整张 ReAct 图，不只有
 			// provider：工具自己失败（knowledge_search 查不到那一行 →
 			// ErrNotFound）、请求 ctx 被取消，都会走到这里。一律 Join
 			// ErrUpstream 的话 type 是 upstream_llm_error，前端照文案提示
@@ -1151,14 +1151,14 @@ func (u *Usecase) consumeEvents(ctx context.Context, runID uuid.UUID, chatModelI
 
 // agentEventError 给 ADK 事件流上的错误归类。
 //
-// 【先说清楚什么不是问题，免得改错方向】事件流上的错误来自整张 ReAct 图，
+// 先说清楚什么不算问题，免得改错方向。事件流上的错误来自整张 ReAct 图，
 // 不只有 provider。但"一律包一层 ErrUpstream"并不会把工具的错误类型吃掉：
 // errors.Is 对 errors.Join 出来的错误是看每个成员的，而
 // platform.SSEErrorType 的判断顺序是 ErrInvalid → ErrNotFound → ErrUpstream，
 // 所以带 ErrNotFound 的工具错误本来就分类成 not_found（这一条有测试钉着，
 // 见 usecase_test.go 的 TestConsumeEvents_ErrorEvent_TypeMapping）。
 //
-// 【真正的缺口只有一个：请求 ctx 被取消】context.Canceled 不在
+// 真正的缺口只有一个：context.Canceled 不在
 // SSEErrorType 认的那三个 sentinel 里，被 Join 进 ErrUpstream 之后
 // 整个错误就变成 upstream_llm_error，客户端断开导致的收尾，会在日志和
 // type 上被说成"上游模型服务出错"。这里把已有 sentinel（含 ctx 的两个）
@@ -1199,12 +1199,12 @@ func marshalEvent(eventType string, payload any) (json.RawMessage, error) {
 
 // emitRunEvent 持久化一条 run 事件再发给客户端，顺序不能反。
 //
-// 【为什么必须先落库再发】客户端拿到 event_id 之后会把它当成续传游标。
+// 必须先把事件落库再发，因为客户端拿到 event_id 之后会把它当成续传游标。
 // 先发后写的话，客户端拿着一个数据库里还不存在的号去重订阅，
 // 服务端"event_id > N"的查询会跳过紧随其后的那一条（它此刻还没落库，
 // 但发号已经发出去了），静默丢事件，而且不报错。
 //
-// 【发号与写入在同一个事务里】见 port.go 的注释（与 conversation 那一侧
+// 发号与写入在同一个事务里，见 port.go 的注释（与 conversation 那一侧
 // 同一套理由）。
 func (u *Usecase) emitRunEvent(ctx context.Context, runID uuid.UUID, sink conversation.EventSink, eventType string, payload any) (int64, error) {
 	body, err := marshalEvent(eventType, payload)
@@ -1239,16 +1239,16 @@ func (u *Usecase) emitRunEvent(ctx context.Context, runID uuid.UUID, sink conver
 
 // emitUnpersisted 往连接上写一条**没有持久化**的 error 帧。
 //
-// 【什么时候会用到它】run 行还没落库就失败的那些情况：空输入、agent 不存在、
+// 它只在 run 行还没落库就失败的时候用到：空输入、agent 不存在、
 // 当前没有可用的聊天模型、模型不支持工具调用。这些失败发生在分配 run id
 // 之前，没有 run_events 可以挂，也就没有真实的 event_id。
 //
-// 【event id 用 0，而不是编一个】0 不是任何一条已持久化事件的号
+// event id 用 0 而不是编一个，0 不是任何一条已持久化事件的号
 // （两张计数器表的 next_event_id 都从 1 开始），sseSink 因此把 `id:` 那一行
 // 整个省掉，与 docs/sse-protocol.md 里"没有 id 的帧不参与发号"那条一致。
 // 编一个号会更糟：客户端会把游标推到一个不存在的位置。
 func (u *Usecase) emitUnpersisted(sink conversation.EventSink, cause error) {
-	// 【5xx 不把原文发给客户端（issue #112）】这条帧此前直接写 cause.Error()，
+	// 5xx 不把原文发给客户端（issue #112），这条帧此前直接写 cause.Error()，
 	// 而它承载的正是 prepareRun / claimRun 那一段的失败，里面有 SQL 片段、
 	// 表名、连接串。type 与 detail 现在出自同一张表（platform.Classify）：
 	// 分类和执行"这句话能不能给客户端看"必须是同一个判据，各写一份的话，
@@ -1288,7 +1288,7 @@ func (u *Usecase) emitRunError(ctx context.Context, runID uuid.UUID, cause error
 	// 路径最常见的触发原因，用请求 ctx 连事件都写不下去。
 	wctx, cancel := detachedWriteCtx(ctx)
 	defer cancel()
-	// 【5xx 不把原文发给客户端（issue #112）】这条事件会被持久化进 run_events，
+	// 5xx 不把原文发给客户端（issue #112），这条事件会被持久化进 run_events，
 	// 之后每次重订阅或幂等重放都会把它原样发给客户端，泄漏面比在线那一帧
 	// 更大（它在库里一直留着）。判据与在线帧共用 platform.Classify +
 	// platform.SafeDetail，两条路径不会各说各话。
@@ -1304,7 +1304,7 @@ func (u *Usecase) emitRunError(ctx context.Context, runID uuid.UUID, cause error
 
 // nopSink 是一个不往任何连接写东西的 EventSink。
 //
-// 【它的用途：只持久化、不发送】收尾的 error 事件必须落进 run_events
+// 它的用途是只持久化、不发送，收尾的 error 事件必须落进 run_events
 // （这样重放和重订阅能看到"这次是怎么结束的"），但**不该**再往客户端的
 // 连接上写，那是原始请求的连接，它的读端此刻可能已经关了，写它只会得到
 // 一次注定失败的写操作（§8.5 第 3 条："不能取消完还往已关闭的连接写"）。
@@ -1316,7 +1316,7 @@ func (nopSink) Done() <-chan struct{}         { return nil }
 
 // replayRun 把一条已经存在的 run 的事件补发一遍（幂等命中，ADR-008）。
 //
-// 【补发完即结束响应，不持有连接等新事件】与会话维度那条
+// 补发完就结束响应，不持有连接等新事件，与会话维度那条
 // GET /conversations/{id}/events 保持同一条语义：要看后续内容，客户端凭
 // 首帧里的 run id 再连一次 run 级重订阅端点。
 func (u *Usecase) replayRun(ctx context.Context, runID uuid.UUID, sink conversation.EventSink) error {
@@ -1352,7 +1352,7 @@ func (u *Usecase) RunEvents(ctx context.Context, runID uuid.UUID, afterEventID i
 // 可以从断点继续），且与 Resume 入口衔接。扫描出来的 run id 逐个记日志，
 // 这是这次升级唯一能看出"有几条运行被就地掐断"的地方。
 func (u *Usecase) InterruptRunningRuns(ctx context.Context) (int, error) {
-	// 【两步 UPDATE 必须在同一个事务里】`InterruptRunningRuns` 的注释写明了
+	// 两步 UPDATE 必须在同一个事务里，`InterruptRunningRuns` 的注释写明了
 	// 理由（留下"run 已 interrupted、step 还 running"的中间态就是留下一个
 	// 假现场），而那个保证的强制点在调用方，这里就是那个调用方。
 	var ids []uuid.UUID
@@ -1371,7 +1371,7 @@ func (u *Usecase) InterruptRunningRuns(ctx context.Context) (int, error) {
 
 // PruneCheckpoints 回收终态 run 的快照（issue #67 / CheckPointDeleter）。
 //
-// 【保留窗口】终态之后 24 小时。它和幂等键的窗口是同一个数量级的理由：
+// 保留窗口是终态之后 24 小时。它和幂等键的窗口是同一个数量级的理由：
 // 恢复要用到的快照只在"刚崩完、用户马上点恢复"这个窗口里有意义；
 // 一天之后没人会再恢复一条已经结束的运行，而快照本身也不再变化。
 const checkpointRetention = 24 * time.Hour
@@ -1391,7 +1391,7 @@ func (u *Usecase) PruneCheckpoints(ctx context.Context) (int64, error) {
 
 // ResumePlan 是一次恢复的全部检查结果。
 //
-// 【为什么校验和执行分成两步】所有拒绝理由（终态、版本不兼容，以及副作用
+// 校验和执行分成两步，是因为所有拒绝理由（终态、版本不兼容，以及副作用
 // 已经生效、工具不允许重放）都必须在**响应还来得及改 HTTP 状态码**的时候
 // 判掉。一旦打开 SSE，状态码就锁死在 200 上了，那时只能推一条 error 帧，
 // 而客户端拿到的 type 会退化成笼统一句。分成两步之后，这些拒绝是正常的
@@ -1425,7 +1425,7 @@ func (u *Usecase) PrepareResume(ctx context.Context, runID uuid.UUID) (*ResumePl
 		return nil, fmt.Errorf("get run %s: %w", runID, err)
 	}
 
-	// 【只有 interrupted 可以恢复】ADR-007 决策：终态（completed / failed /
+	// 只有 interrupted 可以恢复，ADR-007 决策：终态（completed / failed /
 	// cancelled）没有可恢复的东西，failed 重放只会以同样的方式再失败一次
 	// 那消耗的是用户自己配的额度；running 说明它正在跑，恢复它等于让它
 	// 跑两遍。状态机的出边就是这条规则的编码（model.go 的 runTransitions）。
@@ -1493,7 +1493,7 @@ func (u *Usecase) PrepareResume(ctx context.Context, runID uuid.UUID) (*ResumePl
 			// 已完成的 llm 轮次：没有什么要重建的（见 resumeTurn 的注释）。
 
 		case s.Status == StepFailed:
-			// 【已经失败的那一步不要重写成 interrupted】它是**已经落地的
+			// 已经失败的那一步不要重写成 interrupted，它是**已经落地的
 			// 事实**（错误文本也在那一行上），恢复再去改它的状态，等于把
 			// 轨迹里"这一轮失败了"这件事抹掉、只留一段挂错状态的错误信息。
 			// 恢复从它后面继续就行了。
@@ -1518,7 +1518,7 @@ func (u *Usecase) PrepareResume(ctx context.Context, runID uuid.UUID) (*ResumePl
 
 // gateToolReplay 判断一步工具调用能不能被自动重放（issue #61）。
 //
-// 【判据来自 ToolMetadata，不是硬编码的工具名白名单】这是 §9.2 明确要求
+// 判据来自 ToolMetadata 而不是硬编码的工具名白名单，这是 §9.2 明确要求
 // 的：恢复的安全性完全建立在这个字段上，而写成 `switch toolName` 的话，
 // 新加一个工具有副作用时没人会想起来改这里。
 //
@@ -1570,7 +1570,7 @@ func (u *Usecase) gateToolReplay(ctx context.Context, s *Step) error {
 //     的键是 (step_id, effect_key)，换一行就等于绕开了那道判据）；
 //  3. 重建历史，交给模型从下一个 Step 继续。
 func (u *Usecase) Resume(ctx context.Context, plan *ResumePlan, sink conversation.EventSink) (*Run, error) {
-	// 【注册必须早于 CAS】见 runExecution 的注释：反过来的话，中间那个窗口里
+	// 注册必须早于 CAS，见 runExecution 的注释：反过来的话，中间那个窗口里
 	// 取消会以为自己成功了，而这次恢复照跑不误。
 	ex, finish := u.beginExecution(ctx, plan.run.ID)
 	defer finish()
@@ -1616,7 +1616,7 @@ func (u *Usecase) Resume(ctx context.Context, plan *ResumePlan, sink conversatio
 		turns = append(turns, turn)
 	}
 
-	// 【按原始序号排好再交给模型】priorTurns 已经是升序，重放出来的那些
+	// 按原始序号排好再交给模型，priorTurns 已经是升序，重放出来的那些
 	// 夹在中间（它们的 seq 就是崩溃时那个位置）。见 resumeTurn.Seq 的注释：
 	// 并行工具调用的结果是乱序到达的，不排的话模型看到的顺序可能是反的。
 	sort.SliceStable(turns, func(i, j int) bool { return turns[i].Seq < turns[j].Seq })
@@ -1637,17 +1637,17 @@ func (u *Usecase) Resume(ctx context.Context, plan *ResumePlan, sink conversatio
 
 // failResumedRun 把一条恢复失败的 run 推进 failed（issue #108）。
 //
-// 【为什么不能跟着请求 ctx 走】恢复本身跑在一条 SSE 上，重放工具失败与
+// 它也不能跟着请求 ctx 走，恢复本身跑在一条 SSE 上，重放工具失败与
 // 客户端断开高度重合。ctx 一取消，那次 UPDATE 一条都不会执行（pgx 连
 // Acquire 都过不去），而 PrepareResume 只接受 interrupted，于是 run
 // 停在 running：既不可恢复，界面上又一直显示"运行中"，直到用户手动点
 // 取消或进程重启被 InterruptRunningRuns 扫到。这与 execute → finishRun
 // 的写法保持一致（那里早就是 detachedWriteCtx 了，只有恢复这条路径漏了）。
 //
-// 【错误不能再像以前那样被丢掉】原来这里是 `_ =`：写不写成功没人知道，
+// 错误不能再像以前那样被丢掉，原来这里是 `_ =`：写不写成功没人知道，
 // 而失败的表现恰好就是上面那个"卡在 running"。写不下去至少要留痕。
 //
-// 【ErrConflict 不当故障】CAS 失败说明并发地有另一个收尾（取消端点、启动
+// ErrConflict 不当成故障，CAS 失败说明并发地有另一个收尾（取消端点、启动
 // 扫描、或者另一条恢复）先把它推进了别的终态，那个终态才是权威的。这与
 // finishRun 对 ErrConflict 的处理对齐：不覆盖，也不把它报成错误。
 func (u *Usecase) failResumedRun(ctx context.Context, run *Run, cause error) {
@@ -1669,7 +1669,7 @@ func (u *Usecase) failResumedRun(ctx context.Context, run *Run, cause error) {
 
 // replayToolStep 直接重跑一个没走完的工具步骤（不经过模型）。
 //
-// 【为什么直接跑，而不是让模型再决定一次】§9.3 的"从下一个 Step 重放"说的
+// 这里直接跑，不再让模型决定一次：§9.3 的"从下一个 Step 重放"说的
 // 就是这一步：我们**知道**它该跑什么（tool_name 与 tool_args 都在库里），
 // 让模型重新决定一次会引入一个不必要的随机性，它可能换一个工具、
 // 换一组参数，那恢复出来的轨迹和原来那条就不是一回事了。
@@ -1694,7 +1694,7 @@ func (u *Usecase) replayToolStep(ctx context.Context, s *Step) (resumeTurn, erro
 	// （recordToolEffect）：恢复一样跑在 SSE 上，断线时请求 ctx 一取消，
 	// 这条记账就写不下去了（issue #107）。
 	//
-	// 【这里非 23505 的失败仍然是记一行日志往下走】与 consumeEvents 不同：
+	// 这里非 23505 的失败仍然只记一行日志往下走，与 consumeEvents 不同：
 	// 工具的结果此刻已经在手里，紧接着就会把这一步标成 completed，而
 	// "这一步是完成的"本身就是恢复路径不会再重放它的依据。把它升级成运行
 	// 失败反而会把一次拿得到结果的恢复打断。

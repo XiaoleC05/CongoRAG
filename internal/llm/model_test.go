@@ -31,7 +31,7 @@ func TestCapabilities_ToSlice_FromSlice_RoundTrip(t *testing.T) {
 	}
 }
 
-// 认不出的字符串直接跳过,不报错，见 capabilitiesFromSlice 的注释：
+// 认不出的字符串直接跳过，不报错，见 capabilitiesFromSlice 的注释：
 // 这是故意的前向兼容行为，不是遗漏的 case。
 func TestCapabilitiesFromSlice_UnknownNamesAreIgnored(t *testing.T) {
 	got := capabilitiesFromSlice([]string{"chat", "some_future_capability", "embedding"})

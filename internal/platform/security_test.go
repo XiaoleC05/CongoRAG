@@ -48,7 +48,7 @@ func TestSecurityHeaders_SetsBaselineHeaders(t *testing.T) {
 		"X-XSS-Protection 已废弃，不能出现在响应里")
 }
 
-// 【这条是顺序断言】SecurityHeaders 必须排在 Recovery 之前：panic 之后
+// 这条是顺序断言：SecurityHeaders 必须排在 Recovery 之前：panic 之后
 // Recovery 写出的 500 Problem 也要带安全头。把两个中间件顺序调换，这条会红。
 func TestSecurityHeaders_PanicResponseStillCarriesHeaders(t *testing.T) {
 	gin.SetMode(gin.TestMode)
@@ -118,7 +118,7 @@ func directiveValue(t *testing.T, csp, directive string) string {
 // 没同步，线上表现是"主题偏好失效 + 控制台 CSP 报错"，而普通的 Go 测试
 // 完全不会红，除非有这条。
 //
-// 【为什么同时检查构建产物】Vite 目前把 index.html 原样复制过去，内容是
+// 为什么同时检查构建产物：Vite 目前把 index.html 原样复制过去，内容是
 // 一致的；但那属于构建管线的事实、不是契约。本地/CI 产物存在时顺带校验，
 // 不存在就跳过（CI 的 go job 里 apps/api/web/ 只有 .gitkeep）。
 func TestContentSecurityPolicy_AllowsInlineThemeBootstrap(t *testing.T) {

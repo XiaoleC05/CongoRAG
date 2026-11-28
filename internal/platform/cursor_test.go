@@ -29,7 +29,7 @@ func TestCursor_RoundTrip(t *testing.T) {
 	}
 }
 
-// 【所有解不出来的情况都必须是 ErrInvalid】这样 handler 会把它映射成
+// 所有解不出来的情况都必须是 ErrInvalid：这样 handler 会把它映射成
 // 400 invalid_argument，客户端立刻知道参数不对，而不是拿到一页错数据。
 func TestCursor_MalformedInputsAreInvalidArgument(t *testing.T) {
 	for _, tc := range []struct{ name, cursor string }{

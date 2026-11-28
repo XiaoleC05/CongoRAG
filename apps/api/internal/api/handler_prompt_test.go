@@ -15,7 +15,7 @@ import (
 // TestListPrompts_ReturnsFullCatalog 守住"审计页面的数据源完整"这条契约：
 // 注册表里每一条都要出现在响应里，每条都带可校验的 SHA-256 与生效版本。
 //
-// 【为什么这个端点值得一条 handler 测试】它不碰数据库、不调模型，却决定了
+// 为什么这个端点值得一条 handler 测试：它不碰数据库、不调模型，却决定了
 // 评审/答辩时能否看到"提示词全文 + 哈希 + 变更原因"。字段少一个不会报错，
 // 只会让页面某一栏静默为空。
 func TestListPrompts_ReturnsFullCatalog(t *testing.T) {

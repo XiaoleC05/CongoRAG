@@ -16,7 +16,7 @@ import (
 // ════════════════════════════════════════════════════════════════
 // tiktoken 词表的取用（issue #44）
 //
-// 【这一组必须是密闭的】tokenizer_test.go 需要网络（它加载真实的词表去对
+// 这一组必须是密闭的：tokenizer_test.go 需要网络（它加载真实的词表去对
 // 手算过的 token 数），所以它证明不了"离线可用"。这里反过来：网络被显式
 // 打断，证明的是"没有网络时会发生什么"。
 // ════════════════════════════════════════════════════════════════
@@ -28,7 +28,7 @@ const (
 
 // failingTransport 的每一次请求都失败，并记下被调用了几次。
 //
-// 【为什么要计数】"缓存命中时不联网"这件事只有能观察"联网发生了没有"
+// 为什么要计数："缓存命中时不联网"这件事只有能观察"联网发生了没有"
 // 才能证明，只看返回值是区分不出来的。
 type failingTransport struct {
 	calls int
@@ -54,7 +54,7 @@ func vocabCachePath(cacheDir, url string) string {
 	return filepath.Join(cacheDir, fmt.Sprintf("%x", sha1.Sum([]byte(url))))
 }
 
-// 【这是 issue #44 的核心回归测试】缓存里已经有词表时，取用它一次网络
+// 这是 issue #44 的核心回归测试：缓存里已经有词表时，取用它一次网络
 // 调用都不该发生。
 func TestVocabLoader_CacheHitDoesNotTouchTheNetwork(t *testing.T) {
 	dir := t.TempDir()
@@ -71,7 +71,7 @@ func TestVocabLoader_CacheHitDoesNotTouchTheNetwork(t *testing.T) {
 // 缓存目录里没有、网络又不通时，错误必须能照着做：说清缓存目录、那个
 // 下载地址、以及文件名怎么来的。
 //
-// 【为什么连 sha1 文件名也断言】它是地址的十六进制 sha1，不是原始文件名，
+// 为什么连 sha1 文件名也断言：它是地址的十六进制 sha1，不是原始文件名，
 // 用户猜不出来。缺了它，离线用户只能去读源码。
 func TestVocabLoader_OfflineFailureSaysWhereToPutTheFile(t *testing.T) {
 	dir := t.TempDir()
@@ -102,7 +102,7 @@ func TestVocabLoader_UnknownURLIsRejectedWithoutNetwork(t *testing.T) {
 
 // 每个合法的 tokenizer_type 都要能在 vocabURLs 里找到对应的一张表。
 //
-// 【它守的是什么】那张表抄的是 tiktoken-go 内部的字面量。库升级改了地址
+// 它守的是什么：那张表抄的是 tiktoken-go 内部的字面量。库升级改了地址
 // 的话，这里会在构建期红，而不是让进程在启动时以一句"unsupported
 // vocabulary url"拒绝启动，让人以为是配置问题。
 func TestVocabURLs_CoversEveryValidTokenizerType(t *testing.T) {

@@ -27,7 +27,7 @@ import (
 
 // recordingDocRepo 在 noopDocRepo 之上只覆盖重新索引这条路径会走到的方法。
 //
-// 【为什么内嵌哑实现】这个文件测的是 HTTP 边界（状态码、响应体形状），
+// 为什么内嵌哑实现：这个文件测的是 HTTP 边界（状态码、响应体形状），
 // 不是业务语义，业务语义在 internal/knowledge/reindex_test.go 里。
 // 内嵌之后只需要写真正相关的那几个方法。
 type recordingDocRepo struct {
@@ -143,7 +143,7 @@ func TestReindexKnowledgeBase_ZeroIsNotJSONNull(t *testing.T) {
 
 // 两个新端点必须声明它们真的会返回的状态码。
 //
-// 【为什么必须有这条】契约漏一个状态码不会有任何东西报错，只会让按声明
+// 为什么必须有这条：契约漏一个状态码不会有任何东西报错，只会让按声明
 // 状态集写代码的调用方少处理一个分支，和 TestContractDeclares404WhenParentRowIsMissing
 // 拦的是同一类问题。
 func TestContractDeclaresReindexResponses(t *testing.T) {

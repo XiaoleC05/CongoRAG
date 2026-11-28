@@ -53,7 +53,7 @@ func TestReindexDocument_AlreadyQueuedReturnsConflict(t *testing.T) {
 
 // 入队失败必须把错误交出来，且状态不能停在"已经标成 queued 但没人处理"。
 //
-// 【这条钉的是事务性】真实实现里状态标记与入队在同一个事务里，入队报错
+// 这条钉的是事务性：真实实现里状态标记与入队在同一个事务里，入队报错
 // 会让整个事务回滚。假实现不模拟回滚（见 fakeTxManager 的注释），所以这里
 // 只钉"错误传上来了"，那是回滚能发生的前提。
 func TestReindexDocument_EnqueueFailurePropagates(t *testing.T) {
@@ -70,7 +70,7 @@ func TestReindexDocument_EnqueueFailurePropagates(t *testing.T) {
 
 // 整库重建要把库里所有「可重建」的文档都排上，包括正在 processing 的那一份。
 //
-// 【为什么包含 processing 是刻意的】跳过它，它的旧模型向量会在切换事务里
+// 为什么包含 processing 是刻意的：跳过它，它的旧模型向量会在切换事务里
 // 被漏掉（READ COMMITTED 下看不见它之后提交的行），结果是永久停在
 // 「ready + 旧向量 + 检索查不到」。见 document.go 的 transitions 注释。
 func TestReindexKnowledgeBase_EnqueuesEveryRebuildableDocument(t *testing.T) {

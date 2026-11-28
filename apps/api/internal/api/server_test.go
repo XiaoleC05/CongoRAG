@@ -32,9 +32,9 @@ import (
 
 // fakeKBRepo 是 KBRepo 的内存实现。
 //
-// 【"找不到"必须和 PgRepo 包一样的层数】
+// "找不到"必须和 PgRepo 包一样的层数。
 // 真实的 postgres.go 返回的是 fmt.Errorf("knowledge base %s: %w", id, ErrNotFound)，
-// 不是裸的 sentinel。usecase 在外面再包一层，所以生产环境里到达 handler 的是【两层】。
+// 不是裸的 sentinel。usecase 在外面再包一层，所以生产环境里到达 handler 的是两层。
 // 这里要是返回裸 sentinel，链就只有一层，api 层所有关于 detail 的断言测的
 // 就不是真实形状，problem.go 里取哪一层的逻辑在测试里和生产里表现会不一样。
 type fakeKBRepo struct {
@@ -238,7 +238,7 @@ func (passthroughTxManager) InTx(ctx context.Context, fn func(q platform.Querier
 	return fn(nil)
 }
 
-// newTestRouter 挂上由契约生成的路由，但【不挂中间件】，
+// newTestRouter 挂上由契约生成的路由，但不挂中间件，
 // 这里测的是 handler 行为，中间件由别的测试覆盖。
 func newTestRouter(repo knowledge.KBRepo) *gin.Engine {
 	return newTestRouterWithUploadLimit(repo, 0)
@@ -260,7 +260,7 @@ func newTestRouterWithUploadLimit(repo knowledge.KBRepo, maxUploadBytes int64) *
 		),
 		MaxUploadBytes: maxUploadBytes,
 	})
-	// 【和生产一样的 options】app.go 里传的是 RegisterHandlersWithOptions +
+	// options 和生产一致：app.go 里传的是 RegisterHandlersWithOptions +
 	// BindErrorHandler。测试里用 RegisterHandlers 的话，参数绑定失败会走
 	// oapi-codegen 的默认分支（{"msg":...}），测的不是真实接线。
 	RegisterHandlersWithOptions(r, srv, GinServerOptions{ErrorHandler: BindErrorHandler})
@@ -436,7 +436,7 @@ func TestGet_MalformedUUIDIsRejectedBeforeHandler(t *testing.T) {
 	// 由生成器的包装层拦下，不是走到 handler 才报错
 	require.Equal(t, http.StatusBadRequest, code, body)
 
-	// 【必须看 body】只看状态码的话，包装层返回 {"msg":...} 也测不出来，
+	// 必须看 body：只看状态码的话，包装层返回 {"msg":...} 也测不出来，
 	// 那和契约声明的 Problem 是两种互不兼容的结构。
 	// 回归测试，见 BindErrorHandler 的注释。
 	var p Problem
@@ -518,7 +518,7 @@ func TestInternalErrorHidesDetail(t *testing.T) {
 	assert.NotContains(t, body, "boom")
 }
 
-// 【防退化】platform 里每个 sentinel 都必须在 classify 里有明确映射。
+// 这条测试防的是退化：platform 里每个 sentinel 都必须在 classify 里有明确映射。
 //
 // 漏掉一个不会编译失败、不会 panic，它会落到 default 分支变成 500，
 // 而正确答案可能是 409。ErrConflict 就曾经漏在外面。
@@ -546,7 +546,7 @@ func TestEverySentinelHasAnExplicitMapping(t *testing.T) {
 		{platform.ErrStateSchemaVersionMismatch, http.StatusConflict, "state_schema_version_mismatch"},
 		{platform.ErrToolEffectApplied, http.StatusConflict, "tool_effect_already_applied"},
 		{platform.ErrReplayUnsafe, http.StatusConflict, "replay_unsafe"},
-		// 【包自己的 sentinel 也要进这张表】漏掉它不会编译失败、也不会红，
+		// 包自己的 sentinel 也要进这张表：漏掉它不会编译失败、也不会红，
 		// 只会让换 embedding 模型那条路径静默变成 500，而正确答案是 409，
 		// 且前端要靠这个 type 弹确认框（issue #39）。
 		{llm.ErrEmbeddingResetRequired, http.StatusConflict, "embedding_change_requires_reindex"},
@@ -571,7 +571,7 @@ func (errBoom) Error() string { return "boom: 内部细节不该泄漏" }
 // ────────────────────────────────────────────────────────────────
 // 4xx 的 detail 里该有什么、不该有什么
 //
-// 这两条测的不是"能不能跑"，是【契约边界】：detail 是给调用方看的，
+// 这两条测的是契约边界而不是"能不能跑"：detail 是给调用方看的，
 // 不该带服务端的内部调用路径，也不该带 Go 的类型名。
 // 两处都是不报错的问题，漏了只是响应体变难看、多暴露一点实现。
 // ────────────────────────────────────────────────────────────────
@@ -620,7 +620,7 @@ func TestBindErrorDetailHidesGoInternals(t *testing.T) {
 
 // bindErrorDetail 的单元测试。
 //
-// 最后一条是【防退化】的：oapi-codegen 换版本后前缀文案可能变，
+// 最后一条是防退化的：oapi-codegen 换版本后前缀文案可能变，
 // 那时 CutPrefix 匹配不上，会走兜底分支，这条测试保证兜底不会退回
 // err.Error()（退回去就等于这个函数白写）。
 func TestBindErrorDetail(t *testing.T) {
@@ -691,7 +691,7 @@ func TestInnermostMessage(t *testing.T) {
 // 上传大小上限
 // ────────────────────────────────────────────────────────────────
 
-// 【这条是#31的回归测试】上限必须在 FormFile 之前生效：FormFile 内部走
+// 这条是#31的回归测试，上限必须在 FormFile 之前生效：FormFile 内部走
 // ParseMultipartForm(32<<20)，超出的部分会被完整读进来、溢写到 os.TempDir，
 // 之后才轮得到业务代码拒绝。没有 MaxBytesReader 时这条请求会一路走到
 // 业务层（返回 202），几 GB 的请求体在任何拒绝点存在之前就已经被吃完了。
@@ -741,16 +741,16 @@ func TestUploadDocument_ZeroLimitMeansUnlimited(t *testing.T) {
 
 // oversizeKBNameBody 拼一条超过 maxJSONBodyBytes 的请求体。
 //
-// 【为什么长度塞在契约里没有的字段里，而不是塞进 name】这是这条用例能不能
+// 长度塞在契约里没有的字段里、不塞进 name，这是这条用例能不能
 // 真的测到"上限"的关键：name 太长时 knowledge.cleanName 自己就会给 400，
 // 加不加请求体上限都是 400，用例变成自证的。多出来的那个字段名不在契约里，
 // gin 默认忽略未知字段（EnableDecoderDisallowUnknownFields 默认 false），
-// 所以【没有上限时这条请求会 201】，只有加上限它才变红。
+// 所以没有上限时这条请求会 201，只有加上限它才变红。
 func oversizeKBNameBody(fillerLen int) string {
 	return `{"name":"ok","filler":"` + strings.Repeat("x", fillerLen) + `"}`
 }
 
-// 【这条是 #126 的回归测试】JSON 端点的请求体必须有上限。
+// 这条是 #126 的回归测试：JSON 端点的请求体必须有上限。
 //
 // 没有上限时 ShouldBindJSON 会一路读到 EOF，一个几百 MB 的 body 整个进内存
 // （本机脚本跑飞、前端 bug 都可能触发）。上传那条路一直有上限，其余九个
@@ -768,7 +768,7 @@ func TestJSONBody_OversizeRejected(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(body), &p))
 	assert.Equal(t, "invalid_argument", p.Type)
 	require.NotNil(t, p.Detail)
-	// 【detail 里必须带上限值】这一条是"上限真的生效了"的判据：如果走的是
+	// detail 里必须带上限值，这一条是"上限真的生效了"的判据：如果走的是
 	// 别的失败路径（比如 name 校验），detail 里不会有这个数字。
 	assert.Contains(t, *p.Detail, fmt.Sprintf("%d", maxJSONBodyBytes),
 		"报错要带上真实的上限值，方便调用方知道该缩到多小")
@@ -789,7 +789,7 @@ func TestJSONBody_WithinLimitAccepted(t *testing.T) {
 // 上限只针对 JSON 端点：上传走的是 Deps.MaxUploadBytes 那条路，
 // 不能被 bindJSON 的 1 MiB 顺手也管住（32 MiB 的文件上传必须照常受理）。
 //
-// 【为什么这条单列】两条上限用的是同一个 http.MaxBytesReader，很容易在
+// 这条单列，是因为两条上限用的是同一个 http.MaxBytesReader，很容易在
 // 收敛时"顺手统一"，把上传偷偷降成 1 MiB，而那是编译和现有测试都发现
 // 不了的对外行为变更。
 func TestUploadDocument_NotSubjectToJSONBodyLimit(t *testing.T) {

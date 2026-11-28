@@ -17,7 +17,7 @@ function codeBlocks(container: HTMLElement): HTMLElement[] {
 /**
  * 数一个代码块里真正的 token span。
  *
- * 【为什么不能数 span 就算数】降级的代码块里一个 span 都没有（原文是 text
+ * 为什么不能数 span 就算数：降级的代码块里一个 span 都没有（原文是 text
  * 节点），而着色过的那些 token 全部带 `hljs-` 前缀，用前缀选择器数，
  * "有没有着色"才是一个判据，而不是"DOM 里有没有标签"。
  */
@@ -28,7 +28,7 @@ function tokenCount(block: HTMLElement | undefined): number {
 /**
  * 等插件到位。
  *
- * 【为什么每条降级断言都要先过这一关】插件没到位时，渲染出来的是"纯等宽块"
+ * 为什么每条降级断言都要先过这一关：插件没到位时，渲染出来的是"纯等宽块"
  * 本身，"子集外的语言没有 token"在那个瞬间必然成立，断言是真的但什么也没
  * 证明（MessageBubble.test.tsx 里那条就是这样）。这里拿一个**子集内**的语言
  * 当探针：它着了色，才说明后面看到的"没有 token"来自异常分支，而不是来自
@@ -55,7 +55,7 @@ describe('MarkdownContent 的语法高亮（issue #116 换自实现插件后的�
     expect(code.textContent).toContain('func main()')
   })
 
-  // 【这条是 issue #116 的核心】插件从 rehype-highlight 换成自己写的之后，
+  // 这条是 issue #116 的核心：插件从 rehype-highlight 换成自己写的之后，
   // "语言不在 HIGHLIGHT_GRAMMARS 里"这条路就只剩我们自己兜，lowlight 对
   // 未注册的语言是**抛异常**（读过 lowlight/lib/index.js：`Unknown language`
   // 那行 throw），一旦没接住，react-markdown 的整棵渲染树都会倒，用户看到的

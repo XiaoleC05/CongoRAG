@@ -42,7 +42,7 @@ func NewDocumentProcessingWorker(uc *Usecase) *DocumentProcessingWorker {
 
 // Work 只负责一件事：把 River 的重试计数翻译成"这是不是最后一次机会"。
 //
-// 【为什么这个判断在 worker 里】job.Attempt / job.MaxAttempts 是 River 的
+// 为什么这个判断在 worker 里：job.Attempt / job.MaxAttempts 是 River 的
 // 概念，业务层不该认识它们；而"失败要不要落终态"正是由它们决定的，
 // 不是最后一次就不落，让下一次投递接着跑（ProcessDocument 的注释里有
 // 完整的理由）。Attempt 从 1 开始计，和 River 自己判断"还会不会重试"
@@ -53,7 +53,7 @@ func (w *DocumentProcessingWorker) Work(ctx context.Context, job *river.Job[Docu
 
 // documentProcessingTimeout 是单个文档处理任务的时间上限。
 //
-// 【为什么必须显式覆写】不写这个方法的话 WorkerDefaults.Timeout 返回 0，
+// 为什么必须显式覆写：不写这个方法的话 WorkerDefaults.Timeout 返回 0，
 // River 用 JobTimeoutDefault，1 分钟。而这个任务的实际内容是：读整个文件、
 // 切分、再按批调 embedding 接口（retrieval 那边按 256 个分块一批）。上传
 // 上限是 32 MiB（platform.Config.MaxUploadBytes），一份接近上限的纯文本文档
@@ -61,7 +61,7 @@ func (w *DocumentProcessingWorker) Work(ctx context.Context, job *river.Job[Docu
 // 这一次 attempt 失败；能恢复的部分由 ProcessDocument 负责标记，但"每次
 // 都超时"这件事本身会让这类文档永远处理不完。
 //
-// 【为什么是 30 分钟】和 platform.periodicTaskTimeout 取同一个量级，那边是
+// 为什么是 30 分钟：和 platform.periodicTaskTimeout 取同一个量级，那边是
 // 全表扫描，这边是一份大文档的全量向量化，都是"正常情况几十秒、最坏几分钟"
 // 的量级，30 分钟足够容纳慢的本地 embedding 服务，又不至于让一个真卡住的
 // 任务长时间占住 worker 名额（apps/worker 的 MaxWorkers 是 10）。
@@ -100,7 +100,7 @@ func (e *riverEnqueuer) SetClient(client *river.Client[pgx.Tx]) {
 // 事务提交，两者同时发生；事务回滚，两者一起消失。技术方案 §四称之为
 // "事务性入队"，这是它在代码里的落地。
 //
-// 【为什么这里做类型断言而不是让 EnqueueProcessing 直接收 pgx.Tx】
+// 为什么这里做类型断言而不是让 EnqueueProcessing 直接收 pgx.Tx
 // port.go 的 Enqueuer 接口收 platform.Querier，不是 pgx.Tx，
 // 如果签名直接暴露 pgx.Tx，knowledge.Usecase（消费方）的方法签名就会
 // 被迫认识 pgx，违反"业务层不认识数据库驱动"这条规则。断言失败只会
@@ -123,7 +123,7 @@ func (e *riverEnqueuer) EnqueueProcessing(ctx context.Context, q platform.Querie
 // 换 embedding 模型时全库都要重排，逐个 InsertTx 在文档上千时是一千条
 // INSERT。InsertManyTx 同样要求传入事务，事务性入队这条性质不变。
 //
-// 【空列表直接返回】批量重建时"一个可重建的文档都没有"是完全正常的情况
+// 空列表直接返回：批量重建时"一个可重建的文档都没有"是完全正常的情况
 // （新库、或者所有文档都还没处理过），不该因此报错。
 func (e *riverEnqueuer) EnqueueProcessingBatch(ctx context.Context, q platform.Querier, documentIDs []uuid.UUID) error {
 	if len(documentIDs) == 0 {
@@ -161,7 +161,7 @@ func (FileCleanupArgs) Kind() string { return "file_cleanup" }
 // 只在 apps/worker 注册，和 DocumentProcessingWorker 同样的道理，
 // apps/api 只插任务（asyncFileCleaner.Schedule），从不消费。
 //
-// 【这个类型曾经缺失过】Schedule 会真的把任务插进 river_job 表，
+// 这个类型曾经缺失过：Schedule 会真的把任务插进 river_job 表，
 // 但如果没有对应的 Worker 注册，River 找不到谁该处理这个 kind，
 // 任务会一直停在 retryable 状态，不报错、不崩溃，只是永远排队。
 // 这正是"不报错，只是结果不对"那类坑：磁盘清理表面上"启动"了

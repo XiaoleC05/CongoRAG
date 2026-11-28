@@ -19,12 +19,12 @@ const citation: DisplayCitation = {
 /**
  * 引用角标的展开（issue #86）。
  *
- * 【为什么这里要单开一个文件】改的是 CitationBadge 自己的交互（悬停之外补上
+ * 为什么这里要单开一个文件：改的是 CitationBadge 自己的交互（悬停之外补上
  * 点击、触发器从 `<sup>` 换成真按钮），而它唯一的调用方 MessageBubble 的用例
  * 在讲 Markdown 与引用的共存。把交互断言挂在调用方那边，改这个组件的人不会
  * 去看那个文件。
  *
- * 【它防的是什么】触屏上没有 hover 这件事：只有 HoverCard 的话，手指点不动
+ * 它防的是什么：触屏上没有 hover 这件事：只有 HoverCard 的话，手指点不动
  * 角标、来源卡片永远打不开（README §15）。这条用例用 click 走的就是手指的
  * 那条路，jsdom 里没有真的触屏，但点击是两种输入共用的终点。
  */

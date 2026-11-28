@@ -5,14 +5,14 @@
 // 里的问题逐条问一遍，把 SSE 流里的 citation / token 收下来，交给
 // evals/lib/score.mjs 打分，写一份结果文件。
 //
-// 【它不碰数据库】所有判据都来自产品面：文档状态走 GET /documents/{id}，
+// 它不碰数据库：所有判据都来自产品面，文档状态走 GET /documents/{id}，
 // 检索结果走 citation 事件里的 snippet（服务端填的是分块的完整正文）。
 // 走界面而不是走 psql 的原因很简单，绕开产品的测量方法测不出产品的
 // 行为，而且那意味着要把数据库连接串交给一个测量脚本。
 // （measure_recall.sh 是刻意的例外：它测的是 HNSW 相对精确扫描的召回率，
 // 那件事只能在数据库里做。两者的分母不一样，不能混着看。）
 //
-// 【为什么这个脚本不进 CI】它要真的起栈、真的调 embedding 和 chat、
+// 这个脚本不进 CI，因为它要真的起栈、真的调 embedding 和 chat、
 // 真的花钱，而且回答那一段没有固定温度，同一个问题两次跑结果就不一样。
 // 一个随机变红的门禁比没有门禁更糟：它会训练人忽略红色。CI 里跑的是
 // evals/lib/ 下的单测，纯算术和纯解析，输入是手写的帧。
@@ -66,7 +66,7 @@ const EVAL_CONV_TITLE = "__eval__";
 const EXIT = {
   OK: 0,
   USAGE: 64, // 参数或环境变量不对
-  CORPUS: 65, // 语料/数据集对不上、指纹不匹配、基线用的是另一份语料
+  CORPUS: 65, // 语料或数据集对不上、基线用的是另一份语料
   STACK: 66, // /healthz 不通，或者服务端返回了意料之外的错误
   MODEL: 67, // embedding 模型不匹配，或者服务端还没有 embedding 模型
   DOCUMENT: 68, // 文档处理 failed，或者等 ready 超时
@@ -263,7 +263,7 @@ async function checkHealthz(client) {
 
 // recreateKnowledgeBase 先删掉所有叫 __eval__ 的知识库，再建一个干净的。
 //
-// 【为什么是"全部删掉"而不是"删掉找到的第一个"】knowledge_bases.name 上
+// 全部删掉而不是删掉找到的第一个：knowledge_bases.name 上
 // 没有唯一约束（migrations/0001_init.up.sql），历史运行失败、或者有人
 // 手动建过，都可能留下好几个同名的。只删一个，剩下的会让上传的文档
 // 分散在不同知识库里，而检索是按知识库过滤的。
@@ -311,7 +311,7 @@ async function uploadCorpus(client, kbId, corpus) {
 
 // waitForDocuments 轮询到全部 ready。
 //
-// 【为什么 failed 是硬失败而不是低分】文档没进索引，跟这个问题语料里
+// failed 是硬失败而不是低分：文档没进索引，跟这个问题语料里
 // 本来就没有是两回事。把它当低分记下来，等于让"worker 挂了"看起来像
 // "检索质量差"。
 async function waitForDocuments(client, documents, timeoutMs) {
@@ -350,11 +350,11 @@ async function waitForDocuments(client, documents, timeoutMs) {
 
 // assertEmbeddingModel 确认当前生效的 embedding 模型和操作者的预期一致。
 //
-// 【为什么必须拦】换了 embedding 模型之后，旧向量和新查询不在同一个空间里，
+// 必须拦下这种状态：换了 embedding 模型之后，旧向量和新查询不在同一个空间里，
 // 检索结果基本等于随机。这种状态下跑出来的 recall 不是"低"，是"没有意义"，
 // 所以它是前置条件失败，不是低分。
 //
-// 【"当前生效"是怎么算出来的】/api/v1/providers 不暴露"哪个是 active"，
+// "当前生效"的算法：/api/v1/providers 不暴露"哪个是 active"，
 // 但服务端的判据是 internal/llm/model.go 的 LatestByKind，同 kind 里
 // createdAt 最新的那个。这里照着算一遍。这是复刻了服务端的实现细节，
 // 一旦服务端改成显式的 active 标记，这里必须跟着改。
@@ -362,7 +362,7 @@ export function activeEmbeddingModel(providers) {
   const models = (providers ?? []).flatMap((p) => p.models ?? []);
   const embeddings = models
     .filter((m) => m.kind === "embedding")
-    // 【为什么按 Date.parse 排而不是按字符串排】createdAt 是 RFC3339，
+    // 按 Date.parse 排而不是按字符串排：createdAt 是 RFC3339，
     // 带时区偏移（实测是 +08:00）。字符串比较只有在所有偏移都相同时
     // 才等价于时间比较，换一台机器/一个时区就会排出错序。
     .sort((a, b) => timestamp(b.createdAt) - timestamp(a.createdAt));
@@ -418,7 +418,7 @@ async function askOne(client, conversationId, text, timeoutMs) {
       if (frames.some((f) => f.event === "done" || f.event === "error")) break;
     }
 
-    // 【不冲缓冲区里剩下的那半帧】帧是按空行结束的（docs/sse-protocol.md），
+    // 缓冲区里剩下的那半帧不冲：帧是按空行结束的（docs/sse-protocol.md），
     // 没有空行结尾的残余不是一个完整事件。服务端每帧都写 \n\n，所以正常
     // 情况下缓冲区到这里就是空的；真留下残余，说明流在中途断了，
     // 那本来就该按"这次没收到"处理，而不是把半帧猜成一个事件。
@@ -430,7 +430,7 @@ async function askOne(client, conversationId, text, timeoutMs) {
       errorType: err ? err.type : null,
     };
   } catch (cause) {
-    // 【一条题坏掉不该毁掉整轮】网络抖动、超时、连接被掐断都落到这里，
+    // 一条题坏掉不该毁掉整轮：网络抖动、超时、连接被掐断都落到这里，
     // 记成这道题出错，继续问下一道。
     return {
       citations: [],
@@ -464,7 +464,7 @@ function judgeConfig() {
 
 // judgeAnswer 用另一个模型判一次"这段回答有没有被给出的引用支撑"。
 //
-// 【为什么默认关着】它引入第二个模型、第二份不确定性、第二份账单，
+// 默认关着，因为它引入第二个模型、第二份不确定性，账单也多一份，
 // 而它要判的正是生成那一半已经随机的东西。开着它跑出来的数字，必须
 // 和不开着的数字分开看。
 async function judgeAnswer(cfg, question, run) {
@@ -619,7 +619,7 @@ export async function main(argv = process.argv.slice(2)) {
     return EXIT.CORPUS;
   }
 
-  // 【先查配置再联网】少一个环境变量这种事不该等到连上服务端之后才发现。
+  // 先查配置再联网：少一个环境变量这种事不该等到连上服务端之后才发现。
   const expectedEmbedModel = process.env.CONGORAG_EMBED_MODEL;
   if (!expectedEmbedModel) {
     console.error(
@@ -715,7 +715,7 @@ export async function main(argv = process.argv.slice(2)) {
     for (let pass = 1; pass <= args.repeat; pass += 1) {
       if (args.repeat > 1) console.log(`第 ${pass}/${args.repeat} 遍…`);
 
-      // 【每一遍开一个新会话】同一个会话里，后面的问题会看到前面问过的
+      // 每一遍开一个新会话：同一个会话里，后面的问题会看到前面问过的
       // 内容和回答，多跑一遍就不再是同一组条件了。
       const conv = await client.json("POST", "/api/v1/conversations", {
         title: `${EVAL_CONV_TITLE}-${pass}`,
@@ -763,7 +763,7 @@ export async function main(argv = process.argv.slice(2)) {
 
     // ── 报告 ──
     //
-    // 【为什么退步对比打在最前面】默认就跟 evals/baseline.json 比，而且
+    // 退步对比打在最前面，是因为默认就跟 evals/baseline.json 比，而且
     // 打在第一屏，跑一次 eval 的代价是几分钟和真金白银，如果第一眼看
     // 不到"哪一项比上次差"，剩下那些数字就没什么人会看。
     console.log("");

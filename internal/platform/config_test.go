@@ -41,7 +41,7 @@ func TestLoadConfig_DefaultsWhenOnlyDBURLSet(t *testing.T) {
 	assert.Equal(t, "./data/master.key", cfg.MasterKeyPath)
 }
 
-// 【这一条是安全断言，不是默认值断言】
+// 这一条是安全断言，不是默认值断言
 //
 // 默认监听地址必须是回环。改成 0.0.0.0 的话，端口对整个局域网打开，
 // 服务照常启动、测试照常通过、界面照常能用，没有任何一处会报错。
@@ -78,7 +78,7 @@ func TestLoadConfig_EnvOverridesDefaults(t *testing.T) {
 	assert.Equal(t, "/etc/congorag/master.key", cfg.MasterKeyPath)
 }
 
-// 【这一条钉的是部署事实，不是默认值】CONGORAG_PORT 不归这个进程读。
+// 这一条钉的是部署事实，不是默认值：CONGORAG_PORT 不归这个进程读。
 //
 // 它在交付期 compose 里是**宿主机**那一侧的端口：
 // deployments/startup/docker-compose.yml 写的是

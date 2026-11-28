@@ -35,7 +35,7 @@ const kb = {
 /**
  * 两条文档，都是终态。
  *
- * 【为什么不用 queued / processing 做 fixture】useDocuments 的 refetchInterval
+ * fixture 不用 queued / processing，因为 useDocuments 的 refetchInterval
  * 只要看到非终态就每 2 秒重取一次，计时器会把测试进程吊住（`retry: false`
  * 管的是失败重试，管不到轮询）。要看"筛完没结果"，筛一个没人有的状态即可，
  * 不必真造一条那种文档。
@@ -107,7 +107,7 @@ function renderPage() {
   // 页面本身不认识 toast，它只是把错误交给 useErrorToast。
   // 外面套一层 data-testid 的 div 是为了能只断言"页面这一块"，
   // sonner 不用 portal，它的 DOM 和页面在同一个 container 里。
-  // 【注意】Radix 的弹窗、下拉走 portal，挂在 document.body 上，不在这个 div 里，
+  // 注意 Radix 的弹窗、下拉走 portal，挂在 document.body 上，不在这个 div 里，
   // 所以"页面上没有内联渲染"这类断言用 within(page) 是准的。
   return render(
     <QueryClientProvider client={queryClient}>
@@ -126,7 +126,7 @@ function renderPage() {
 /**
  * 等文档列表渲染出来。
  *
- * 【为什么不能再按"唯一"来找这个文件名（issue #86）】列表现在是**成对渲染**：
+ * 不能再按"唯一"来找这个文件名（issue #86）：列表现在是**成对渲染**：
  * 窄屏一份卡片、`sm:` 以上一份表格，由 CSS 决定谁出现（理由见页面里的注释）。
  * jsdom 不解析 Tailwind 的类名，两份都在 DOM 里，所以 `findByText` 会撞上
  * 多个匹配直接抛错。这里要回答的问题是"数据到了没有"，不是"只有一个"，
@@ -139,7 +139,7 @@ async function waitForDocs() {
 /**
  * 表格里按行列出文件名，用来断言顺序。表头那一行排掉。
  *
- * 【卡片分支不进这个函数】卡片用的是 `<li>`，没有 row 角色，所以
+ * 卡片分支不进这个函数。卡片用的是 `<li>`，没有 row 角色，所以
  * `getAllByRole('row')` 天然只拿到表格那一边，排序断言本来就是关于
  * 表格（桌面）那一套的。
  */
@@ -153,18 +153,18 @@ function rowFilenames() {
 /**
  * 打开某一行的操作菜单。
  *
- * 【为什么是 pointerDown 而不是 click】Radix 的菜单触发器监听的是 pointerdown
+ * 这里发 pointerDown 而不发 click，因为 Radix 的菜单触发器监听的是 pointerdown
  * （它要区分鼠标左右键），jsdom 里 click 不会合成出 pointerdown。实测过：
  * 发 pointerdown 能打开，发 click 打不开。
  *
- * 【整个文件只能用一次】打开过一次之后，同一个文件里再打开任何 Radix
+ * 整个文件只能用一次。打开过一次之后，同一个文件里再打开任何 Radix
  * DropdownMenu 都不再渲染内容（`@radix-ui/react-menu` 在模块作用域留了状态，
  * 换新的 root、清空 document.body 都不管用，实测过）。所以下面把删除这条
  * 路径的全部断言压在**一个**用例里，不是偷懒，是这里只能开一次。
  * AlertDialog 不受影响（可以反复打开），筛选用的是普通开关按钮，也没有这个问题。
  */
 function openRowMenu(filename: string) {
-  // 【限定在表格里】卡片分支有一个可访问名完全相同的菜单触发器（成对渲染，
+  // 查的时候限定在表格里。卡片分支有一个可访问名完全相同的菜单触发器（成对渲染，
   // 见 waitForDocs 的说明）。不限定的话 getByRole 会因为两个匹配而抛错。
   const table = within(screen.getByRole('table'))
   fireEvent.pointerDown(table.getByRole('button', { name: `${filename} 的操作` }), {
@@ -195,7 +195,7 @@ describe('文档行的状态与分块数（issue #82）', () => {
     // 等表格渲染出来再断言，不然看到的是骨架屏
     await waitForDocs()
 
-    // 【限定在表格里查】"就绪""失败"这两个词同时也是筛选开关的文案，
+    // 同样限定在表格里查。"就绪""失败"这两个词同时也是筛选开关的文案，
     // 不限定的话会遇到两个同名节点
     const table = within(screen.getByRole('table'))
     expect(table.getByText('就绪')).toBeTruthy()
@@ -214,7 +214,7 @@ describe('文档行的状态与分块数（issue #82）', () => {
     await waitForDocs()
 
     // 可访问名带文件名（§14）：一串"重新索引"里要能听出是哪一行
-    // 【两个分支都要有（issue #86）】表格行与卡片各渲染一份，所以是 2 个。
+    // 两个分支都要有（issue #86）。表格行与卡片各渲染一份，所以是 2 个。
     // 只查一个分支的话，另一个分支漏改不会被发现，而用户看到的正是漏改的
     // 那一个（窄屏看卡片）。这条断言同时钉住了"成对渲染没有只做一半"。
     expect(screen.getAllByRole('button', { name: `重新索引 ${failedDoc.filename}` })).toHaveLength(2)
@@ -254,7 +254,7 @@ describe('删除文档（issue #91）', () => {
     expect(deleteItem.getAttribute('data-variant')).toBe('destructive')
     fireEvent.click(deleteItem)
 
-    // 【破坏性操作必须再确认一次】点了菜单项还没发请求
+    // 破坏性操作必须再确认一次。点了菜单项还没发请求
     const dialog = await screen.findByRole('alertdialog')
     expect(deleteMock).not.toHaveBeenCalled()
     expect(dialog.textContent).toContain(doc.filename)
@@ -298,7 +298,7 @@ describe('排序与筛选（issue #92）', () => {
     expect(screen.getByText('没有「处理中」的文档')).toBeTruthy()
     expect(screen.queryByText('还没有文档')).toBeNull()
     // 出口是"清除筛选"，不是"上传第一个文档"，而且这个按钮只有一个
-    // 【为什么是 queryAllBy】成对渲染之后同一个文件名在页面上有两个节点
+    // 这里用 queryAllBy，因为成对渲染之后同一个文件名在页面上有两个节点
     //（表格 + 卡片，见 waitForDocs），断言的是"一个都没有"，不是"只有一个"。
     expect(screen.queryAllByText(doc.filename)).toHaveLength(0)
 

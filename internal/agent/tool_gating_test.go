@@ -77,7 +77,7 @@ func (f *fakeLLMRegistry) Capabilities(ctx context.Context, modelID string) (llm
 
 // ResolveChatEndpoint 默认 panic，走到它说明这个测试真的想跑一次模型。
 //
-// 【endpointErr 非空时改成返回它】`Start` 的测试关心的只有一件事：
+// endpointErr 非空时改成返回它：`Start` 的测试关心的只有一件事：
 // "建 run 行 → 发 run_started → 收尾"这条路径的形状；给一个必失败的
 // endpoint 就能走完整条路径，而不需要真的去连一个模型。
 func (f *fakeLLMRegistry) ResolveChatEndpoint(ctx context.Context, modelID string) (string, string, string, error) {
@@ -101,7 +101,7 @@ func newChatModel(humanName string, toolCalling bool) *llm.Model {
 
 // newTestUsecase 装一个依赖齐全的 Usecase。
 //
-// 【必须走 NewUsecase，不能裸写结构体】Usecase 现在持有在途运行表与事务
+// 必须走 NewUsecase，不能裸写结构体：Usecase 现在持有在途运行表与事务
 // 管理器（run 维度事件流要用），裸结构体那两个是 nil，发事件时会以
 // "assignment to entry in nil map" 或空指针的形式炸在离原因很远的地方。
 func newTestUsecase(repo Repo, cp CheckpointStore, tools Registry, reg llm.Registry) *Usecase {
@@ -136,7 +136,7 @@ func TestCreateAgent_ModelWithoutToolCalling_Rejected(t *testing.T) {
 	assert.Empty(t, repo.agents, "被拒的创建不该落库")
 }
 
-// 【这条钉的是逃生口】零工具 Agent 不需要工具能力，不能因为模型没声明
+// 这条钉的是逃生口：零工具 Agent 不需要工具能力，不能因为模型没声明
 // tool_calling 就把所有 Agent 一起挡掉。
 func TestCreateAgent_NoTools_AllowedWithoutToolCalling(t *testing.T) {
 	u, repo := newGatedUsecase(t, false)
@@ -167,7 +167,7 @@ func TestCreateAgent_ModelWithToolCalling_Allowed(t *testing.T) {
 // 运行期是权威的一道：创建之后用户可能换掉 chat 模型（当前生效模型由
 // LatestByKind 按 created_at 决定，重跑一次引导页就会换）。
 //
-// 【这条同时钉四件事】
+// 这条同时钉四件事
 //
 //	① Start 返回 ErrInvalid；
 //	② 恰好推了一条 error 帧，type 是 invalid_argument，不是
@@ -231,7 +231,7 @@ func TestCreateAgent_NoActiveModel_IsNotFound(t *testing.T) {
 // ADK 循环自己构造 Eino 原生模型、绕开 llm 包的适配器，所以它的用量必须
 // 由调用方上报，而 Agent 恰恰是最贵的一条路径（一次运行最多 20 轮模型调用）。
 //
-// 【这一条钉的是"事件真的被转成了记账"】光有 adkEventUsage 这个事件类型
+// 这一条钉的是"事件真的被转成了记账"：光有 adkEventUsage 这个事件类型
 // 不够：consumeEvents 的 switch 里漏一个 case，用量就静默地全丢了，
 // 而且不会有任何报错。
 func TestConsumeEvents_UsageEventIsRecorded(t *testing.T) {

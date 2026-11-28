@@ -35,7 +35,7 @@ export function useKnowledgeBases() {
  * 三个操作共用一个"收尾动作"：作废列表缓存。
  *
  * 不做的后果是，数据改成功了，但页面上的列表还是旧的，
- * 用户点了按钮什么变化都看不到，而且【不会报错】。
+ * 用户点了按钮什么变化都看不到，而且不会报错。
  * 作废之后 TanStack Query 会自动重新拉取。
  */
 export function useKnowledgeBaseMutations() {

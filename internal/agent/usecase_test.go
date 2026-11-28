@@ -19,7 +19,7 @@ import (
 )
 
 // fakeRepo 只实现这个文件的测试真正会调用的那几个方法（CreateAgent 的
-// 落库、InsertStep、UpdateRunStatus），其余方法留 panic 实现,比默默返回
+// 落库、InsertStep、UpdateRunStatus），其余方法留 panic 实现，比默默返回
 // 零值更容易在测试写错时被发现。
 type fakeRepo struct {
 	mu    sync.Mutex
@@ -108,7 +108,7 @@ func (f *fakeRepo) UpdateAgent(ctx context.Context, q platform.Querier, a *Agent
 	return fmt.Errorf("agent %s: %w", a.ID, platform.ErrNotFound)
 }
 func (f *fakeRepo) InsertRun(ctx context.Context, q platform.Querier, r *Run) error {
-	// 【为什么记录而不是 panic】门控那条测试要断言的正是「InsertRun 没被
+	// 这里记录而不 panic，因为门控那条测试要断言的正是「InsertRun 没被
 	// 调用」，记录成切片之后失败信息是"期望 0 条，实际 1 条"，而 panic
 	// 只会给出一句"not used"，看不出是哪个不变式破了。
 	f.mu.Lock()
@@ -131,7 +131,7 @@ func (f *fakeRepo) GetRun(ctx context.Context, q platform.Querier, id uuid.UUID)
 
 // ListRunsByAgent 记录收到的游标与 limit（供分页测试断言透传），返回预置的一页。
 //
-// 【为什么不沿用 panic("not used")】它现在有一条真实的调用路径了
+// 不再沿用 panic("not used")，它现在有一条真实的调用路径了
 // （issue #45 给这个端点加了分页），测试要能同时观察到"参数有没有被原样
 // 传下来"和"结果有没有被正确装进信封"。
 func (f *fakeRepo) ListRunsByAgent(ctx context.Context, q platform.Querier, agentID uuid.UUID, cur *platform.ListCursor, limit int) ([]*Run, bool, error) {
@@ -148,11 +148,11 @@ func (f *fakeRepo) ListRunsByAgent(ctx context.Context, q platform.Querier, agen
 // UpdateRunStatus 复刻真实实现的 CAS：`WHERE status = from` 没匹配到就返回
 // ErrConflict，匹配到才改。
 //
-// 【为什么必须复刻 CAS 而不是"总是成功"】"不覆盖已有的终态"这条要求
+// 必须复刻 CAS 而不能"总是成功"："不覆盖已有的终态"这条要求
 // 全靠它，假实现总是成功的话，"取消来晚了一步，运行已经完成"那条分支
 // 永远走不到，而那条分支正是用户会看到"点了停止却说已经完成"的地方。
 func (f *fakeRepo) UpdateRunStatus(ctx context.Context, q platform.Querier, id uuid.UUID, from, to RunStatus) error {
-	// 【onCAS 让测试能观察"CAS 发生的那一刻"的进程内状态】恢复路径有一条
+	// onCAS 让测试能观察"CAS 发生的那一刻"的进程内状态，恢复路径有一条
 	// 顺序要求：注册在途句柄必须**早于**把 run 标成 running。晚一步就会留下
 	// 一个窗口，用户正好在窗口里点取消时，`Cancel` 查不到句柄、走孤儿分支
 	// 返回 200，而那条恢复照跑不误。这个回调就是钉住那条顺序的手段。
@@ -204,7 +204,7 @@ func (f *fakeRepo) ListToolCatalog(ctx context.Context, q platform.Querier) ([]T
 // UpdateStep 改的是**同一个指针**，所以断言 repo.steps[i].Status 看到的是
 // 终态，和真实实现"一行先插入、随后更新"的语义一致。
 //
-// 【不认识就报 not_found】真实实现用的是 RowsAffected == 0，把一个不存在的
+// 不认识就报 not_found，真实实现用的是 RowsAffected == 0，把一个不存在的
 // step id 传进来是个编程错误，静默成功会让测试里那条路径永远测不到。
 func (f *fakeRepo) UpdateStep(ctx context.Context, q platform.Querier, s *Step) error {
 	f.mu.Lock()
@@ -251,7 +251,7 @@ func (f *fakeRepo) AppendRunEvent(ctx context.Context, q platform.Querier, runID
 
 // backdateRunEvents 把已经记下的 run 事件整体推到 d 这么早之前。
 //
-// 【为什么需要它】真表的 created_at 由数据库默认值写，唯一能改它的手段是
+// 需要它是因为真表的 created_at 由数据库默认值写，唯一能改它的手段是
 // 直接 UPDATE（生产代码里没有这个入口，见集成测试）；假实现直接改这份副本
 // 即可，剪枝的判据就是"比截止时刻早"，把时间挪过去和等到那时候等价。
 func (f *fakeRepo) backdateRunEvents(d time.Duration) {
@@ -291,7 +291,7 @@ func (f *fakeRepo) PruneRunEvents(ctx context.Context, q platform.Querier, befor
 // PruneToolEffectLog 复刻真 SQL 的三跳判定：账本 → 步骤 → run，只有
 // **已终态且终态够久**的 run 的账本才被回收。
 //
-// 【为什么"终态"这一半不能省】假实现若只按时间删，retention_test.go 里
+// "终态"这一半不能省：假实现若只按时间删，retention_test.go 里
 // "interrupted 的账本一行都不能动"那条测试就永远是绿的，而它正是这张表
 // 存在的全部意义（删错了 = 恢复时重放一个已经生效过的副作用）。
 func (f *fakeRepo) PruneToolEffectLog(ctx context.Context, q platform.Querier, olderThan time.Time) (int64, error) {
@@ -345,7 +345,7 @@ func (f *fakeRepo) RunEventsAfter(ctx context.Context, q platform.Querier, runID
 // RecordToolEffect 复刻真实实现的关键性质：同一个 (step_id, effect_key)
 // 只能记一次，第二次返回 platform.ErrToolEffectApplied。
 //
-// 【这条假实现必须复刻它】issue #63 的验收标准就是"不写 resume 时能稳定
+// 这条假实现必须复刻它，issue #63 的验收标准就是"不写 resume 时能稳定
 // 观察到这个冲突"，假实现如果总是成功，那条测试就永远是绿的，
 // 而它测的东西（唯一约束真的在挡重复执行）恰好是整条恢复机制的判据。
 func (f *fakeRepo) RecordToolEffect(ctx context.Context, q platform.Querier, stepID uuid.UUID, effectKey string) error {
@@ -411,7 +411,7 @@ func (f *fakeRepo) ClearTerminalRunCheckpoints(ctx context.Context, q platform.Q
 
 // fakeTx 是最小的 platform.TxManager：直接把同一个 Querier 传下去。
 //
-// 【它不模拟回滚】测试里没有一条断言依赖"事务失败时回滚"，那件事由真实
+// 它不模拟回滚，测试里没有一条断言依赖"事务失败时回滚"，那件事由真实
 // 的 Postgres 保证（CI 的 integration job 跑得到）。这里只要让
 // "发号 + 写事件"两步能跑起来即可。
 type fakeTx struct{}
@@ -420,7 +420,7 @@ func (fakeTx) InTx(ctx context.Context, fn func(q platform.Querier) error) error
 	return fn(nil)
 }
 
-// fakeSink 记录每一次 Emit 调用,不真的写 HTTP 响应。
+// fakeSink 记录每一次 Emit 调用，不真的写 HTTP 响应。
 type fakeSink struct {
 	mu     sync.Mutex
 	events []conversation.Event
@@ -438,7 +438,7 @@ func (s *fakeSink) Emit(ev conversation.Event) error {
 func (s *fakeSink) Flush() error          { return nil }
 func (s *fakeSink) Done() <-chan struct{} { return s.done }
 
-// fakeCheckpointStore 只记住最后一次 Save 的参数,不真的连数据库。
+// fakeCheckpointStore 只记住最后一次 Save 的参数，不真的连数据库。
 type fakeCheckpointStore struct {
 	mu         sync.Mutex
 	saveCalls  int
@@ -469,7 +469,7 @@ func newTestUsecaseForConsumeEvents() (*Usecase, *fakeRepo) {
 func newTestUsecaseWithCheckpoint() (*Usecase, *fakeRepo, *fakeCheckpointStore) {
 	repo := newFakeRepo()
 	cp := &fakeCheckpointStore{}
-	// 【必须走 NewUsecase 而不是裸结构体】Usecase 现在持有在途运行表，
+	// 必须走 NewUsecase 而不是裸结构体，Usecase 现在持有在途运行表，
 	// 裸结构体的那个 map 是 nil，registerRunning 会直接 panic 在
 	// "assignment to entry in nil map"上，而那条错误信息完全看不出
 	// 问题出在构造方式上。
@@ -478,7 +478,7 @@ func newTestUsecaseWithCheckpoint() (*Usecase, *fakeRepo, *fakeCheckpointStore) 
 
 // runConsumeEvents 是测试里调用 consumeEvents 的统一入口。
 //
-// 【为什么要包一层】事件号现在问数据库要（issue #54），在途句柄也要传进去
+// 要包一层：事件号现在问数据库要（issue #54），在途句柄也要传进去
 // （取消靠它）。每次调用都写这些参数会让 13 个用例各多两行噪音，
 // 而它们要断言的东西和这两样都无关。
 func runConsumeEvents(u *Usecase, ctx context.Context, runID uuid.UUID, events <-chan adkEvent, sink conversation.EventSink) (string, error) {
@@ -545,8 +545,8 @@ func TestConsumeEvents_TokensAccumulateIntoOutput(t *testing.T) {
 	assert.Equal(t, "3 个 128 的和是 384，乘以 2 是 768。", output)
 }
 
-// token → done 之间没有工具调用时,只应该落一个 llm 类型的 Step
-// （覆盖从第一个 token 到 done 之间的这一整段生成),不是每个 token
+// token → done 之间没有工具调用时，只应该落一个 llm 类型的 Step
+// （覆盖从第一个 token 到 done 之间的这一整段生成)，不是每个 token
 // 单独一行。
 func TestConsumeEvents_TokensOnly_ProducesOneLLMStep(t *testing.T) {
 	u, repo := newTestUsecaseForConsumeEvents()
@@ -566,8 +566,8 @@ func TestConsumeEvents_TokensOnly_ProducesOneLLMStep(t *testing.T) {
 }
 
 // tool_call → tool_result 这一对必须落成同一个 Step（用 toolCallID
-// 关联),不是两行，ToolArgs 来自 tool_call 事件,ToolResult 来自
-// tool_result 事件,合并进一行才对应"一次工具调用"这个业务概念。
+// 关联)，不是两行，ToolArgs 来自 tool_call 事件，ToolResult 来自
+// tool_result 事件，合并进一行才对应"一次工具调用"这个业务概念。
 //
 // 这次调用之前那一行 llm 是模型请求工具的轮次（issue #33）：只有 tool 一行
 // 的话，轨迹里看起来"模型什么都没做"就把工具跑了一遍。
@@ -592,7 +592,7 @@ func TestConsumeEvents_ToolCallAndResult_MergeIntoOneStep(t *testing.T) {
 	assert.JSONEq(t, `{"result":384}`, string(step.ToolResult))
 }
 
-// 【这条是 #33 的回归测试：一次并行工具调用只算一轮】模型一次可以并行请求
+// 这条是 #33 的回归测试，钉的是一次并行工具调用只算一轮。模型一次可以并行请求
 // 多个工具，eino_adk 会为每一个调用各发一个 tool_call 事件。每个事件都
 // open+close 一次的话，一次并行调用就写出两条 llm 行，轨迹页上"模型跑了几轮"
 // 和每轮的 LatencyMS 都跟着错。llm 行对应的是"一轮生成"，不是"一次工具调用"。
@@ -646,7 +646,7 @@ func TestConsumeEvents_SecondRoundAfterToolResult_GetsOwnLLMStep(t *testing.T) {
 		[]string{repo.steps[0].Type, repo.steps[1].Type, repo.steps[2].Type, repo.steps[3].Type})
 }
 
-// 【这条是 #34 的回归测试，但只有第一个用例真的在钉它】
+// 这条是 #34 的回归测试，但只有第一个用例真的在钉它。
 //
 // 值得把这个案子的结论写下来，因为验证阶段对它的描述是夸大的：那份报告
 // 说"工具自己的失败（ErrNotFound 之类）也被报成 upstream_llm_error"。
@@ -707,16 +707,16 @@ func TestConsumeEvents_ErrorEvent_TypeMapping(t *testing.T) {
 	}
 }
 
-// 开发文档 §7.1 的例子本身：一次 llm 生成决定调用 calculator,工具
-// 执行完,模型再生成一次最终回答，三个 Step,顺序必须是 llm → tool → llm。
+// 开发文档 §7.1 的例子本身：一次 llm 生成决定调用 calculator，工具
+// 执行完，模型再生成一次最终回答，三个 Step，顺序必须是 llm → tool → llm。
 func TestConsumeEvents_FullReactCycle_StepOrderIsCorrect(t *testing.T) {
 	u, repo := newTestUsecaseForConsumeEvents()
 	sink := newFakeSink()
 	events := make(chan adkEvent, 10)
-	// 第一轮:模型直接请求调用工具,没有先输出任何 token。
+	// 第一轮:模型直接请求调用工具，没有先输出任何 token。
 	events <- adkEvent{kind: adkEventToolCall, toolCallID: "call-1", toolName: "calculator", toolArgs: json.RawMessage(`{}`)}
 	events <- adkEvent{kind: adkEventToolResult, toolCallID: "call-1", toolName: "calculator", toolResult: json.RawMessage(`{"result":768}`)}
-	// 第二轮:模型看到工具结果,生成最终文字回答。
+	// 第二轮:模型看到工具结果，生成最终文字回答。
 	events <- adkEvent{kind: adkEventToken, text: "结果是 768。"}
 	events <- adkEvent{kind: adkEventDone}
 	close(events)
@@ -771,9 +771,9 @@ func TestConsumeEvents_ErrorEvent_StopsAndReturnsError(t *testing.T) {
 	assert.Equal(t, StepFailed, repo.steps[0].Status)
 }
 
-// 没有 done 事件、channel 就直接关闭（比如上游异常退出)时必须报错,
+// 没有 done 事件、channel 就直接关闭（比如上游异常退出)时必须报错，
 // 不能假装成功，docs/sse-protocol.md 的 done 事件是"生成正常结束"的
-// 唯一信号,缺了它不该被解释成成功。
+// 唯一信号，缺了它不该被解释成成功。
 func TestConsumeEvents_ChannelClosedWithoutDone_ReturnsError(t *testing.T) {
 	u, _ := newTestUsecaseForConsumeEvents()
 	sink := newFakeSink()
@@ -826,7 +826,7 @@ func toolStepOf(t *testing.T, repo *fakeRepo) *Step {
 	return nil
 }
 
-// 【issue #106 的验收判据】取消/断线时正在执行的那一步工具此前会永远停在
+// issue #106 的验收判据：取消/断线时正在执行的那一步工具此前会永远停在
 // running：closeOpenStepsOnExit 只关 llmStep，而 pending 里那些已经以
 // running 落库的工具行在函数返回时没有任何处理。
 //
@@ -878,7 +878,7 @@ func TestConsumeEvents_ErrorWithToolInFlight_IsInterrupted(t *testing.T) {
 // issue #107：工具效果账本不能被请求 ctx 拖死，失败也不能咽
 // ════════════════════════════════════════════════════════════════
 
-// 【issue #107 的验收判据】请求 ctx 已取消时账本仍然要写得进去。
+// issue #107 的验收判据：请求 ctx 已取消时账本仍然要写得进去。
 //
 // 断线是这个端点最常见的触发场景，那时 pgx 拿着已取消的 ctx 连 Acquire 都
 // 过不去，账本在最需要它的那一刻静默缺一行，而代码紧接着就把这一步标成
@@ -937,10 +937,10 @@ func TestConsumeEvents_ToolEffectWriteFailure_FailsTheRun(t *testing.T) {
 // issue #109：Agent 路径的输入上限
 // ════════════════════════════════════════════════════════════════
 
-// 【issue #109 的验收判据之一】prepareRun 必须拒绝超长输入，而且拒绝要发生在
+// issue #109 的验收判据之一：prepareRun 必须拒绝超长输入，而且拒绝要发生在
 // 分配 run id 之前、错误类型是 invalid_argument。
 //
-// 【为什么错误类型是这条测试的重点】超长输入放过去的话，报错会发生在模型那
+// 错误类型是这条测试的重点：超长输入放过去的话，报错会发生在模型那
 // 一侧、被归成 upstream_llm_error，前端按 type 提示用户"检查 API Key 和
 // 配额"，排查方向从第一句话起就是错的（issue #34 修掉的就是这类误报）。
 func TestStart_InputTooLong_IsRejectedBeforeAnyRunRow(t *testing.T) {
@@ -998,7 +998,7 @@ func TestFinishRun_LiveRequestContext_MarksFailed(t *testing.T) {
 	assert.NoError(t, repo.updates[0].ctxErr)
 }
 
-// 【issue #55 的核心断言】用户点「停止」必须是 cancelled，不是 failed。
+// issue #55 的核心断言：用户点「停止」必须是 cancelled，不是 failed。
 //
 // 两者的触发条件都是"请求 ctx 被取消"（取消端点 cancel 的就是那条 ctx），
 // 所以唯一的区分依据是 runningRun.requested，用户点的是他想要的结束，
@@ -1032,7 +1032,7 @@ func TestFinishRun_NoCause_MarksCompleted(t *testing.T) {
 	assert.Equal(t, RunCompleted, run.Status)
 }
 
-// 【"不覆盖已有的终态"】收尾试图把一条已经终态的 run 改成 failed 时必须
+// "不覆盖已有的终态"：收尾试图把一条已经终态的 run 改成 failed 时必须
 // 放弃，并把数据库里的真实状态读回来返回，而不是把一次已经成功的运行
 // 报成失败。真实的强制点是 UpdateRunStatus 的 CAS（WHERE status = from），
 // 假实现复刻了它，所以这条测的确实是那条分支。
@@ -1051,9 +1051,9 @@ func TestFinishRun_AlreadyTerminal_DoesNotOverwrite(t *testing.T) {
 
 // insertRunningRun 往假 repo 里放一条 running 的 run。
 //
-// 【为什么必须真的插进去】UpdateRunStatus 复刻了 CAS，行不存在也会报冲突
+// 必须真的插进去，因为 UpdateRunStatus 复刻了 CAS，行不存在也会报冲突
 // （真实 SQL 的 RowsAffected == 0 就是这条路径）。凭空造一个 &Run{} 再传
-// 进去的话，测的就不是收尾逻辑，而是"假实现会不会拒绝"。
+// 进去的话，测的就不再是收尾逻辑，而要看"假实现会不会拒绝"。
 func insertRunningRun(t *testing.T, repo *fakeRepo) *Run {
 	t.Helper()
 	run := &Run{

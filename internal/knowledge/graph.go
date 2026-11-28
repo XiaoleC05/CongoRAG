@@ -37,7 +37,7 @@ type CitationGraph struct {
 
 // BuildCitationGraph 把"每篇文档的参考文献匹配结果"聚合成有向图。
 //
-// 【为什么在内存里聚合，而不是建一张 document_citations 表】引用关系是
+// 为什么在内存里聚合，而不是建一张 document_citations 表：引用关系是
 // 由"参考文献文本 ↔ 库内标题"动态匹配出来的，标题/文档变化后旧结论就
 // 过期；持久化要额外一套失效逻辑，而一个知识库几十篇论文的图计算是毫秒级。
 // 需要落库时再写 projections，那是 P2，不是这次的范围。

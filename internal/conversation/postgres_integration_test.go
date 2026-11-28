@@ -1,12 +1,12 @@
 // 连真实 PostgreSQL 的集成测试。
 //
-// 【为什么这个文件必须存在】RecentMessages 的取数行为全部写在一句 SQL 里：
+// 为什么这个文件必须存在：RecentMessages 的取数行为全部写在一句 SQL 里：
 // 内层 DESC 取最近 N 条、外层重排成 ASC、排他上界挡掉本轮自己刚写入的
 // 消息。单元测试用的是 fakeRepo，假实现把这段逻辑照抄了一遍，SQL 本身
 // 却从来没有在真实数据库上执行过。抄错了、写成"最旧的 N 条"、ORDER BY
 // 没生效，单元测试全绿也说明不了任何事。这里让那条 SQL 真的跑一次。
 //
-// 【门控变量】和 internal/llm/postgres_integration_test.go 同一套约定：
+// 门控变量：和 internal/llm/postgres_integration_test.go 同一套约定：
 // 设了 CONGORAG_TEST_DB_URL 才跑，没设就 t.Skip，本地 `go test ./...`
 // 不连库，CI 的 integration job 跑完两套迁移之后会连真实的库跑这一条。
 package conversation
@@ -25,7 +25,7 @@ import (
 	"github.com/XiaoleC05/CongoRAG/internal/testdb"
 )
 
-// requireTestDB 跳过测试,除非 CONGORAG_TEST_DB_URL 设置了。
+// requireTestDB 跳过测试，除非 CONGORAG_TEST_DB_URL 设置了。
 // requireTestDB 返回一个 schema 已就绪的测试库（issue #70）。
 //
 // 具体从哪来由 internal/testdb 决定：设了 CONGORAG_TEST_DB_URL 就用它
@@ -105,13 +105,13 @@ func TestPgRepo_RecentMessages_OrderAndBounds(t *testing.T) {
 
 // issue #118 / #98 的新 SQL 在真实库上跑一次。
 //
-// 【为什么这几条必须连真库】候选集的三条谓词（status='completed'、
+// 为什么这几条必须连真库：候选集的三条谓词（status='completed'、
 // 水位线之差、门槛）和剪枝的 created_at 比较全部写在一句 SQL 里，而
 // 单元测试用的 fakeRepo 把同样的逻辑用 Go 抄了一遍，SQL 写错了
 // （JOIN 少一句、COALESCE 放错位置、谓词取反）在一堆绿色的单测里
 // 看不出来。这个文件存在的理由就是这句话，见文件头。
 //
-// 【断言只看自己造的会话】候选集查询扫的是整张 conversations 表，同一次
+// 断言只看自己造的会话：候选集查询扫的是整张 conversations 表，同一次
 // 测试运行里别的测试也建了会话。所以这里按 id 判定"在不在结果里"，
 // 不断言结果集的规模。
 func TestPgRepo_MaintenanceCandidates_AndEventPrune(t *testing.T) {

@@ -15,7 +15,7 @@ import (
 // *编码实例*，这和 eino.go 的 resolve() 每次都重新查 Provider/Key 不矛盾：
 // Key 会变，但"cl100k_base 编码表长什么样" 在进程生命周期内不会变。
 //
-// 【这把锁会覆盖整次解析，包括可能的下载】启动时的预热是单线程的，所以
+// 这把锁会覆盖整次解析，包括可能的下载：启动时的预热是单线程的，所以
 // 无害；但如果将来有人在服务运行期间触发一次新的编码加载，那 30 秒的下载
 // 会把每一个聊天请求挡在这把锁上（Send 每次都走这里）。要加运行期预热的话，
 // 先解决这件事。
@@ -49,7 +49,7 @@ func (t tiktokenTokenizer) Count(text string) int {
 
 // ValidTokenizerTypes 是 newTokenizer 唯一接受的 tokenizer_type 集合。
 //
-// 【为什么要导出、为什么要在这里就挡住】引导页表单上 tokenizerType 是一个
+// 为什么要导出、为什么要在这里就挡住：引导页表单上 tokenizerType 是一个
 // 自由文本输入框，不是选择框：o200k（少写 _base）、p50k_base / r50k_base
 // （tiktoken 里真实存在的另外两个编码名）都会被用户填进来。如果只有
 // newTokenizer 这一个校验点，非法值会先被 Bootstrap 落进 llm_models、

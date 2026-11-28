@@ -19,7 +19,7 @@ import (
 
 // Usecase 是知识库和文档的业务层。
 //
-// 【本包只有一个 Usecase】知识库和文档是同一个包，就得是同一个 Usecase，
+// 本包只有一个 Usecase，知识库和文档是同一个包，就得是同一个 Usecase，
 // 写成两个会是 `Usecase redeclared in this block`（代码架构设计 §5.3 已经
 // 点名过这个坑）。
 //
@@ -28,7 +28,7 @@ import (
 //	kbRepo/docRepo   两张表各自的存取
 //	files            上传写路径（写临时文件 → fsync → rename）
 //	enq              把文档 ID 塞进 River 的处理队列
-//	indexer          【唯一跨包 port】把切好的分块交给 retrieval 去 embed + 落库；
+//	indexer          唯一跨包 port，把切好的分块交给 retrieval 去 embed + 落库；
 //	                 它的两半对事务的要求相反，见 ProcessDocument（issue #97）
 //	cleaner          异步清理磁盘上不再需要的文件
 //	sched            注册孤儿文件对账这个周期任务
@@ -86,7 +86,7 @@ func (u *Usecase) SetPDFParser(p PDFParser) { u.pdfParser = p }
 // 数据库列是 text（无长度限制），所以这个上限由应用层兜。不设的话
 // 客户端可以存进一个几十万字符的名字，列表接口的响应体跟着膨胀。
 //
-// 【改这个值时要同步改 contracts/openapi.yaml 里的 maxLength】
+// 改这个值时要同步改 contracts/openapi.yaml 里的 maxLength。
 const maxNameLen = 200
 
 // cleanName 校验并规整知识库名字。
@@ -185,7 +185,7 @@ func (u *Usecase) Rename(ctx context.Context, id uuid.UUID, newName string) erro
 
 // Delete 删除一个知识库，连带它下面的全部文档。
 //
-// 【为什么不再单纯依赖 ON DELETE CASCADE】文档上传做出来之前，这个方法
+// 这里不再单纯依赖 ON DELETE CASCADE，因为文档上传做出来之前，这个方法
 // 只有一句 DELETE，级联删除交给数据库。现在不够了：磁盘上的文件需要
 // 异步清理，而清理需要知道"删掉的是哪些 storage_key"，级联删除只会
 // 默默删掉数据库里的行，不会把这份名单交回来。所以改成显式调用
@@ -238,7 +238,7 @@ const statusWriteTimeout = 5 * time.Second
 
 // allowedUploadExts 是 v1.0 能摄入的文件类型白名单。
 //
-// 【为什么服务端也要查一遍】前端的选择器写的是 accept=".md,.txt,.markdown"，
+// 服务端也要查一遍：前端的选择器写的是 accept=".md,.txt,.markdown"，
 // 但那只是文件选择器的过滤条件，直接 curl -F 就能绕过。白名单不做的话，
 // 一张 png 会被当纯文本切块、拿去 embedding、最后标成 ready，错误发生在
 // 每一步都不报错的路径上，只有检索时的替换字符能看出来。
@@ -378,12 +378,12 @@ func (u *Usecase) ListDocuments(ctx context.Context, kbID uuid.UUID, rawCursor s
 // 重新索引（issue #39）
 // ────────────────────────────────────────────────────────────────
 //
-// 【两条入口的差别只在粒度】单个文档是「这一份的向量坏了/是旧模型的，
+// 两条入口的差别只在粒度，单个文档是「这一份的向量坏了/是旧模型的，
 // 重跑它」；整个知识库是「这个库里的都要重排」。换 embedding 模型的场景
 // 更宽（影响全库），走的是 llm.Bootstrap 那条路，它通过下面的
 // RequeueAllDocuments 复用同一段逻辑。
 //
-// 【为什么状态标记与入队必须在同一个事务里】只标记不入队会留下一批
+// 状态标记与入队必须在同一个事务里，只标记不入队会留下一批
 // queued 但没人处理的文档；只入队不标记则任务跑起来时文档还是 ready，
 // ProcessDocument 会落进 default 分支报"状态不对"。两者同生共死，
 // 这正是 Upload 里已经在用的模式。
@@ -408,7 +408,7 @@ func (u *Usecase) ReindexDocument(ctx context.Context, docID uuid.UUID) error {
 // ReindexKnowledgeBase 把一个知识库下所有可重建的文档重新排队，
 // 返回这次真的排进去的数量。
 func (u *Usecase) ReindexKnowledgeBase(ctx context.Context, kbID uuid.UUID) (int, error) {
-	// 【先确认知识库存在】不查的话，"这个库里一份文档都没有"和"id 写错了"
+	// 先确认知识库存在。不查的话，"这个库里一份文档都没有"和"id 写错了"
 	// 都返回 0，用户会以为重建成功了，实际上什么都没发生。
 	if _, err := u.kbRepo.ByID(ctx, u.db, kbID); err != nil {
 		return 0, fmt.Errorf("get knowledge base %s: %w", kbID, err)
@@ -434,7 +434,7 @@ func (u *Usecase) ReindexKnowledgeBase(ctx context.Context, kbID uuid.UUID) (int
 
 // RequeueAllDocuments 把所有可重建的文档重新排队，实现 llm.DocumentReindexer。
 //
-// 【它不自己开事务，q 由调用方给】换 embedding 模型的三步，清空旧向量、
+// 它不自己开事务，q 由调用方给，换 embedding 模型的三步，清空旧向量、
 // ALTER 列类型、全部文档重新入队，必须在**同一个事务**里完成。第三步如果
 // 单独提交，「ALTER 成功但入队失败」会留下一个既没有旧向量、也没有任何任务
 // 在重建的库，正是 #39 要消掉的那个状态。所以事务边界必须由调用方持有。
@@ -451,7 +451,7 @@ func (u *Usecase) RequeueAllDocuments(ctx context.Context, q platform.Querier) (
 
 // Outline 返回论文阅读器左侧目录需要的章节列表（科研助手 M3）。
 //
-// 【为什么先 ByID 再查分块】分块为空可能是"文档还没处理完"，也可能是
+// 先 ByID 再查分块，因为分块为空可能是"文档还没处理完"，也可能是
 // "文档不存在"；前端对这两种情况的处理不同（前者继续轮询、后者报错）。
 // 所以先确认文档存在，让 404 / 空数组在语义上分开。
 func (u *Usecase) Outline(ctx context.Context, id uuid.UUID) ([]domain.OutlineEntry, error) {
@@ -476,7 +476,7 @@ func (u *Usecase) GetDocument(ctx context.Context, id uuid.UUID) (*Document, err
 
 // ChunksPreview 返回一份文档开头若干分块的文本（版本对比用）。
 //
-// 【为什么只取开头】版本差异主要在标题/摘要/引言；整份 15 页论文塞给模型
+// 只取开头，因为版本差异主要在标题/摘要/引言；整份 15 页论文塞给模型
 // 会超预算，而且参考文献页的差异对"这个版本改了什么"没有解释价值。
 func (u *Usecase) ChunksPreview(ctx context.Context, docID uuid.UUID, limit int) ([]domain.Chunk, error) {
 	chunks, err := u.docRepo.ListChunkContents(ctx, u.db, docID)
@@ -515,7 +515,7 @@ const (
 
 // ResolveDuplicate 处理上传时去重的后续动作（科研助手 M1）。
 //
-// 【为什么动作不可逆】replace_old 会删掉旧文档和它的分块，磁盘文件走异步
+// 这个动作不可逆：replace_old 会删掉旧文档和它的分块，磁盘文件走异步
 // 清理；这份选择一旦做出就没有"撤销"接口，回退只能重新上传旧文件。
 // 契约里因此把它做成一个 POST 动作，而不是 PATCH 一个布尔字段。
 func (u *Usecase) ResolveDuplicate(ctx context.Context, id uuid.UUID, action string) error {
@@ -547,7 +547,7 @@ func (u *Usecase) ResolveDuplicate(ctx context.Context, id uuid.UUID, action str
 // orphanGracePeriod 是孤儿对账 job 的宽限期：只清理"不在数据库里、且
 // mtime 早于这个时长之前"的文件（开发文档 §4.7 给的区间是 10~30 分钟）。
 //
-// 【这是防 TOCTOU 竞争的关键】不设宽限期的话，对账 job 会在一次上传的
+// 这是防 TOCTOU 竞争的关键，不设宽限期的话，对账 job 会在一次上传的
 // rename 完成、但那次的 INSERT 事务还没提交之间的空档扫到磁盘，把一个
 // 马上要被数据库认领的文件当成孤儿删掉，那不是"清理垃圾"，是删掉了
 // 一个正在被使用的文件。
@@ -558,7 +558,7 @@ const orphanReconcileInterval = 10 * time.Minute
 
 // StartReconciler 注册孤儿文件对账这个周期任务，worker 进程启动时调用一次。
 //
-// 【为什么不能只用 DocRepo 做这件事】数据库自己不知道磁盘上有什么文件，
+// 不能只用 DocRepo 做这件事：数据库自己不知道磁盘上有什么文件，
 // 磁盘自己也不知道数据库认领了谁，孤儿判定天生需要同时看两侧。
 // 所以这里先问 FileStore.List 拿到磁盘上的全部文件，筛出"足够旧"的那些
 // 候选，再用 docRepo.ExistingStorageKeys 一次性查出这批候选里哪些还有
@@ -619,7 +619,7 @@ func (u *Usecase) StartReconciler(ctx context.Context) {
 // 调这个方法）。只在 apps/worker 的装配里会被真正调用到，apps/api
 // 的知识库 CRUD 路径从不触发它。
 //
-// 【为什么整个方法对重试是安全的】River 的任务可能因为进程崩溃、
+// 整个方法对重试是安全的：River 的任务可能因为进程崩溃、
 // 网络抖动被重新投递。这个方法处理重复调用的方式是"继续往下跑，
 // 而不是拒绝"：
 //   - 状态已经是 processing（说明上一次已经推进到这一步）→ 直接继续，
@@ -628,7 +628,7 @@ func (u *Usecase) StartReconciler(ctx context.Context) {
 //   - 落库那一半（ReplaceChunks）内部先删后插，所以重新跑一遍分块+落库
 //     不会留下重复数据
 //
-// 【失败时写不写终态，取决于这是不是最后一次 attempt】isLastAttempt 由
+// 失败时写不写终态，取决于这是不是最后一次 attempt。isLastAttempt 由
 // worker 按 River 的 job.Attempt/job.MaxAttempts 算好传进来：
 //   - 不是最后一次：只把错误返回给 River，不动 documents.status。文档留在
 //     processing，下一次投递读到"已经跑到这一步"接着往下跑，重试这才真的
@@ -641,7 +641,7 @@ func (u *Usecase) StartReconciler(ctx context.Context) {
 // 有非预期的重复投递或状态被别处并发改动过，值得让它报错浮出来，
 // 而不是悄悄再处理一遍已经完成或已经放弃的文档。
 //
-// 【failed 现在确实等于"已放弃"】终态由最后一次 attempt 落下，之后 River
+// failed 现在确实等于"已放弃"，终态由最后一次 attempt 落下，之后 River
 // 不再投递。document.go 的 transitions 里 failed->queued（重试）与
 // ready->queued（重新索引）这两条边现在**有调用点了**（issue #39 的
 // ReindexDocument / ReindexKnowledgeBase / RequeueAllDocuments 走的是它们），
@@ -661,7 +661,7 @@ func (u *Usecase) ProcessDocument(ctx context.Context, docID uuid.UUID, isLastAt
 	case StatusProcessing:
 		// 同一个任务被重试，已经跑到这一步了，往下继续。
 	case StatusReady:
-		// 【这是重新索引的安全网（issue #39）】正常路径下文档在入队时就已经
+		// 这是重新索引的安全网（issue #39），正常路径下文档在入队时就已经
 		// 被 CAS 回 queued 了，走不到这里。但 River 重投、或者有人绕过入队
 		// 路径直接插任务时，文档可能还是 ready，不接住的话它会落进下面的
 		// default，报一个"状态不对"的冲突，而正确答案就是重新处理它一遍。
@@ -669,7 +669,7 @@ func (u *Usecase) ProcessDocument(ctx context.Context, docID uuid.UUID, isLastAt
 			return fmt.Errorf("mark document %s processing (reindex): %w", docID, err)
 		}
 	case StatusFailed:
-		// 【终态已达成，这次投递无事可做，返回 nil 而不是报错】
+		// 终态已达成时这次投递无事可做，返回 nil 而不是报错。
 		// 确定性失败（比如内容不是合法 UTF-8）会直接把文档推进终态 failed，
 		// 而那条分支返回的错误仍然会让 River 按 MaxAttempts 再投 24 次。
 		// 那些投递如果落进下面的 default 分支报 ErrConflict，结果是 24 条
@@ -694,17 +694,17 @@ func (u *Usecase) ProcessDocument(ctx context.Context, docID uuid.UUID, isLastAt
 			fmt.Errorf("read file %s of document %s: %w", d.StorageKey, docID, err))
 	}
 
-	// 【非 UTF-8 的内容必须在解析前拦住】parseAndChunk 最终会走 []rune，
+	// 非 UTF-8 的内容必须在解析前拦住，parseAndChunk 最终会走 []rune，
 	// 非法字节被悄悄换成 U+FFFD：产出一批"合法但毫无意义"的替换字符块，
 	// 拿去 embedding 再入库，文档还标成 ready。同一份文件如果每段都短，
 	// 原始非法字节会直达 chunk 的 INSERT，被 PostgreSQL 以 SQLSTATE 22021
 	// 拒绝，同一种上传两种结局，只取决于段落长度。
 	//
-	// 【这一条不等最后一次 attempt】编码不会因为重试而改变，重试 25 次也是
+	// 这一条不等最后一次 attempt，编码不会因为重试而改变，重试 25 次也是
 	// 同一个结果，所以这里直接落终态，不交给 River 的重试。返回的错误仍然会
 	// 让 River 重投，但那几次投递读回的是终态 failed，走上面那个 case 直接
 	// 返回 nil，不会重跑、也不会刷出 24 条与真实原因无关的"状态冲突"日志。
-	// 【按扩展名分流】md/txt 走原来的"UTF-8 校验 + 按空行切分"；
+	// 按扩展名分流：md/txt 走原来的"UTF-8 校验 + 按空行切分"；
 	// PDF 交给 sidecar（knowledge 只依赖 PDFParser 端口，见 port.go）。
 	//
 	// PDF 分支不做 utf8.Valid：PDF 是二进制格式，合法 PDF 几乎必然含
@@ -746,7 +746,7 @@ func (u *Usecase) ProcessDocument(ctx context.Context, docID uuid.UUID, isLastAt
 		}
 	}
 
-	// 【issue #97：embedding 在事务外先算完，写库与状态置 ready 同事务】
+	// issue #97 的做法是 embedding 在事务外先算完，写库与状态置 ready 同事务。
 	// 索引一份文档是性质相反的两半，而它们对事务的要求正好相反：
 	//
 	//   - 一半是对上游 embedding 服务的 HTTP 调用，耗时完全由上游决定
@@ -768,11 +768,11 @@ func (u *Usecase) ProcessDocument(ctx context.Context, docID uuid.UUID, isLastAt
 	// 所以这里是两次调用，不是一次：EmbedChunks 用连接池（u.db），
 	// ReplaceChunks 用事务（见 ChunkIndexer 的注释：两个方法的 q 语义不同）。
 	//
-	// 【失败语义没有变】embedding 失败时事务还没开始，文档仍是 processing，
+	// 失败语义没有变，embedding 失败时事务还没开始，文档仍是 processing，
 	// 错误交给 River 重投；事务里任何一步失败则整体回滚，文档同样还是
 	// processing。两条路都走 failProcessing：只有最后一次 attempt 才落
 	// 终态 failed。
-	// 【科研助手：上传时语义去重】解析产物已经就绪，这里先算正文指纹，并与
+	// 科研助手在上传时做语义去重：解析产物已经就绪，这里先算正文指纹，并与
 	// 同库其它文档比较；判为近重复时把"与哪份重合、差多少"随文档一起落库，
 	// 前端据此弹出"保留/覆盖"的提醒。判据是正文 token（中文 bigram +
 	// 英文词），不是文件名，官方用例 v1/v7 的文件名不同但内容高度重合。
@@ -842,13 +842,13 @@ func (u *Usecase) failProcessing(ctx context.Context, docID uuid.UUID, isLastAtt
 
 // markFailed 把文档从 processing 推进终态 failed。
 //
-// 【ctx 必须活得过这个 job】调用它的时刻往往正是 job 已经失败的同一刻：
+// ctx 必须活得过这个 job：调用它的时刻往往正是 job 已经失败的同一刻：
 // job 超时时 River 会取消这个 ctx，而 pgx 拿着一个已取消的 ctx 连
 // pgxpool.Acquire 那一步都过不去，UPDATE 一条都不会执行，文档就永远停在
 // processing 里。收尾恰恰是最需要写成功的时候，所以这里摘掉取消信号
 // （WithoutCancel）另起一个带超时的 ctx，脱开而不是彻底无界。
 //
-// 【错误不再丢掉】以前这里是 `_ =`，等于把"文档还卡在 processing"这件事
+// 错误不再丢掉，以前这里是 `_ =`，等于把"文档还卡在 processing"这件事
 // 瞒了下来：没有日志、没有返回值，也没有可观察的状态变化。现在至少在
 // 写失败时留一条日志。
 func (u *Usecase) markFailed(ctx context.Context, docID uuid.UUID) {
@@ -867,7 +867,7 @@ func (u *Usecase) markFailed(ctx context.Context, docID uuid.UUID) {
 
 // CitationGraph 返回一个知识库的局域引用图谱（节点 + 边 + PageRank）。
 //
-// 【依赖 References 的匹配结果】引用关系不另建一套解析：References 已经
+// 依赖 References 的匹配结果，引用关系不另建一套解析：References 已经
 // 把"参考文献文本 ↔ 库内标题"的匹配做完了（含 md 兜底路径），这里只做
 // 聚合与图论计算。代价是每篇文档要再跑一次 References 的查询，几十篇
 // 论文量级可接受；文档到几百篇时应改成一次性批量查询（写进 Roadmap）。
@@ -935,7 +935,7 @@ type refCandidate struct {
 // References 返回一份文档的参考文献列表，并标出其中哪些文献也在当前
 // 知识库里（科研助手 M5 的"引用图谱"数据）。
 //
-// 【为什么匹配靠标题文本包含，而不是做一个实体库】比赛作品里的知识库
+// 匹配靠标题文本包含而不做一个实体库，因为比赛作品里的知识库
 // 只有几十份论文，标题匹配已经能覆盖"同一篇论文的不同版本/引用格式"
 // 这类主要场景；真正的实体消歧（同名不同年、缩写、翻译标题）需要外部
 // 文献元数据服务，写进已知限制比假装做到更诚实。
@@ -1004,7 +1004,7 @@ func (u *Usecase) References(ctx context.Context, docID uuid.UUID) ([]domain.Ref
 // referencesFromChunks 是 md/txt 文档的兜底解析：这些文档没有
 // block_type='reference' 的分块，但正文里可能有以 [n] 开头的文献列表行。
 //
-// 【为什么限制最多 200 条】防止把正文里所有形如 [12] 的引用标记都当
+// 限制最多 200 条，是为了防止把正文里所有形如 [12] 的引用标记都当
 // 文献条目；真正的文献列表不会超过这个量级，超出说明解析跑偏了。
 func (u *Usecase) referencesFromChunks(ctx context.Context, docID uuid.UUID) ([]domain.ReferenceEntry, error) {
 	chunks, err := u.docRepo.ListChunkContents(ctx, u.db, docID)

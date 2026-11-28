@@ -74,7 +74,7 @@ func TestGetUsageSummary_AggregatesTotalsAndPerModel(t *testing.T) {
 	assert.EqualValues(t, 300, got.TotalPromptTokens, "合计是各模型之和")
 	assert.EqualValues(t, 40, got.TotalCompletionTokens)
 	require.Len(t, got.ByModel, 2)
-	// 【给用户看的是模型名不是 uuid】这是这一条接口存在的意义。
+	// 给用户看的是模型名不是 uuid：这是这一条接口存在的意义。
 	assert.Equal(t, "gpt-4o-mini", got.ByModel[0].ModelName)
 	assert.Equal(t, UsageByModelKindEmbedding, got.ByModel[1].Kind)
 }

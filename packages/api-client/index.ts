@@ -16,12 +16,12 @@ import type { components, paths } from "./src/schema";
 /**
  * 非流式请求的默认超时。
  *
- * 【为什么必须有】没有超时的 fetch 在"TCP 还连着但服务端不再回包"的场景下
+ * 为什么必须有：没有超时的 fetch 在"TCP 还连着但服务端不再回包"的场景下
  * 会永远 pending：浏览器不报错、界面一直转圈、用户以为在生成。120s 覆盖
  * 最慢的合法请求（写作 Copilot / 引用综述是一次完整生成），超过它基本可以
  * 判定连接已死。
  *
- * 【为什么不管 SSE】流式回答走 web/src/lib/streamChat.ts 自己的 fetch +
+ * 为什么不管 SSE：流式回答走 web/src/lib/streamChat.ts 自己的 fetch +
  * ReadableStream：它需要"长时间不设上限，但空闲时靠心跳保活"，语义与这里
  * 的一次性请求相反，不能共用同一个超时。
  */
@@ -46,7 +46,7 @@ export async function fetchWithTimeout(
   timeoutMs: number = DEFAULT_TIMEOUT_MS,
 ): Promise<Response> {
   const timeout = AbortSignal.timeout(timeoutMs);
-  // 【为什么还要看 input.signal】openapi-fetch 的 fetch 接口只有一个 Request
+  // 为什么还要看 input.signal：openapi-fetch 的 fetch 接口只有一个 Request
   // 参数，调用方的取消信号挂在 Request 上而不是 init 里；漏掉它会让"用户点
   // 取消"退化成"等满 120 秒"。
   const existing = init?.signal ?? (input instanceof Request ? input.signal : null);

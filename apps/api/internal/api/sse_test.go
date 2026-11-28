@@ -21,7 +21,7 @@ import (
 
 // 这一组测的是"切到 SSE 之后，失败还能不能传到客户端"。
 //
-// 【为什么要走真实的 conversation.Usecase】这个 handler 的失败语义完全
+// 这里走真实的 conversation.Usecase，失败语义完全
 // 由 Send 决定，Send 的 error 事件先持久化再发送，所以"数据库不可用"
 // 恰好是那条帧发不出去的唯一一类失败。把 Send 换成假的就测不到这件事了，
 // 这里用一个所有查询都失败的 Repo 来制造它。
@@ -29,7 +29,7 @@ import (
 // dbDownRepo 模拟"数据库整个不可用"：Send 走到第一步就失败，随后 Send
 // 自己那条 error 事件也因为没有 event_id 而发不出去。
 //
-// 【为什么要嵌一个 nil 的 conversation.Repo】只为了满足接口，本测试的
+// 嵌一个 nil 的 conversation.Repo 只为了满足接口，本测试的
 // 流程在 GetConversation 和 NextEventID 两处就结束了，其余方法永远不该
 // 被调用（真被调用会 panic，这正是想要的：说明流程走偏了）。
 type dbDownRepo struct {
@@ -47,7 +47,7 @@ func (dbDownRepo) NextEventID(ctx context.Context, q platform.Querier, convID uu
 }
 
 // newDBDownRouter 装一个 Conversation 指向"数据库不可用"的真实 Usecase。
-// 其余依赖（registry、llmRepo、ctxmgr…）传 nil：流程到不了它们。
+// 其余依赖（registry、llmRepo 等）传 nil，流程到不了它们。
 func newDBDownRouter() *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
@@ -61,7 +61,7 @@ func newDBDownRouter() *gin.Engine {
 
 // 数据库不可用时，POST /conversations/{id}/messages 必须让客户端看到失败。
 //
-// 【回归的是"静默的空流"】这个端点先写 200 + text/event-stream 再调 Send，
+// 要防的是"静默的空流"。这个端点先写 200 + text/event-stream 再调 Send，
 // 而 Send 的 error 事件要先落库才能发，数据库不可用时它发不出来，客户端
 // 拿到的是 200 + 零字节 body。前端把这种响应当成一个正常但空的流：不报错、
 // 不提示，用户只看到"回答是空的"，其实连消息都没落库。修法是在 handler
@@ -112,13 +112,13 @@ func TestSendMessage_FallbackErrorFrameHasNoEventID(t *testing.T) {
 
 // Emit 写不写 id: 那一行，取决于 ev.ID 是不是 0。
 //
-// 【为什么必须用真 sseSink】agent 那几条"run 根本没开始"的失败帧走的是
+// 这里必须用真 sseSink。agent 那几条"run 根本没开始"的失败帧走的是
 // emitUnpersisted，它用 ID: 0 调 Emit。agent 包自己的单测用 fakeSink 直接收
 // conversation.Event 结构体，恰好把决定线路格式的这一层整个换掉了，所以
 // "写没写 id: 0"在那边永远测不到。这里是最靠近线路的一层。
 //
-// 【正反两条必须成对】只断言"ID: 0 不含 id: "是自证的：Emit 整个不写 id
-// 也能过。所以同一个用例里钉住 ID != 0 时必须写出来，两边一起才说明
+// 正反两条必须成对。只断言"ID: 0 不含 id: "是自证的：Emit 整个不写 id
+// 也能过。所以同一个用例里钉住 ID 不为 0 时必须写出来，两边一起才说明
 // "分支"真的存在。
 func TestSSESink_EmitIDLineOnlyForPersistedEvents(t *testing.T) {
 	gin.SetMode(gin.TestMode)
@@ -169,7 +169,7 @@ func TestSSESink_EmitIDLineOnlyForPersistedEvents(t *testing.T) {
 
 // 超限的请求体必须在 newSSESink 之前被拒。
 //
-// 【为什么这条必须单独钉】一旦切进 SSE 模式，响应就是 200 +
+// 这条必须单独钉。一旦切进 SSE 模式，响应就是 200 +
 // text/event-stream，再想回一个 400 Problem 已经来不及，头已经发出去了。
 // bindJSON 收敛成一行之后，"调用点在 newSSESink 之前"这条约束只剩注释在
 // 维持，把两行调换顺序不会有任何编译错误。这条用例就是那个约束的守卫：

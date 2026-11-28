@@ -72,7 +72,7 @@ describe('useStartAgentRun', () => {
     vi.mocked(toast.error).mockReset()
   })
 
-  // 【这条是 #26 的回归测试】作废缓存原来只写在 case 'done' 里，而 error 帧
+  // 这条是 #26 的回归测试：作废缓存原来只写在 case 'done' 里，而 error 帧
   // 和"流没发 done 就关了"都不走那条分支。运行列表的轮询条件是"缓存里已有
   // pending/running 的行"，刚失败的那次 run 从来没进过那份缓存，于是没有任何
   // 机制会重新拉列表：后端已经把这一行落库并置为 failed，界面上"历史运行"
@@ -173,7 +173,7 @@ describe('useStartAgentRun', () => {
     expect(postMock).toHaveBeenCalledWith('/api/v1/runs/{runId}/cancel', {
       params: { path: { runId: RUN_ID } },
     })
-    // 【取消不是失败】用户按的是"我不要了"，页面上不该出现"运行失败"。
+    // 取消不是失败：用户按的是"我不要了"，页面上不该出现"运行失败"。
     expect(result.current.runner.runError).toBeNull()
     // 状态用的是后端返回的那条 run（cancelled），不是前端自己推的。
     expect(result.current.runner.status).toBe('cancelled')

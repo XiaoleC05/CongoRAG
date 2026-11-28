@@ -10,7 +10,7 @@ type Props = ComponentProps<'pre'> & ExtraProps
  * hast 节点的类型从 react-markdown 的 ExtraProps 里取，不直接
  * `import type { Element } from 'hast'`。
  *
- * 【为什么】hast 只是 react-markdown 的传递依赖（它自己依赖的是
+ * 为什么：hast 只是 react-markdown 的传递依赖（它自己依赖的是
  * @types/hast，而且装在 pnpm 的虚拟目录里），web/ 这一层的 node_modules
  * 里根本没有这个名字，直接 import 会得到 TS2307: Cannot find module 'hast'。
  * 从 ExtraProps 里取等于让 react-markdown 告诉我们它塞进来的到底是什么，
@@ -29,7 +29,7 @@ function hastText(node: HastChild): string {
 /**
  * 取代码块的语言。
  *
- * 【类名是什么形态】remark-rehype 把围栏上的语言写成 `<code class="language-ts">`；
+ * 类名是什么形态：remark-rehype 把围栏上的语言写成 `<code class="language-ts">`；
  * MarkdownContent 里的 highlightPlugin 认得的话再往前塞一个 `hljs`（实测产物：
  * `class="hljs language-ts"`）。所以不能只看第一个类名，要按前缀找。
  * 语言没写、或者不在 MarkdownContent 的 HIGHLIGHT_GRAMMARS 子集里时，
@@ -53,24 +53,24 @@ function languageOf(node: HastNode | undefined): string | undefined {
 /**
  * 代码块（issue #88）。在 react-markdown 的 `pre` 位置覆盖。
  *
- * 【为什么覆盖 pre 而不是 code】react-markdown v10 对"行内的 `x`"和
+ * 为什么覆盖 pre 而不是 code：react-markdown v10 对"行内的 `x`"和
  * "围栏代码块"都会调 code 组件，而 v10 去掉了 inline 参数（读
  * node_modules/react-markdown/lib/index.d.ts 确认过，Options 里没有它）。
  * 靠 className 有没有 language- 判断，会把"没写语言的围栏块"误判成行内。
  * pre 只可能来自代码块，判据是干净的。
  *
- * 【高亮不在这里做】token 的颜色来自 MarkdownContent 的 highlightPlugin 在构建
+ * 高亮不在这里做：token 的颜色来自 MarkdownContent 的 highlightPlugin 在构建
  * hast 时插进去的 hljs-* 类名，映射表在 src/index.css。组件里因此不出现任何色值，
  * README §9 的零硬编码色值判据对这一块成立。
  *
- * 【外壳：语言标签 + 复制按钮 + 横向滚动】
+ * 外壳：语言标签 + 复制按钮 + 横向滚动
  *   - 头部一直显示（不做悬停才出现）：触屏没有悬停，README §15 要求
  *     悬停能看到的东西在触屏上有等价物。代码块的复制是刚需操作，
  *     做成"要点一下才出现"只是把它藏起来。
  *   - `overflow-x-auto` 在 pre 上。没有它，一行长代码会把气泡和整页撑宽
  *     （窄屏的完整响应式策略是 issue #86，但代码块不撑破布局是底线）。
  *
- * 【背景为什么是 bg-background 而不是 bg-muted】气泡本身就是 bg-muted，
+ * 背景为什么是 bg-background 而不是 bg-muted：气泡本身就是 bg-muted，
  * 代码块再用一层同色等于没有底色，只剩边框，那看起来像"这里还没画完"。
  * 用 bg-background 和已有的 ToolCallCard 里那段 `<pre>` 是同一个做法
  * （它在 bg-muted/30 的卡片里也用 bg-background），深浅两个主题下都能

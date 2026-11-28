@@ -46,9 +46,9 @@ func TestSecretBox_SealOpen_RoundTrip(t *testing.T) {
 
 // 测试 1（清单第一条）：同一段明文加密两次，密文必须不同。
 //
-// 这条抓的是 nonce 复用，如果 Seal 每次用固定 nonce 或从计数器取,
+// 这条抓的是 nonce 复用，如果 Seal 每次用固定 nonce 或从计数器取，
 // 相同输入会产生相同密文，攻击者不用破解算法就能看出"这两个用户
-// 用了同一个 Key"。加密算法本身正确、测试却会一直绿,直到这里加上
+// 用了同一个 Key"。加密算法本身正确、测试却会一直绿，直到这里加上
 // 这条断言。
 func TestSecretBox_Seal_NondeterministicAcrossCalls(t *testing.T) {
 	box := newTestBox(t)
@@ -186,7 +186,7 @@ func TestResolveMasterKey_GeneratesAndPersists(t *testing.T) {
 // worker 两个容器同时起。同一个路径上只能有一把密钥，而且每个调用拿到的
 // 必须是磁盘上那把。
 //
-// 【修复前这条一定失败】原实现是每个调用各 rand.Read 一把、再用
+// 修复前这条一定失败：原实现是每个调用各 rand.Read 一把、再用
 // O_CREATE|O_TRUNC 覆盖写：8 个调用会返回 8 把不同的密钥，只有最后写入者
 // 那把留在磁盘上，落败方保留一把不落任何介质的密钥，它封的密文（BYOK 的
 // provider API Key）重启后永远解不开，用户只能重填。
@@ -269,9 +269,9 @@ func TestReadPersistedMasterKey_EmptyFileFailsBounded(t *testing.T) {
 
 // 测试 4（清单第四条）：自动生成的 master.key 权限必须是 0600。
 //
-// 【平台差异见 secretbox.go 顶部的注释】Windows 不模拟 POSIX 权限位，
+// 平台差异见 secretbox.go 顶部的注释：Windows 不模拟 POSIX 权限位，
 // os.WriteFile 请求的 0600 在这台机器上不会真的生效，这不是代码的 bug,
-// 是这台开发机的平台限制。生产部署目标是 Linux 容器,这条断言在那里才
+// 是这台开发机的平台限制。生产部署目标是 Linux 容器，这条断言在那里才
 // 有意义，所以严格校验只在非 Windows 上跑；Windows 上退化成"文件确实
 // 被创建了"这条弱得多的检查，避免用一个平台差异冒充代码错误。
 func TestResolveMasterKey_GeneratedFilePermissionIs0600(t *testing.T) {

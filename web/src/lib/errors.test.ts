@@ -20,7 +20,7 @@ const TYPES = [
   'internal_error',
 ] as const
 
-/** [type, query 时的归宿, mutation 时的归宿] */
+/** [type, query 时的归宿， mutation 时的归宿] */
 const TABLE: Array<[string, ErrorPresentation, ErrorPresentation]> = [
   // 要用户改输入 → 写操作贴字段旁边；读操作没有字段可贴，只能整页
   ['invalid_argument', 'page', 'inline'],

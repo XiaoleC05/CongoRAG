@@ -17,7 +17,7 @@ const getMock = api.GET as unknown as Mock
 /**
  * openapi-fetch 成功返回值的替身。
  *
- * 【为什么 response 只写 ok/status】这一页的成功路径只经 unwrap 的
+ * 为什么 response 只写 ok/status：这一页的成功路径只经 unwrap 的
  * `response.ok` 判断；在 jsdom 环境里构造真的 Response 依赖 Node 的全局
  * fetch 是否被测试环境桥接进来，属于环境细节。用能表达判据的最小对象即可。
  */
@@ -34,7 +34,7 @@ const WRITING_HASH = 'a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80
 /**
  * 一条有两个版本的 Prompt：v2 是当前生效版本。
  *
- * 【版本时间与哈希都写实】这一页几乎全部信息都是元数据，fixture 里随便填
+ * 版本时间与哈希都写实：这一页几乎全部信息都是元数据，fixture 里随便填
  * 会让"渲染出的是不是同一个字段"变得不可断言（例如哈希拿错版本也看不出）。
  */
 const chatPrompt: Schemas['PromptEntry'] = {

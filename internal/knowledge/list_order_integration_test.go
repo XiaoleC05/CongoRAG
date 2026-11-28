@@ -1,16 +1,16 @@
 // 真库验证 PgRepo.List 的排序语义（issue #103）。
 //
-// 【为什么这条必须连真库】契约（contracts/openapi.yaml 的知识库列表）
+// 为什么这条必须连真库：契约（contracts/openapi.yaml 的知识库列表）
 // 承诺"按创建时间倒序"，而这个承诺完整地落在 postgres.go 里那一句
 // `ORDER BY created_at DESC` 上。单元测试用的是 fakeRepo，它的 List
 // 直接返回 `Create` 按插入顺序 append 的切片，**恰好是相反的升序**，
 // 所以"新知识库排在最前"这件事在单测里从来没有被验证过。
 //
-// 【它挡的是什么】把 `ORDER BY created_at DESC` 整句删掉、或者写成 ASC，
+// 它挡的是什么：把 `ORDER BY created_at DESC` 整句删掉、或者写成 ASC，
 // 全套单测仍然全绿；用户看到的知识库顺序却变成 PostgreSQL 的任意顺序
 // （小表上通常恰好是物理插入顺序，于是"看起来是对的"）。
 //
-// 【门控】和同包的 postgres_integration_test.go 共用 requireTestDB
+// 门控：和同包的 postgres_integration_test.go 共用 requireTestDB
 // （internal/testdb：设了 CONGORAG_TEST_DB_URL 用它，没设就自己起容器）。
 package knowledge
 
@@ -24,7 +24,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// 【时间戳为什么定在 2035 年】这个库上可能还有别的测试、别的开发者留下的
+// 时间戳为什么定在 2035 年：这个库上可能还有别的测试、别的开发者留下的
 // 知识库。用一个远离"现在"的固定时刻造探针行，既不会和它们的 created_at
 // 撞在一起（撞了的话"哪条更新"这件事就要靠 tie-break，而这条测试不该
 // 依赖它），也让失败信息里的时间一眼能认出是这条测试造的数据。
@@ -37,7 +37,7 @@ func TestIntegration_List_ReturnsNewestFirst(t *testing.T) {
 	older := &KB{ID: uuid.New(), Name: "probe-list-order-older", CreatedAt: base, UpdatedAt: base}
 	newer := &KB{ID: uuid.New(), Name: "probe-list-order-newer", CreatedAt: base.Add(time.Hour), UpdatedAt: base.Add(time.Hour)}
 
-	// 【为什么先插 older 再插 newer】插入顺序（= 物理顺序，小表上就是顺序扫
+	// 为什么先插 older 再插 newer：插入顺序（= 物理顺序，小表上就是顺序扫
 	// 吐出来的顺序）因此正好与期望顺序**相反**。要是 List 退化成了"没有
 	// ORDER BY 的顺序扫描"，返回的会是 older、newer，下面两条断言都会红；
 	// 反过来先插 newer 的话，物理顺序恰好等于期望顺序，缺 ORDER BY 也能全绿。

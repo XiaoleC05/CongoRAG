@@ -39,7 +39,7 @@ type Conversation = Schemas['Conversation']
 /**
  * 交给弹窗内联显示的那部分错误。
  *
- * 【为什么要过滤】删除失败后有一条已经由 useErrorToast 说过了（能重试的
+ * 过滤是因为删除失败后有一条已经由 useErrorToast 说过了（能重试的
  * 那类），弹窗里再渲染一份就是同一个错误两个 role="alert"，读屏软件念两遍。
  * 剩下的（比如这条会话已经不存在了）必须留在弹窗里，弹窗还开着，
  * 错误就该贴在用户刚才点的地方。
@@ -50,7 +50,7 @@ const residual = (err: unknown) =>
 /**
  * 会话列表页（issue #78）。
  *
- * 【为什么是单独一页，而不是侧栏里的一列】
+ * 这一层单独成一页，理由是侧栏那一列走不通。
  * 界面引用方案 §2.2 / §2.6 要的是 ChatGPT 式布局：左边一列会话、右边消息区，
  * 且"会话列表为主体"。要做到那个形态有两条路，两条都走不通：
  *
@@ -64,7 +64,7 @@ const residual = (err: unknown) =>
  * 顺带修好一件事：侧栏「对话」这个入口在它之前指向 `/conversations`，
  * 而 router.tsx 里只有 `conversations/:id`，点它得到的是 404。
  *
- * 【"当前会话高亮"为什么没有】高亮的对象必须和列表同屏才谈得上"当前"。
+ * 这一页没有"当前会话高亮"，因为高亮的对象必须和列表同屏才谈得上"当前"。
  * 独立成一页之后，这一页上没有"正在看的那一个会话"。侧栏「对话」那一项
  * 的整段高亮（pathname.startsWith('/conversations')）已经能回答"你在不在
  * 对话这一块"，但回答不了"是哪一个"。这一条要等上面第 2 条路落地。
@@ -83,7 +83,7 @@ export default function ConversationsPage() {
   // 页面这一层，行组件只负责"请求打开"。
   const [deleting, setDeleting] = useState<Conversation | null>(null)
 
-  // 【新建的时候为什么要带一个标题】契约里 title 是可选的，服务端也允许
+  // 新建时带上标题，是因为契约里 title 是可选的，服务端也允许
   // 空标题（handler 注释写明"允许空 body"）。但空标题在列表里就是一行
   // 什么都没有的条目，用户分不清它是哪一个。给一个占位名字，比让他面对
   // 一行空白好。真正有意义的名字应该来自第一次提问（后端还没做这件事，
@@ -132,7 +132,7 @@ export default function ConversationsPage() {
       ) : (
         <div className="border-border divide-border divide-y overflow-hidden rounded-xl border">
           {conversations.map((conv) => (
-            // 【Link 和操作按钮是兄弟，不是父子】把 DropdownMenu 塞进 Link
+            // Link 和操作按钮是兄弟而不是父子。把 DropdownMenu 塞进 Link
             // 里会得到"链接里套按钮"的非法结构：点菜单会同时触发导航，
             // 而且读屏软件读不出这两个控件的关系。所以整行是一个 flex
             // 容器，左边那个 Link 撑满剩余宽度（min-w-0 + flex-1，
@@ -142,10 +142,10 @@ export default function ConversationsPage() {
                 to={`/conversations/${conv.id}`}
                 className="hover:bg-muted/50 focus-visible:bg-muted/50 flex min-w-0 flex-1 items-center justify-between gap-4 px-4 py-3 outline-none"
               >
-                {/* 【标题为空时给一句兜底】后端允许空标题（见上面的注释），
+                {/* 标题为空时给一句兜底。后端允许空标题（见上面的注释），
                     直接渲染会是一条看不见文字的空白行，看起来像渲染坏了。 */}
                 <span className="truncate font-medium">{conv.title || '未命名会话'}</span>
-                {/* 【显示的是"最近活动时间"】契约里列表就是按它倒序的，
+                {/* 这里显示的是"最近活动时间"。契约里列表就是按它倒序的，
                     显示 createdAt 会和排序自相矛盾（一个三天前建的、刚刚才用过
                     的会话排在第一条，旁边的日期却是三天前）。 */}
                 <span className="text-muted-foreground shrink-0 text-xs">
@@ -153,7 +153,7 @@ export default function ConversationsPage() {
                 </span>
               </Link>
 
-              {/* 【每行最多一个主操作，其余进溢出菜单（§19）】这一行现在
+              {/* 每行最多一个主操作，其余进溢出菜单（§19）。这一行现在
                   只有一个次要操作（删除），但它之后会长（重命名之类），
                   现在就用菜单形态是为了那一天的代价是零。形状照
                   DocumentRowActions。可访问名带上对象名（§14）：
@@ -180,7 +180,7 @@ export default function ConversationsPage() {
             </div>
           ))}
 
-          {/* 【加载更多放在列表下方】列表按最近活动时间倒序，更旧的在下面。
+          {/* 加载更多放在列表下方。列表按最近活动时间倒序，更旧的在下面。
               hasNextPage 为假时整个不渲染，而不是渲染成禁用，禁用会让用户
               以为"等一下就有了"（§16）。 */}
           {hasNextPage && (
@@ -227,17 +227,17 @@ type DeleteDialogProps = {
 /**
  * 删除会话的确认框。
  *
- * 【为什么是 AlertDialog 而不是 Dialog】这是破坏性且**不可逆**的操作
+ * 这里用 AlertDialog 而不用 Dialog，因为这是破坏性且**不可逆**的操作
  * （§20）：契约写明是级联硬删，消息、事件、摘要一起走，删了拉不回来，
  * 包括其中的回答与引用。AlertDialog 的语义（role="alertdialog"、默认
  * 聚焦在取消上）正对这种场景。
  *
- * 【为什么就放在页面文件里，不抽到 components/conversation/】它只有一个
+ * 它留在页面文件里，没抽到 components/conversation/，因为只有一个
  * 调用方，而 README 的判据是"等第二个页面真的要用了再抽"。它按域应该
  * 归 components/conversation/，但那个目录不在本批次的改动清单里；
  * 抽过去是纯搬家，等第二个调用方出现时连搬家带复用一起做。
  *
- * 【确认按钮的文案是"确定"】和 DeleteKnowledgeDialog 一致：红色已经
+ * 确认按钮的文案是"确定"，和 DeleteKnowledgeDialog 一致：红色已经
  * 表达了危险性，按钮再重复一遍动词反而啰嗦。
  */
 function DeleteConversationDialog({

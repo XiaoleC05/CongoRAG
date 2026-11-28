@@ -33,11 +33,11 @@ import { NAV } from '@/layouts/nav'
 /**
  * 命令面板按路由拆包思路处理成懒加载。
  *
- * 【为什么不直接静态 import】面板在布局层、等于每个页面都要它，静态引进来
+ * 这里不直接静态 import：面板在布局层、等于每个页面都要它，静态引进来
  * 会把「⌘K 才用得到」的代码推上首屏（实测首屏 gzip +2.8KB，并且把
  * useAgents/useConversations 两个共享 chunk 吸进入口）。
  *
- * 【为什么又要在空闲时预取】快捷键的第一体验是"一按就开"。等用户真按了再去
+ * 空闲时还要预取，因为快捷键的第一体验是"一按就开"。等用户真按了再去
  * 下载 chunk，慢网下会有几百毫秒的白屏；所以首屏渲染完 2 秒后预取，
  * 绝大多数用户按键时模块已经在缓存里了。
  */
@@ -66,7 +66,7 @@ export default function AppLayout() {
     return () => window.clearTimeout(timer)
   }, [])
 
-  // 【快捷键注册在这里，而不是面板里】面板是懒加载 chunk，chunk 未到时
+  // 快捷键由布局层注册。面板是懒加载 chunk，chunk 未到时
   // 它根本没挂载、监听器也不存在，用户首屏后立刻按 ⌘K 会"没反应"。
   // 布局层一定已加载，所以由它负责开关；打开时顺手把 chunk 拉起来，
   // 让 Suspense 尽快拿到组件（多数情况下预取已经完成，这一行是兜底）。
@@ -186,7 +186,7 @@ export default function AppLayout() {
             <Search />
           </Button>
         </header>
-        {/* 【为什么是 div 而不是 <main>（issue #94 顺手修的）】页面上已经有一个
+        {/* 这里用 div 不用 <main>（issue #94 顺手修的）。页面上已经有一个
             <main> 了：shadcn 的 SidebarInset 自己就渲染一个 `<main>`（见
             components/ui/sidebar.tsx）。再套一个就有两个 main landmark，
             读屏软件按地标跳转的人会撞见两个"主要内容区"，axe 也把它算成
@@ -198,14 +198,14 @@ export default function AppLayout() {
             见 RouteFocus），但不进 Tab 序列，键盘用户不会在 Tab 路上撞到它。
             它上面的聚焦框由 index.css 里那条 [tabindex='-1']:focus 规则去掉。 */}
         <div ref={contentRef} tabIndex={-1} className="min-w-0 flex-1 overflow-auto">
-          {/* 错误边界和 Suspense 都套在这个滚动容器【里面】。
-              【为什么不能套到 <Routes> 外面】套在外面的话，页面 chunk 没到时
+          {/* 错误边界和 Suspense 都套在这个滚动容器里面。
+              不能套到 <Routes> 外面。套在外面的话，页面 chunk 没到时
               连侧栏和顶栏一起消失，整屏变骨架，那是"应用崩了"的样子，
               不是"内容在加载"。反过来，这里的 min-w-0 和 flex-1 必须留在
               边界外面：它们靠的是父级 flex 容器的直接子项身份，
               中间多插一层就会把侧栏撑变形（README 的"已知的坑"里记过这条）。
 
-              【key={pathname}】错误边界一旦记下 error 就不会自己复位。
+              key 取 pathname：错误边界一旦记下 error 就不会自己复位。
               不加 key 的话，一次 chunk 404 会把之后访问的每个页面都盖住，
               用户点了别的导航，看到的还是刚才那个报错。换 key 换实例。 */}
           <RouteErrorBoundary key={pathname}>
@@ -262,22 +262,22 @@ export default function AppLayout() {
 /**
  * 路由切换后把焦点搬到新页面上（issue #94）。
  *
- * 【这是 SPA 的固有问题】多页应用换页时浏览器会把焦点和阅读位置重置到文档开头，
+ * 这是 SPA 的固有问题。多页应用换页时浏览器会把焦点和阅读位置重置到文档开头，
  * SPA 不会：焦点留在原来那个元素上（通常是刚点过的侧栏链接），读屏软件也不知道
  * 页面已经换了。键盘用户按下的下一次 Tab 会从侧栏接着往下走，而不是从新页面的
  * 开头开始，他能操作，但找不对地方。
  *
- * 【为什么挂在 <Suspense> 【里面】】页面 chunk 没到时这一层根本不会挂载
+ * 它挂在 <Suspense> 里面。页面 chunk 没到时这一层根本不会挂载
  * （Suspense 用 fallback 顶掉整棵子树），所以它的 effect 只在"页面内容已经在
  * DOM 里"之后才跑，那时候页面自己的 h1 才查得到。挂在边界外面的话，焦点会先
  * 落在还只有骨架的内容容器上，等页面到了也不会再搬一次，标题就永远没机会被播报。
  *
- * 【为什么优先聚焦 h1，而不是只聚焦容器】聚焦容器时读屏软件只念得出"main"，
+ * 聚焦的落点优先取 h1，容器只是兜底。聚焦容器时读屏软件只念得出"main"，
  * 用户知道换了区域、不知道换到了哪一页。h1 会把标题念出来，这也是 h1 是每个
  * 页面必需的原因（见 web/README.md 的规范 §12）。页面没有 h1 时（当前的例外
  * 只有对话页，理由记在 §12）退回聚焦主内容容器，至少阅读位置回到了开头。
  *
- * 【不产生视觉噪声】h1 与容器都靠 tabindex="-1" 变成"只能被脚本聚焦"，
+ * 这样处理不产生视觉噪声。h1 与容器都靠 tabindex="-1" 变成"只能被脚本聚焦"，
  * 它们不进 Tab 序列，聚焦框也由 CSS 去掉（index.css），所以看不出焦点搬过。
  */
 function RouteFocus({ containerRef }: { containerRef: RefObject<HTMLElement | null> }) {
@@ -287,7 +287,7 @@ function RouteFocus({ containerRef }: { containerRef: RefObject<HTMLElement | nu
     const container = containerRef.current
     if (!container) return
 
-    // 【已经落在新页面里的焦点不抢】对话页与 Agent 详情页的输入框带 autoFocus：
+    // 焦点已经在容器里就不搬。对话页与 Agent 详情页的输入框带 autoFocus，
     // 用户点开一个会话，就该能直接开始打字。把焦点搬到标题上等于让他每次多按一下，
     // 而且是那种不报错的坏法，没有任何测试会发现。
     // autoFocus 在提交阶段就生效了，effect 跑的时候它已经在 activeElement 上。

@@ -27,7 +27,7 @@ function subscribe(listener: () => void) {
 /**
  * 快照。返回的是 'dark' | 'light' 这样的原始字符串，按值比较，
  * 主题没变时引用天然稳定，useSyncExternalStore 不会因此空转重渲染。
- * 【不要改成返回对象】那会导致每次调用都是新引用，触发无限重渲染。
+ * 不要改成返回对象：那会导致每次调用都是新引用，触发无限重渲染。
  */
 function getSnapshot(): Theme {
   return readTheme()
@@ -39,7 +39,7 @@ function getSnapshot(): Theme {
  * 深色是默认值（写死在 index.html 的 <html class="dark"> 上），
  * 这个 hook 只负责用户显式切换后改写类名和 localStorage。
  *
- * 【为什么用 useSyncExternalStore 而不是 useState】真相只有一个，<html> 上的
+ * 为什么用 useSyncExternalStore 而不是 useState：真相只有一个，<html> 上的
  * 类名（防闪白脚本、CSS 的 .dark 变体都认它）。useState 会在每个实例里各存
  * 一份快照，第二个消费者永远不会再去读 DOM：在一个地方切换主题后，另一处会
  * 永久停在旧值上，而且不报错。useSyncExternalStore 不引入第二个真相源，

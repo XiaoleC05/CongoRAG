@@ -1,7 +1,7 @@
 // 知识库与文档相关的端点：CRUD、上传下载、解析产物、版本差异与重索引。
 //
-// 【为什么上传/下载也在这里】它们的资源是文档，和列表/删除共享同一套
-// 归属校验与文件存储句柄；拆到单独文件只会让"文档的生命周期"分散到两处。
+// 上传/下载放在这里，是因为它们的资源是文档，和列表/删除共享同一套归属
+// 校验与文件存储句柄；拆到单独文件只会让"文档的生命周期"分散到两处。
 //
 // 依赖：knowledge.Usecase（业务）、knowledge.FileStore（原始文件）、
 // retrieval（重索引时换 embedding 后的重算）。所有错误都走 problem 映射，
@@ -109,12 +109,12 @@ func (s *Server) ListDocuments(c *gin.Context, id openapi_types.UUID, params Lis
 // 请求体不像 JSON 那样生成绑定代码，ServerInterface 里这个方法的签名
 // 就是普通的 (c *gin.Context, id)，body 需要自己从 c.Request 里取。
 //
-// 【为什么用 c.Request.FormFile 而不是先 c.MultipartForm()】
-// FormFile 只解析请求体到拿到这一个字段为止，不会把整个 multipart body
-// 缓存进内存，上传大文件时更省内存。这个方法只需要一个字段（file），
-// 不需要 MultipartForm() 那种"拿到全部字段"的能力。
+// 这里用 c.Request.FormFile，没有先调 c.MultipartForm()。FormFile 只解析
+// 请求体到拿到这一个字段为止，不会把整个 multipart body 缓存进内存，上传
+// 大文件时更省内存。这个方法只需要一个字段（file），不需要 MultipartForm()
+// 那种"拿到全部字段"的能力。
 //
-// 【大小上限必须在 FormFile 之前设】FormFile 内部会调
+// 大小上限必须在 FormFile 之前设好。FormFile 内部会调
 // ParseMultipartForm(defaultMaxMemory)，defaultMaxMemory 是 32MB：超出的
 // 部分会被完整读进来、溢写到 os.TempDir，之后才轮到这里有机会拒绝。
 // MaxBytesReader 把上限提前到"读取阶段"，超限的请求体既不进内存也不落盘。
@@ -125,7 +125,7 @@ func (s *Server) UploadDocument(c *gin.Context, kbID openapi_types.UUID) {
 
 	file, header, err := c.Request.FormFile("file")
 	if err != nil {
-		// 【超限和别的读取失败要分开报】MaxBytesReader 超限返回的是
+		// 超限和别的读取失败要分开报。MaxBytesReader 超限返回的是
 		// *http.MaxBytesError，它的文案（"http: request body too large"）是
 		// 标准库内部的说法，对客户端没有意义，换成一句带上限值的。
 		var tooLarge *http.MaxBytesError
@@ -197,8 +197,8 @@ func (s *Server) GetDocumentOutline(c *gin.Context, id openapi_types.UUID) {
 
 // DownloadDocumentFile 把原始文件字节流给阅读器（PDF.js）。
 //
-// 【为什么不缓存】本地单机应用、文件几 MB，每次从磁盘读比维护一层缓存
-// 简单；真要缓存留给公网部署那层（反向代理）去做。
+// 这里不做缓存：本地单机应用、文件几 MB，每次从磁盘读比维护一层缓存简单；
+// 真要缓存留给公网部署那层（反向代理）去做。
 func (s *Server) DownloadDocumentFile(c *gin.Context, id openapi_types.UUID) {
 	ctx := c.Request.Context()
 
@@ -311,9 +311,9 @@ func (s *Server) DiffDocumentVersions(c *gin.Context, id openapi_types.UUID) {
 
 // compareVersions 决定两份文档谁是旧版/新版。
 //
-// 【优先看文件名里的 vN】官方测试用例就是 1706.03762v1 vs v7：上传顺序
-// 可能反过来（先传新版再传旧版做去重），只看创建时间会把方向判错。
-// 文件名不是"同一 base + vN"时（普通 md/扫描件），退回比较创建时间。
+// 优先看文件名里的 vN。官方测试用例就是 1706.03762v1 vs v7：上传顺序可能
+// 反过来（先传新版再传旧版做去重），只看创建时间会把方向判错。文件名不是
+// "同一 base + vN"时（普通 md/扫描件），退回比较创建时间。
 var versionSuffixPattern = regexp.MustCompile(`(?i)v(\d+)\.pdf$`)
 
 func compareVersions(a, b *knowledge.Document) (older, newer *knowledge.Document) {
@@ -341,12 +341,12 @@ func compareVersions(a, b *knowledge.Document) (older, newer *knowledge.Document
 
 // ReindexDocument 重新索引一份文档（issue #39）。
 //
-// 【202 而不是 200】和上传一样，这里只是"排上了队"，真正干活的是 worker，
+// 返回 202 而不是 200：和上传一样，这里只是"排上了队"，真正干活的是 worker，
 // 返回时文档是 queued 状态。
 //
-// 【为什么回读一次】响应里的 status 必须是数据库里真实的值。直接拼一个
-// queued 看起来一样，但那是"服务端以为的状态"，而这里是唯一能让调用方
-// 确认"状态真的变了"的地方。
+// 回读一次是因为响应里的 status 必须是数据库里真实的值。直接拼一个 queued
+// 看起来一样，但那是"服务端以为的状态"，而这里是唯一能让调用方确认
+// "状态真的变了"的地方。
 func (s *Server) ReindexDocument(c *gin.Context, id openapi_types.UUID) {
 	if err := s.deps.Knowledge.ReindexDocument(c.Request.Context(), id); err != nil {
 		s.fail(c, err)

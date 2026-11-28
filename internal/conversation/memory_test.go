@@ -16,9 +16,9 @@ import (
 	"github.com/XiaoleC05/CongoRAG/internal/platform"
 )
 
-// newMemoryTestUsecase 和 newTestUsecase 同样的装配,但补上
+// newMemoryTestUsecase 和 newTestUsecase 同样的装配，但补上
 // activeEmbeddingModel 解析路径需要的东西（fakeConfigRepo.models +
-// fakeRegistry.embedder），普通聊天测试从不触发这条路径,只有这个
+// fakeRegistry.embedder），普通聊天测试从不触发这条路径，只有这个
 // 文件里的测试需要。
 func newMemoryTestUsecase() *testDeps {
 	d := newTestUsecase()
@@ -57,8 +57,8 @@ func TestRetrieveSummary_ExistingSummary_ReturnsItsFields(t *testing.T) {
 	assert.Equal(t, int64(12), coveredUntil)
 }
 
-// 新消息数量没到 summaryTriggerMessages 门槛时,不该触发任何压缩，
-// 不该调用 chatModel.Generate,也不该写 UpsertSummary。
+// 新消息数量没到 summaryTriggerMessages 门槛时，不该触发任何压缩，
+// 不该调用 chatModel.Generate，也不该写 UpsertSummary。
 func TestMaintainSummary_BelowThreshold_NoOp(t *testing.T) {
 	d := newTestUsecase()
 	convID := uuid.New()
@@ -75,12 +75,12 @@ func TestMaintainSummary_BelowThreshold_NoOp(t *testing.T) {
 	assert.ErrorIs(t, err, platform.ErrNotFound, "没到门槛不该产生任何摘要")
 }
 
-// 达到门槛后,MaintainSummary 必须：调用 chatModel 生成新摘要、
+// 达到门槛后，MaintainSummary 必须：调用 chatModel 生成新摘要、
 // 把 covered_until_sequence_no 前进到这一批最后一条消息的 sequence_no。
 func TestMaintainSummary_AboveThreshold_GeneratesAndAdvancesWatermark(t *testing.T) {
 	d := newTestUsecase()
 	d.registry.chatModel = &fakeChatModel{}
-	d.registry.chatModel.streamChunks = nil // 这条路径用 Generate,不用 Stream
+	d.registry.chatModel.streamChunks = nil // 这条路径用 Generate，不用 Stream
 	convID := uuid.New()
 	d.repo.conversations[convID] = &Conversation{ID: convID}
 	for i := int64(1); i <= summaryTriggerMessages; i++ {
@@ -137,9 +137,9 @@ func TestMaintainSummary_ChatModelFails_ErrorPropagates(t *testing.T) {
 	assert.Contains(t, err.Error(), "upstream boom")
 }
 
-// 最新一条还是生成中的占位行（空内容、status='streaming'）时,这一轮
-// 不该摘要任何东西：门控数的是已定稿的消息,占位行不该把它顶过去。
-// 修复前 latest 会把占位行算进去、批次也把它当普通消息压掉,水位线因此
+// 最新一条还是生成中的占位行（空内容、status='streaming'）时，这一轮
+// 不该摘要任何东西：门控数的是已定稿的消息，占位行不该把它顶过去。
+// 修复前 latest 会把占位行算进去、批次也把它当普通消息压掉，水位线因此
 // 跨过它，生成结束后写进去的正文永远进不了后续 prompt。
 func TestMaintainSummary_NewestRowStillStreaming_NoOp(t *testing.T) {
 	d := newTestUsecase()
@@ -161,7 +161,7 @@ func TestMaintainSummary_NewestRowStillStreaming_NoOp(t *testing.T) {
 	assert.Empty(t, d.registry.chatModel.generateCalls, "没到门槛不该调用模型")
 }
 
-// 批次里夹着一条 streaming 行（客户端断开时留下的、正文已经冻结的那条）时,
+// 批次里夹着一条 streaming 行（客户端断开时留下的、正文已经冻结的那条）时，
 // 水位线只能推进到它前面那条定稿消息：跨过去就等于把这条行从摘要和
 // RecentMessages 里同时排除掉。
 func TestMaintainSummary_StreamingRowInsideBatch_WatermarkStopsBeforeIt(t *testing.T) {
@@ -190,7 +190,7 @@ func TestMaintainSummary_StreamingRowInsideBatch_WatermarkStopsBeforeIt(t *testi
 	assert.Equal(t, int64(summaryTriggerMessages-1), s.CoveredUntilSequenceNo,
 		"水位线只能推进到批次里最后一条已定稿的消息")
 
-	// 被截掉的那条留在水位线之后,下一轮还会被 RecentMessages 取到，
+	// 被截掉的那条留在水位线之后，下一轮还会被 RecentMessages 取到，
 	// 这才是"这一轮没吸收"和"永久从 prompt 里消失"的区别。
 	recent, err := d.repo.RecentMessages(context.Background(), nil, convID, s.CoveredUntilSequenceNo, 0, 100)
 	require.NoError(t, err)
@@ -205,8 +205,8 @@ func TestMaintainSummary_StreamingRowInsideBatch_WatermarkStopsBeforeIt(t *testi
 }
 
 // 模型返回空（或纯空白）completion 时必须当作失败：不能写库、更不能推进
-// 水位线，summary 列是 text NOT NULL,空串写得进去,写进去就是旧摘要被
-// 覆盖 + 那段历史从 prompt 里消失的双重损失,而且不可恢复。
+// 水位线，summary 列是 text NOT NULL，空串写得进去，写进去就是旧摘要被
+// 覆盖 + 那段历史从 prompt 里消失的双重损失，而且不可恢复。
 func TestMaintainSummary_EmptyCompletion_KeepsPriorSummaryAndWatermark(t *testing.T) {
 	for _, content := range []string{"", "  \n\t "} {
 		t.Run(fmt.Sprintf("content=%q", content), func(t *testing.T) {
@@ -255,7 +255,7 @@ func TestRetrieveMemory_NoEmbeddingModelConfigured_ReturnsError(t *testing.T) {
 	require.Error(t, err)
 }
 
-// 抽取到内容时必须：调用一次 embedder,把结果逐条 Insert 进 memRepo,
+// 抽取到内容时必须：调用一次 embedder，把结果逐条 Insert 进 memRepo,
 // 且每条记忆的 scope 是 defaultMemoryScope。
 func TestExtractPreferences_FindsContent_InsertsMemories(t *testing.T) {
 	d := newMemoryTestUsecase()
@@ -277,7 +277,7 @@ func TestExtractPreferences_FindsContent_InsertsMemories(t *testing.T) {
 }
 
 // 模型判断"这批消息没有值得记住的内容"时输出空字符串，ExtractPreferences
-// 必须能识别这种情况,返回空切片,不写入任何空内容的记忆。
+// 必须能识别这种情况，返回空切片，不写入任何空内容的记忆。
 func TestExtractPreferences_NothingWorthRemembering_InsertsNothing(t *testing.T) {
 	d := newMemoryTestUsecase()
 	d.registry.chatModel.generateResp = &llm.Message{Content: ""}
@@ -316,9 +316,9 @@ func seedSummarizableConversations(d *testDeps, n int) {
 	}
 }
 
-// 单个会话失败可以吞掉,ctx 被取消不行，那说明 River 的 job 超时把这一轮
-// 截断了,排在后面的会话根本没被扫到。这里让第一个会话的模型调用正好触发
-// 取消,扫描返回 nil 的话 River 会把被截断的一轮记成 completed(@issue #20)。
+// 单个会话失败可以吞掉，ctx 被取消不行，那说明 River 的 job 超时把这一轮
+// 截断了，排在后面的会话根本没被扫到。这里让第一个会话的模型调用正好触发
+// 取消，扫描返回 nil 的话 River 会把被截断的一轮记成 completed(@issue #20)。
 func TestMaintainAllSummaries_CancelledMidSweep_ReportsFailure(t *testing.T) {
 	d := newMemoryTestUsecase()
 	seedSummarizableConversations(d, 2)
@@ -333,8 +333,8 @@ func TestMaintainAllSummaries_CancelledMidSweep_ReportsFailure(t *testing.T) {
 	assert.ErrorIs(t, err, context.Canceled)
 }
 
-// extractAllPreferences 是同一个形状的第二条扫描路径(每 10 分钟一轮,
-// 复扫所有累计超过 40 条消息的会话),同样不能把截断当成功。
+// extractAllPreferences 是同一个形状的第二条扫描路径(每 10 分钟一轮，
+// 复扫所有累计超过 40 条消息的会话)，同样不能把截断当成功。
 func TestExtractAllPreferences_CancelledMidSweep_ReportsFailure(t *testing.T) {
 	d := newMemoryTestUsecase()
 	for i := 0; i < 2; i++ {
@@ -358,7 +358,7 @@ func TestExtractAllPreferences_CancelledMidSweep_ReportsFailure(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// 扫描的查询次数只与【活跃】会话数有关（issue #118）
+// 扫描的查询次数只与活跃会话数有关（issue #118）
 // ════════════════════════════════════════════════════════════════
 
 // seedIdleConversations 造 n 个"没有任何消息"的会话，它们是真实使用里
@@ -370,9 +370,9 @@ func seedIdleConversations(d *testDeps, n int) {
 	}
 }
 
-// 【为什么要数调用次数】issue #118 的形状是 N+1：N 个会话 → 2N~3N 次
-// 查询，空闲也照跑。修好的判据不是"结果对不对"（结果本来就对），而是
-// "一轮维护发了几条 SQL、它们和谁成正比"，只有数次数才测得出这个。
+// 数调用次数是因为 issue #118 的形状是 N+1：N 个会话 → 2N~3N 次
+// 查询，空闲也照跑。修好之后的判据变成"一轮维护发了几条 SQL、它们和谁成正比"，
+// "结果对不对"本来就对，只有数次数才测得出这个。
 //
 // 这里造 40 个空闲会话 + 2 个越过门槛的会话：理想情况下判据查询只有
 // 1 条，逐会话那几条（LatestSequenceNo / GetSummary）一次都不该出现。
@@ -394,7 +394,7 @@ func TestMaintainAllSummaries_QueriesDependOnActiveConversations(t *testing.T) {
 		"只有 2 个活跃会话该被处理，40 个空闲会话不能产生任何模型调用")
 }
 
-// 候选集里的摘要正文必须是这个会话【自己】的，拼 prompt 用的就是它，
+// 候选集里的摘要正文必须是这个会话自己的，拼 prompt 用的就是它，
 // 串了的话新摘要会把别人的内容合并进来，而且不报错。
 func TestMaintainAllSummaries_CandidateCarriesPriorSummary(t *testing.T) {
 	d := newMemoryTestUsecase()
@@ -426,7 +426,7 @@ func TestMaintainAllSummaries_CandidateCarriesPriorSummary(t *testing.T) {
 		"水位线仍然推进到这一批最后一条已定稿的消息")
 }
 
-// 【占位行不能当消息数】候选集的判据只数 status='completed' 的行，一条
+// 占位行不能算进消息数。候选集的判据只数 status='completed' 的行，一条
 // 正在生成中的占位行（或生成中断留下的 failed 行）把门槛顶过去的话，
 // 摘要任务会在一个空行上被触发，并把水位线推过一条还没定稿的回答。
 func TestMaintainAllSummaries_StreamingRowsDoNotCountTowardThreshold(t *testing.T) {

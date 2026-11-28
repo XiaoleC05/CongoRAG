@@ -41,21 +41,21 @@ export default defineConfig({
 
     // 第三方库拆成独立的 chunk。
     //
-    // 【拆的是 rolldown 的 codeSplitting，不是 rollup 时代的 manualChunks】
+    // 拆的是 rolldown 的 codeSplitting，不是 rollup 时代的 manualChunks
     // Vite 8 底层是 rolldown。它的类型定义里 output.manualChunks 和
     // output.advancedChunks 都标了 @deprecated，而且写着
     // "If `advancedChunks` and `codeSplitting` are both specified,
     //  `advancedChunks` option will be ignored"。只配 manualChunks 会得到一份
     // 不报错、也不生效的配置：构建照样成功，产物还是老样子，没有任何提示。
     //
-    // 【正则里的路径分隔符必须写 [\\/]，不能写 /】
+    // 正则里的路径分隔符必须写 [\\/]，不能写 /
     // rolldown 的 CodeSplittingGroup 文档原话："it's recommended to use
     // `[\\/]` to match the path separator instead of `/` to avoid potential
     // issues on Windows"。模块 id 在 Windows 上是反斜杠路径，
     // /node_modules/react/ 这条正则在 Windows 上永远匹配不上，同样是静默失效。
     // 这是本项目的主力开发平台，所以每条 test 都得带 [\\/]。
     //
-    // 【它换来了什么，没换来什么】别把"入口 chunk 变小"当成"首屏变小"。
+    // 它换来了什么，没换来什么：别把"入口 chunk 变小"当成"首屏变小"。
     // 这些库是入口的静态依赖，Vite 会给它们在 index.html 里写 modulepreload，
     // 浏览器照样要在首次渲染前把它们全下完，只是能并行下。
     // 实测（未压缩）：单入口 524,354 B → 入口 41,682 B + 6 个 modulepreload
@@ -65,8 +65,8 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         codeSplitting: {
-          // 【tags: ['$initial'] 不是可有可无的装饰，少了它首屏反而变大】
-          // 一个组默认会把匹配到的模块【全】收进同一个 chunk，而这个 chunk 是
+          // tags: ['$initial'] 不是可有可无的装饰，少了它首屏反而变大
+          // 一个组默认会把匹配到的模块全：收进同一个 chunk，而这个 chunk 是
           // 入口的静态依赖 → 会被 modulepreload 拉上首屏。于是只被懒加载页面
           // 用到的库也跟着上来了：ScrollArea（只有会话页用）、hover-card
           // （只有引用气泡用）、各种只出现在详情页的 lucide 图标，
@@ -123,11 +123,11 @@ export default defineConfig({
   },
 
   test: {
-    // 【不配 globals】保持每个测试文件自己 import describe/it/expect 的写法，
+    // 不配 globals：保持每个测试文件自己 import describe/it/expect 的写法，
     // 和已有的 7 个测试文件一致。副作用是 @testing-library 的自动清理不生效
     // （它靠全局的 afterEach 判断），所以每个渲染的测试文件要自己 afterEach(cleanup)。
     //
-    // 【不配 environment】三个环境需求不同的文件各自在文件头写
+    // 不配 environment：三个环境需求不同的文件各自在文件头写
     // `// @vitest-environment jsdom`，别在这里一刀切。
     //
     // 这里只做一件事：把 jsdom 缺的浏览器 API 补上（见 src/test/setup.ts）。
@@ -143,7 +143,7 @@ export default defineConfig({
     //
     // 交付期这几条前缀由 apps/api 的 spa.go 排除，两边要保持一致。
     //
-    // 【为什么要带上 /readyz】前端不请求它，但 spa.go 的 apiPrefixes 里有它
+    // 为什么要带上 /readyz：前端不请求它，但 spa.go 的 apiPrefixes 里有它
     // 两条清单是同一份约定的两半，一边漏了就会在开发期和交付期表现不同
     // （开发期 Vite 把 /readyz/ 当静态路径，交付期 spa.go 回 404 Problem）。
     proxy: {

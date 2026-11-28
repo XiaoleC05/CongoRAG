@@ -9,12 +9,12 @@ import type { ChatEvent } from '@/lib/streamChat'
 /**
  * 拼一帧的线路格式。
  *
- * 【data 里是整个 {type, data}，不是只有 data】后端把 {type, data} 整体
+ * data 行里放的是整个 {type, data}。后端把这个对象整体
  * 序列化成 payload 再写进 data 行（apps/api/internal/api/sse.go 的 Emit），
  * 解析器也是按这个形状拆的。照 docs/sse-protocol.md 那份「事件类型」一节
  * 的示例（只写 data）拼，会得到一帧解析不出内容的数据，测试就白测了。
  *
- * 【id 为 null 时不写 id 行】这正是 ADR-005 说的那条路径：这帧没有对应的
+ * id 为 null 时不写 id 行，这正是 ADR-005 说的那条路径。这帧没有对应的
  * 持久化事件，所以没有号可发。
  */
 function frame(id: number | null, type: string, data: unknown): string {
@@ -25,9 +25,9 @@ function frame(id: number | null, type: string, data: unknown): string {
 /**
  * 把一批帧接成一个 ReadableStream，并把它装成 fetch 的响应。
  *
- * 【holdOpen 是给中止用例用的】流式连接的特点就是"帧发完了还开着"。
- * 不模拟这一点，中止测的就不是"中止一条还活着的流"，而是"中止一条已经
- * 结束的流"，后者什么也证明不了。
+ * holdOpen 是给中止用例用的。流式连接的特点就是"帧发完了还开着"。
+ * 不模拟这一点，中止测到的就成了一条已经结束的流，
+ * 什么也证明不了。
  */
 function mockFetchChunks(chunks: string[], options: { signal?: AbortSignal; holdOpen?: boolean } = {}) {
   const encoder = new TextEncoder()
@@ -66,7 +66,7 @@ afterEach(() => {
 })
 
 describe('advanceCursor（ADR-005）', () => {
-  // 【这条就是 ADR-005 里那句"不能因为收到它就推进续传游标"】没有 id 的
+  // 这条对应 ADR-005 里那句"不能因为收到它就推进续传游标"。没有 id 的
   // error 帧不代表任何已持久化的事件，拿它当游标会让断线续传从头跳过一批
   // 还没收到的事件，界面上是一段凭空消失的回答，而且不报错。
   it('id 缺席的帧不推进游标', () => {
@@ -117,7 +117,7 @@ describe('streamChat 的续传游标与中止', () => {
     expect(onError).not.toHaveBeenCalled()
   })
 
-  // 【游标为什么是 2 而不是 3，也不是 null】那条 error 帧没有 id，它对应的
+  // 游标该停在 2。那条 error 帧没有 id，它对应的
   // 失败发生在"分配 event_id"之前（后端 sse.go 的 writeFallbackError，整行
   // 省掉 id）。游标必须停在最后一条真实事件上，否则下次
   // GET .../events?after_event_id=N 会把 2 之后、用户还没收到的事件全跳过。

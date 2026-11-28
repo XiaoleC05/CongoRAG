@@ -10,12 +10,12 @@ import (
 
 // 近重复判定参数（科研助手 M2 的"语义去重"）。
 //
-// 【为什么需要它】同一篇论文常常以多个版本进入知识库（PDF 原文 + 扫描件、
+// 为什么需要它：同一篇论文常常以多个版本进入知识库（PDF 原文 + 扫描件、
 // v1 + v7、同一篇的英文与中文版）。这些版本的内容高度重合，混合检索会
 // 让它们在 top-k 里占掉多个名额：读者看到的"三个来源"其实是一篇论文，
 // 引用列表的多样性被稀释，模型也拿不到真正互补的证据。
 //
-// 【为什么用字符 shingle 的 Jaccard，而不是 embedding 相似度】去重发生在
+// 为什么用字符 shingle 的 Jaccard，而不是 embedding 相似度：去重发生在
 // 检索主路径上，每多一次模型调用就多几百毫秒；而"同文不同版"的字符重合度
 // 极高（OCR 只错几个字），shingle 足够。embedding 相似度留给更难的"语义
 // 近义但表述不同"场景，那是 rerank/MMR 的工作，见技术文档已知限制。
@@ -29,7 +29,7 @@ const (
 
 // dedupeNearDuplicates 按顺序保留分块，跳过高相似度的近重复项，凑满 limit 为止。
 //
-// 【为什么按顺序贪心】输入已经按 RRF 分数降序，贪心保留"排名更高、内容
+// 为什么按顺序贪心：输入已经按 RRF 分数降序，贪心保留"排名更高、内容
 // 尚未出现"的块即可：不改变原有排序语义，只去掉冗余。
 func dedupeNearDuplicates(chunks []domain.Chunk, limit int) []domain.Chunk {
 	if limit <= 0 || len(chunks) == 0 {
@@ -67,12 +67,12 @@ func dedupeNearDuplicates(chunks []domain.Chunk, limit int) []domain.Chunk {
 	return kept
 }
 
-// shingleHashes 把文本归一化成 5-gram 的【排序去重后的 64 位哈希】切片。
+// shingleHashes 把文本归一化成 5-gram 的排序去重后的 64 位哈希：切片。
 //
 // 归一化：小写、只保留字母/数字（去掉空格、标点、换行），OCR 与排版差异
 // 大多落在这些字符上，去掉它们能让同一段文字的不同版对齐。
 //
-// 【为什么存哈希而不是字符串】v6.2.0 的性能改造。旧实现给每个 5-gram 建一个
+// 为什么存哈希而不是字符串：v6.2.0 的性能改造。旧实现给每个 5-gram 建一个
 // 新字符串（一块 ~1200 字的中文分块 → ~1200 个短字符串）再塞进 map，一次
 // top-50 去重要分配十几万个对象；改成"每窗口算一个 uint64、排序后去重"之后，
 // 每个分块只剩一个 []uint64，集合交并也退化成两个有序切片的双指针合并。
@@ -129,7 +129,7 @@ func hashShingle(window []rune) uint64 {
 	return h
 }
 
-// jaccard 计算两个【有序去重】哈希切片的 Jaccard 相似度。
+// jaccard 计算两个有序去重：哈希切片的 Jaccard 相似度。
 //
 // 双指针合并，O(len(a)+len(b))，不分配。
 func jaccard(a, b []uint64) float64 {

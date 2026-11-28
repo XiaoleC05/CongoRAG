@@ -100,7 +100,7 @@ func TestListDocuments_InvalidParamsBecome400(t *testing.T) {
 			require.Equal(t, http.StatusBadRequest, w.Code, w.Body.String())
 			assert.Contains(t, w.Body.String(), "invalid_argument")
 
-			// 【这一条比状态码更重要】参数不合法时不能触达 repo，否则
+			// 这一条比状态码更重要：参数不合法时不能触达 repo，否则
 			// 一次坏请求会带着无意义的查询打到数据库上。
 			assert.Zero(t, repo.gotLimit, "参数校验失败时不该调用 repo")
 		})

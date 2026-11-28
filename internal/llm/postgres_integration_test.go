@@ -1,19 +1,19 @@
 // 连真实 PostgreSQL 的集成测试。
 //
-// 【为什么不用 testcontainers-go】那是 M5 的范围（开发文档 §10）。这一批测试
+// 不用 testcontainers-go，因为那是 M5 的范围（开发文档 §10）。这一批测试
 // 改用环境变量门控：设了 CONGORAG_TEST_DB_URL 才跑，没设就跳过，本地开发时
 // `make up` 起的那个 compose Postgres 就够用，CI 加上这个环境变量就会跑。
 //
-// 【只有网络请求是假的】Registry.ProbeEmbeddingDimension 用 fakeRegistry
+// 这批测试里只有网络请求是假的。Registry.ProbeEmbeddingDimension 用 fakeRegistry
 // 代替，这批测试要验证的是"ALTER/INSERT 在真实 Postgres 上到底对不对"，
 // 不是"打真实的 LLM API 会不会成功"，两件事分开验证，网络抖动不该让
 // 数据库相关的测试变得 flaky。
 //
-// 【会动全局 schema，且这个副作用曾经真的咬过一次】alterVectorColumns
+// 它会动全局 schema，而且这个副作用曾经真的咬过一次。alterVectorColumns
 // 改的是 document_chunks/memories 两张表的列类型，不是某一行数据，
 // 光删掉测试自己插入的 provider/model 行，列类型不会跟着变回去。
 //
-// 【真实事故记录】文档上传（M1 第三条竖线）做完、有真实 768→1024 维
+// 这类副作用真的出过事。文档上传（M1 第三条竖线）做完、有真实 768→1024 维
 // 数据流转起来之后，这条测试用假的 768 维跑过一次，退出时列类型停在
 // halfvec(768)；而 llm_models 里当时"最新"的 embedding 模型实际是
 // 1024 维（一次真实的 BYOK Bootstrap 留下的）。两者一旦不一致，
@@ -23,13 +23,13 @@
 // 在下一次跑的时候才炸。这正是"改动全局状态的测试，副作用在测试
 // 通过之后才暴露"的典型形状。
 //
-// 【现在的修复】t.Cleanup 里不仅删测试自己插入的行，还要把两张表的
+// 现在的修复是这样的：t.Cleanup 里不仅删测试自己插入的行，还要把两张表的
 // 列类型改回测试开始前的样子，用 format_type() 在跑之前拍下当时的
 // 真实类型，跑完照原样 ALTER 回去。如果探测到跑之前列还没有维度
 // （全新数据库，从没做过 BYOK），就 ALTER 回不带维度的 halfvec，
 // 和 0001 迁移刚建完时的状态一致。
 //
-// 【恢复语句曾经也是破坏性的】快照只记类型，恢复用的却是和 Bootstrap
+// 恢复语句曾经也是破坏性的。快照只记类型，恢复用的却是和 Bootstrap
 // 同一条 `USING NULL`：类型字符串回到原样，每一行的向量却被清成 NULL，
 // 等于第二次清空。这条测试的断言又只比 format_type()，所以整库向量消失
 // 这件事测试完全看不见（issue #2）。现在快照连"有多少行带向量"一起拍，
@@ -53,7 +53,7 @@ import (
 	"github.com/XiaoleC05/CongoRAG/internal/testdb"
 )
 
-// requireTestDB 跳过测试,除非 CONGORAG_TEST_DB_URL 设置了。
+// requireTestDB 跳过测试，除非 CONGORAG_TEST_DB_URL 设置了。
 // requireTestDB 返回一个 schema 已就绪的测试库（issue #70）。
 //
 // 具体从哪来由 internal/testdb 决定：设了 CONGORAG_TEST_DB_URL 就用它
@@ -83,7 +83,7 @@ func columnType(t *testing.T, pool *pgxpool.Pool, table string) string {
 
 // embeddingSnapshot 是"跑任何会改 schema 的东西之前"给一张表拍的照片。
 //
-// 【为什么不能只拍类型】这条测试的全部破坏力都作用在行数据上（USING NULL
+// 只拍类型不够，因为这条测试的全部破坏力都作用在行数据上（USING NULL
 // 把向量置成 NULL），而列类型照样是对的、documents 照样显示 ready，
 // 只比类型字符串的断言对这件事完全无感（issue #2）。所以连"总行数"和
 // "带向量的行数"一起拍。
@@ -120,17 +120,17 @@ func assertEmbeddingsIntact(t *testing.T, pool *pgxpool.Pool, table string, befo
 
 // restoreColumnType 把 embedding 列的类型改回 want（跑之前拍下的快照）。
 //
-// 【不再用 USING NULL】恢复用它等于第二次清空：类型字符串回到原样、
+// 恢复不再用 USING NULL。用它等于第二次清空：类型字符串回到原样、
 // 向量还是 NULL，什么都没恢复。
 //
-// 【三道门,缺一条就会重新变成"清理阶段把数据清掉"】
-//  1. 类型没变过 → 什么都不做（跑之前已经是对的,没有要恢复的东西）；
-//  2. 表里已经有非 NULL 向量 → 只打印警告,不动它。类型不恢复只是让人下次
+// 下面这三道门，缺一条就会重新变成"清理阶段把数据清掉"：
+//  1. 类型没变过 → 什么都不做（跑之前已经是对的，没有要恢复的东西）；
+//  2. 表里已经有非 NULL 向量 → 只打印警告，不动它。类型不恢复只是让人下次
 //     看见"列还停在 halfvec(768)"，而恢复要重写整列，两者代价不对称；
 //  3. 恢复语句用裸列名的 USING（恒等表达式）。维度相同时逐元素拷贝、值
 //     不变；维度不同时 PostgreSQL 报 22000（expected N dimensions, not M），
-//     比静默清空好。注意裸列名会让 PostgreSQL 完全跳过表重写,所以第 2 道
-//     门是这条语句安全的前提,不能省。
+//     比静默清空好。注意裸列名会让 PostgreSQL 完全跳过表重写，所以第 2 道
+//     门是这条语句安全的前提，不能省。
 func restoreColumnType(t *testing.T, pool *pgxpool.Pool, table, want string) {
 	t.Helper()
 	ctx := context.Background()
@@ -151,8 +151,8 @@ func restoreColumnType(t *testing.T, pool *pgxpool.Pool, table, want string) {
 		return
 	}
 
-	// 不用 require，这是清理阶段,恢复失败不该让测试本身看起来失败
-	// （测试的断言部分已经跑完了），但要把这个反常情况打印出来,不能沉默。
+	// 不用 require，这是清理阶段，恢复失败不该让测试本身看起来失败
+	// （测试的断言部分已经跑完了），但要把这个反常情况打印出来，不能沉默。
 	if _, err := pool.Exec(ctx,
 		fmt.Sprintf(`ALTER TABLE %s ALTER COLUMN embedding TYPE %s USING embedding`, table, want)); err != nil {
 		t.Logf("WARNING: failed to restore %s.embedding to %q: %v — 请手动检查 schema 状态", table, want, err)
@@ -161,7 +161,7 @@ func restoreColumnType(t *testing.T, pool *pgxpool.Pool, table, want string) {
 
 // testSecretBox 用一把随机生成、只存在于这次测试进程里的密钥构造一个
 // 真的 AES-GCM box，这批测试要验证"真实加密的密文能在真实数据库里存取
-// 往返"，所以密码学部分不用假的,但不需要走 resolveMasterKey 的文件系统
+// 往返"，所以密码学部分不用假的，但不需要走 resolveMasterKey 的文件系统
 // 三级来源（那部分已经在 secretbox_test.go 单独验收过）。
 func testSecretBox(t *testing.T) platform.SecretBox {
 	t.Helper()
@@ -173,15 +173,15 @@ func testSecretBox(t *testing.T) platform.SecretBox {
 	return box
 }
 
-// TestIntegration_Bootstrap_EndToEnd 跑一次完整的 Bootstrap,除了网络探测
+// TestIntegration_Bootstrap_EndToEnd 跑一次完整的 Bootstrap，除了网络探测
 // 全部是真实实现：真的 pgxpool、真的 PgConfigRepo、真的 TxManager、真的
 // AES-GCM SecretBox。跑完之后直接查 information_schema 和 pg_indexes,
-// 确认 ALTER 和建索引真的在数据库层面发生了,不是"SQL 没报错"这种弱验证。
+// 确认 ALTER 和建索引真的在数据库层面发生了，不是"SQL 没报错"这种弱验证。
 func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 	pool := requireTestDB(t)
 	ctx := context.Background()
 
-	// 跑之前先拍一张"两张表向量列此刻长什么样、里面有多少向量"的快照,
+	// 跑之前先拍一张"两张表向量列此刻长什么样、里面有多少向量"的快照，
 	// 跑完照原样还原，这是这条测试唯一能不破坏其它并发使用同一个数据库
 	// 的东西（交互式手动测试、别的测试）的办法。见文件顶部注释的事故记录。
 	preTestChunks := snapshotEmbeddingColumn(t, pool, "document_chunks")
@@ -194,7 +194,7 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 	repo := NewPgConfigRepo()
 	box := testSecretBox(t)
 	txm := platform.NewTxManager(pool)
-	reg := &fakeRegistry{probeDim: 768} // 换一个和其它测试不同的维度,便于确认这次跑的是这次的结果
+	reg := &fakeRegistry{probeDim: 768} // 换一个和其它测试不同的维度，便于确认这次跑的是这次的结果
 	// 第六/第七个参数是重新索引端口与用量仓库（issue #39 / #47）。这里都传
 	// nil：这个用例只验证"拒绝"，而拒绝路径根本走不到入队那一步，也不关心
 	// 用量。触发重建的用例在 internal/llm/reindex_test.go（纯单测，不连库）。
@@ -216,7 +216,7 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 	if refused {
 		// 这条分支就是 issue #2 的回归测试：修复前这里返回成功、把两张表
 		// 的向量全部置成 NULL，测试却仍然 PASS。
-		// 【#39 之后用的是本包的 sentinel，不再是 platform.ErrConflict】
+		// #39 之后用的是本包的 sentinel，不再是 platform.ErrConflict。
 		// 前端要按这个 type 弹"确认清空并重建"的对话框，笼统的 conflict
 		// 它分不出来。语义也从"拒绝到底"变成了"需要用户明确同意"。
 		require.ErrorIs(t, err, ErrEmbeddingResetRequired,
@@ -224,7 +224,7 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 		assert.Nil(t, result)
 		assertEmbeddingsIntact(t, pool, "document_chunks", preTestChunks)
 		assertEmbeddingsIntact(t, pool, "memories", preTestMemories)
-		// 事务回滚了,列类型也该一动没动。
+		// 事务回滚了，列类型也该一动没动。
 		assert.Equal(t, preTestChunks.columnType, columnType(t, pool, "document_chunks"))
 		assert.Equal(t, preTestMemories.columnType, columnType(t, pool, "memories"))
 		return
@@ -241,7 +241,7 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 	assertEmbeddingsIntact(t, pool, "document_chunks", preTestChunks)
 	assertEmbeddingsIntact(t, pool, "memories", preTestMemories)
 
-	// ── 数据库里的三行确实存在,且能整条链路解密回原始 Key ──
+	// ── 数据库里的三行确实存在，且能整条链路解密回原始 Key ──
 	gotProvider, err := repo.GetProvider(ctx, pool, result.Provider.ID)
 	require.NoError(t, err)
 	assert.Equal(t, req.BaseURL, gotProvider.BaseURL)
@@ -259,7 +259,7 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 	// ── document_chunks.embedding 真的变成了 halfvec(768) ──
 	// pgvector 的类型在 information_schema 里 udt_name 是 halfvec,
 	// 维度信息在 pg_catalog.pg_attribute.atttypmod 里（不是 udt_name 能带出来的），
-	// 直接拿 format_type() 最准确,它会把维度一起格式化成 "halfvec(768)"。
+	// 直接拿 format_type() 最准确，它会把维度一起格式化成 "halfvec(768)"。
 	for _, table := range []string{"document_chunks", "memories"} {
 		var formatted string
 		err := pool.QueryRow(ctx,
@@ -272,7 +272,7 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 		assert.Equal(t, "halfvec(768)", formatted, "%s.embedding 的真实列类型", table)
 	}
 
-	// ── 两个 HNSW 索引真的建出来了,而且 opclass 是 halfvec_cosine_ops ──
+	// ── 两个 HNSW 索引真的建出来了，而且 opclass 是 halfvec_cosine_ops ──
 	for _, idx := range []string{"document_chunks_embedding_hnsw_idx", "memories_embedding_hnsw_idx"} {
 		var indexdef string
 		err := pool.QueryRow(ctx,
@@ -283,12 +283,12 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 		assert.Contains(t, indexdef, "halfvec_cosine_ops")
 	}
 
-	// ── 索引真的能被用来插入和查询一个向量,不只是"建出来了但用不了" ──
+	// ── 索引真的能被用来插入和查询一个向量，不只是"建出来了但用不了" ──
 	vec := make([]float32, 768)
 	for i := range vec {
 		vec[i] = float32(i) / 768
 	}
-	// 【自己造一份知识库，不要借用环境里碰巧存在的那一行】原来这里写的是
+	// 这里自己造一份知识库，不借用环境里碰巧存在的那一行。原来这里写的是
 	// `(SELECT id FROM knowledge_bases LIMIT 1)`，空库上会插成 NULL 触发
 	// 23502，然后整段向量验证被 t.Skipf 跳过。那意味着这条测试的覆盖取决于
 	// "跑它的那个库是不是恰好有数据"，而 make test-integration 用的正是一个
@@ -333,9 +333,9 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 }
 
 // TestIntegration_PgConfigRepo_ModelKindConstraint 直接绕过 Go 层的 Kind
-// 类型,插入一个非法的 kind 值,证明数据库层的 CHECK 约束是真的存在、真的
+// 类型，插入一个非法的 kind 值，证明数据库层的 CHECK 约束是真的存在、真的
 // 在拦，不是只活在 Go 代码的 if 判断里。0002 迁移写了这条约束但从没
-// 被任何测试触发过,这条测试就是触发它的地方。
+// 被任何测试触发过，这条测试就是触发它的地方。
 func TestIntegration_PgConfigRepo_ModelKindConstraint(t *testing.T) {
 	pool := requireTestDB(t)
 	ctx := context.Background()
@@ -358,7 +358,7 @@ func TestIntegration_PgConfigRepo_ModelKindConstraint(t *testing.T) {
 
 // formatVectorLiteral 把 Go 的 []float32 转成 pgvector 认识的文本字面量
 // "[0.1,0.2,...]"。生产代码从不需要这个（写路径走的是 pgvector-go 的
-// pgx 编解码器,见开发文档后续接检索时的说明),这里只是集成测试图省事,
+// pgx 编解码器，见开发文档后续接检索时的说明)，这里只是集成测试图省事，
 // 不想为了一次性验证去接整套 pgxvec.RegisterTypes。
 func formatVectorLiteral(v []float32) string {
 	s := "["

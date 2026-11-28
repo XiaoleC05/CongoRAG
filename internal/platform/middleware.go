@@ -23,9 +23,9 @@ const (
 
 	// CtxAgentRunID 是一次 Agent 运行的追踪 ID（issue #71）。
 	//
-	// 【为什么需要第二个追踪 ID】request_id 的作用域是**一次 HTTP 请求**，
-	// 而一次 Agent run 会横跨 API 进程（发起）与多轮工具/模型调用。
-	// 排查「这次 run 为什么慢/为什么失败」时，缺的正是把散落在多处的
+	// 第二个追踪 ID 是为了补上 request_id 够不着的那一段：request_id 的作用域
+	// 只有一次 HTTP 请求，而一次 Agent run 会横跨 API 进程（发起）与多轮工具
+	// 及模型调用。排查「这次 run 为什么慢、为什么失败」时，缺的正是把散落在多处的
 	// 日志行聚成一条时间线的那个字段，尤其在这个 run 被 KILL 掉、
 	// 请求 ctx 早就没了之后（M4-C 的崩溃现场）。
 	CtxAgentRunID ContextKey = iota
@@ -53,7 +53,7 @@ func RequestIDFrom(ctx context.Context) string {
 
 // WithAgentRunID 把 run id 塞进 context。
 //
-// 【谁调用它】agent.Usecase 在 run 行落库之后、执行开始之前调用一次，
+// 调用点是 agent.Usecase：它在 run 行落库之后、执行开始之前调用一次，
 // 之后这条运行路径上的每一层（工具调用、终态写入、错误处理）都能用
 // AgentRunIDFrom 取到它，和 request_id 由中间件注入是同一个机制，
 // 只是注入点是业务层（Agent run 不是 HTTP 请求，没有中间件可挂）。
@@ -63,7 +63,7 @@ func WithAgentRunID(ctx context.Context, runID string) context.Context {
 
 // AgentRunIDFrom 从 context 里取 agent_run_id，没有就返回空串。
 //
-// 【为什么返回空串而不是零值 uuid】调用方要把它直接当 slog 的键值对用，
+// 这里返回空串而不是零值 uuid：调用方要把它直接当 slog 的键值对用，
 // 空串在日志里读作「这条日志不属于任何 run」（比如文档处理的 River job），
 // 而 uuid.Nil 会读成一个看起来像真 id 的东西。
 func AgentRunIDFrom(ctx context.Context) string {
@@ -73,7 +73,7 @@ func AgentRunIDFrom(ctx context.Context) string {
 
 // LogAttrs 返回打日志时该带的追踪字段。
 //
-// 【为什么做成一个函数，而不是每个调用点写两行】"每条日志都带 request_id
+// 做成一个函数，而不是让每个调用点各写两行："每条日志都带 request_id
 // 和 agent_run_id"这件事靠纪律维持，而纪律会在新增调用点时断掉，断掉
 // 不会报错，只会让某一条日志在排查时对不上时间线。抽成一个函数之后，
 // 新增调用点只要用了它就不会漏（issue #71）。
@@ -92,7 +92,7 @@ func LogAttrs(ctx context.Context) []any {
 
 // LoggerFrom 返回一个已经把追踪字段绑好的 logger。
 //
-// 【为什么不是"每处自己 LogAttrs(ctx)..."】那要求每个调用点都记得展开切片，
+// 这里没有让每处自己写 LogAttrs(ctx)：那要求每个调用点都记得展开切片，
 // 展开错（比如忘了 `...`）会把整个切片当成一个值打进日志，读起来是一串
 // 方括号，而且不报错。绑定一次比每处展开一次更难写错。
 func LoggerFrom(ctx context.Context, base *slog.Logger) *slog.Logger {
@@ -116,7 +116,7 @@ func LoggerFrom(ctx context.Context, base *slog.Logger) *slog.Logger {
 // 项目的部署边界是本地单机应用（方案 §1），所以这是刻意的。
 func OriginCheck(cfg *Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// 【为什么走 abortWithProblem 而不是 AbortWithStatusJSON】契约里所有
+		// 这里走 abortWithProblem，不用 AbortWithStatusJSON：契约里所有
 		// 错误响应都是 Problem（required: [type, status]）+ problem+json，
 		// 而 AbortWithStatusJSON 写出的是 application/json 且没有 status 字段。
 		// 调用方按 type 分支的代码在前端是同一套，中间件这条路径不能是例外
@@ -150,11 +150,11 @@ func OriginCheck(cfg *Config) gin.HandlerFunc {
 // 用 gin 自带的 CustomRecoveryWithWriter，不自己写 recover，
 // 它已经处理好了"连接已断时不要写响应"这类边界。
 //
-// 【为什么要看 c.Writer.Written()】SSE 的 handler 在进业务之前就把响应头
+// 这里要看 c.Writer.Written()，因为 SSE 的 handler 在进业务之前就把响应头
 // 写掉了（apps/api/internal/api/sse.go 的 newSSESink 先 c.Status(200) 再设
 // text/event-stream），而 gin 的 CustomRecoveryWithWriter 只在 broken pipe
 // 时不调 handle，其余情况一律调。此时再 AbortWithStatusJSON 会把一段
-// application/json 的正文【追加进事件流】：它没有 \n\n 收尾，不是合法 SSE
+// application/json 的正文就追加进了事件流：它没有 \n\n 收尾，不是合法 SSE
 // 帧，客户端解析器会把残帧丢掉，流于是静默结束，而前端的 onError 只在
 // 抛异常时报错，用户等不到回复也不知道出了什么事（issue #111）。
 func Recovery(logger *slog.Logger) gin.HandlerFunc {
@@ -197,7 +197,7 @@ func isSSE(c *gin.Context) bool {
 // isLoopbackHost 判断 Host 头（形如 "127.0.0.1:3210"、"[::1]:3210"、
 // 不带端口的 "::1" / "[::1]"）是不是回环地址。
 //
-// 【为什么不能按最后一个冒号截断】IPv6 字面量内部就带冒号：不带端口时
+// 按最后一个冒号截断这条路走不通，因为 IPv6 字面量内部就带冒号：不带端口时
 // 那个"最后一位冒号"在地址里，"::1" 会被截成 ":"、"[::1]" 会被截成 "["，
 // 于是两个白名单值永远匹配不上，Host: [::1] 的请求被 403 forbidden_host
 // 拒掉（带端口的形式反而能过，所以看起来像偶发）。这里改用

@@ -13,7 +13,7 @@
  *   4. 建一个 arXiv Agent；
  *   5. 打印后续可用 ID，供评审访问。
  *
- * 【为什么用脚本而不是 dump 数据库】数据库 dump 绑定了本机 schema 与模型配置；
+ * 为什么用脚本而不是 dump 数据库：数据库 dump 绑定了本机 schema 与模型配置；
  * 脚本只走公开 API，任何按 README 起好的实例都能复现，也不包含 API Key。
  */
 import fs from 'node:fs'

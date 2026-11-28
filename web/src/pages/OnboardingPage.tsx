@@ -22,16 +22,16 @@ import { useCreateProvider } from '@/hooks/useProviders'
 import { errorMessage, errorType } from '@/lib/errors'
 
 /**
- * 引导页：首次打开填 Base URL + Key + 模型信息,"保存并开始"探测 embedding
- * 维度、建向量索引,然后进主界面。
+ * 引导页：首次打开填 Base URL + Key + 模型信息，"保存并开始"探测 embedding
+ * 维度、建向量索引，然后进主界面。
  *
- * 【交互范式参照 Open WebUI】开发文档/前端引用方案 §2.1：一步式向导表单
- * (不是分步 wizard，本项目字段不多,不需要拆多步)。
+ * 交互范式参照 Open WebUI：开发文档/前端引用方案 §2.1：一步式向导表单
+ * (不是分步 wizard，本项目字段不多，不需要拆多步)。
  *
- * 【表单状态管理比知识库列表复杂的地方】NameDialog 只有一个字段,
+ * 表单状态管理比知识库列表复杂的地方：NameDialog 只有一个字段，
  * 这里有嵌套的 chatModel 对象 + 4 个能力勾选 + 一个探测中的等待态。
  * 没有引入表单库（react-hook-form 之类），字段数量还在"手写 useState
- * 更直接"的范围内,引入表单库要多学一层抽象,收益不成比例。
+ * 更直接"的范围内，引入表单库要多学一层抽象，收益不成比例。
  */
 export default function OnboardingPage() {
   const navigate = useNavigate()
@@ -46,7 +46,7 @@ export default function OnboardingPage() {
   const [embeddingModelId, setEmbeddingModelId] = useState('')
 
   const [streaming, setStreaming] = useState(true)
-  // 【默认勾选（issue #38）】这一位现在真的参与门控：模型没有声明它、
+  // 默认勾选（issue #38）：这一位现在真的参与门控：模型没有声明它、
   // 而 Agent 要用工具时，创建和运行都会被拒。默认不勾等于默认禁掉所有
   // 带工具的 Agent，那是升级即坏。契约里的 default 也是 true，
   // 迁移 0007 还把升级前就存在的 chat 行回填了，三处是同一件事。
@@ -66,7 +66,7 @@ export default function OnboardingPage() {
     return null
   })()
 
-  // 【换 embedding 模型是一条确认流程，不是一条报错路径（issue #39）】
+  // 换 embedding 模型是一条确认流程，不是一条报错路径（issue #39）
   // 服务端发现库里的向量不属于这个模型时会返回 409，但那不是"你做错了什么"，
   // 用户改任何一个字段都过不去，唯一的出路是确认"清空并重建"。所以这里弹的是
   // 确认框，不是红字。
@@ -111,7 +111,7 @@ export default function OnboardingPage() {
     <div className="mx-auto flex min-h-screen max-w-xl items-center p-6">
       <Card className="w-full">
         <CardHeader>
-          {/* 【h1 为什么嵌在 CardTitle 里面（issue #95）】CardTitle 渲染的是一个
+          {/* h1 为什么嵌在 CardTitle 里面（issue #95）：CardTitle 渲染的是一个
               div，它是排版用的容器，不是标题标签。这一页没有第二个标题，
               这张卡片的标题就是页面的主标题，所以真正的 <h1> 放在它里面。
               不写样式类：Tailwind 的 preflight 把 h1 的 font-size / font-weight

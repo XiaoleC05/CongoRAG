@@ -23,14 +23,14 @@ import (
 // http.Get**，没有超时、不接 ctx。于是「全新安装 + 离线环境」下第一次
 // 提问会卡住或失败，而且错误来自 tiktoken 而不是用户配的模型。
 //
-// 这个文件接管整条取用路径：自己看缓存、自己下载（带超时）、自己解析。
+// 这个文件接管整条取用路径：缓存命中就直接用，否则下载（带超时）并解析。
 // 进程启动时用 WarmupTokenizers 把两张表都准备好，失败就拒绝启动，把
 // 问题暴露在启动那一刻，而不是用户敲完第一句话之后。
 // ════════════════════════════════════════════════════════════════
 
 // vocabURLs 把编码名映射到 tiktoken-go 内部硬编码的那个下载地址。
 //
-// 【为什么要把库里的字面量抄一份】那两个 URL 写死在 weaviate/tiktoken-go
+// 要把库里的字面量抄一份，是因为那两个 URL 写死在 weaviate/tiktoken-go
 // 的 encoding.go 的 o200k_base() / cl100k_base() 里，库交出来的唯一口子是
 // bpeLoader 这个包级变量。要在自己的 loader 里认出"这次请求的是哪张表"，
 // 就只能按 URL 认。
@@ -61,7 +61,7 @@ type vocabLoader struct {
 
 // cachePath 是某张词表在缓存目录里的文件名。
 //
-// 【必须是 URL 的 sha1】这是 tiktoken-go 自己的缓存键规则，沿用它的好处是
+// 缓存键必须是 URL 的 sha1。这是 tiktoken-go 自己的缓存键规则，沿用它的好处是
 // 已有的缓存文件继续命中（本机 data/tiktoken-cache/9b5ad71b... 就是这样一份），
 // 而且"手工放置"的说明只有一种写法。换成自定义命名会让所有已有缓存失效、
 // 大家重新下一遍。
@@ -78,7 +78,7 @@ func (l *vocabLoader) LoadTiktokenBpe(url string) (map[string]int, error) {
 	}
 
 	path := l.cachePath(url)
-	// 【先看缓存，再下载】缓存命中时一次网络调用都不会发生，这正是
+	// 先看缓存再下载。缓存命中时一次网络调用都不会发生，这正是
 	// issue #44 要的行为，也是 vocab_test.go 里那条测试钉的东西。
 	if _, err := os.Stat(path); err != nil {
 		if err := l.download(url, path); err != nil {
@@ -101,7 +101,7 @@ func (l *vocabLoader) download(url, dest string) error {
 
 	client := l.client
 	if client == nil {
-		// 【必须带超时】库那边是裸的 http.Get；这里要一个上限。
+		// 下载必须带超时。库那边是裸的 http.Get；这里要一个上限。
 		//
 		// 不自定义 Transport：默认的 Transport 认 HTTPS_PROXY，这让"离线"
 		// 这条路径可以用 HTTPS_PROXY=http://127.0.0.1:9 复现，不用改机器的
@@ -119,7 +119,7 @@ func (l *vocabLoader) download(url, dest string) error {
 		return fmt.Errorf("download %s: unexpected status %s", url, resp.Status)
 	}
 
-	// 【原子落盘：临时文件 + rename】直接写目标路径的话，中途失败会留下一个
+	// 落盘走临时文件加 rename，保证原子。直接写目标路径的话，中途失败会留下一个
 	// 半截文件，而它是"存在"的，下一次启动会把它当成有效缓存读进来，
 	// 解析失败且再也自愈不了。
 	tmp, err := os.CreateTemp(l.cacheDir, "vocab-*.tmp")
@@ -146,7 +146,7 @@ func (l *vocabLoader) download(url, dest string) error {
 
 // parseVocabulary 解析 .tiktoken 文件：每行「base64(token) 空格 rank」。
 //
-// 【为什么不用库的 NewDefaultBpeLoader 解析】它对非 http 入参会走
+// 不用库的 NewDefaultBpeLoader 解析，因为它对非 http 入参会走
 // readFileCached，那条路会：
 //   - 在缓存目录里**再写一份**以「路径的 sha1」为名的副本（~1.7 MB），
 //     文件名随检出目录而变，纯属垃圾；
@@ -161,7 +161,7 @@ func parseVocabulary(data []byte) (map[string]int, error) {
 		if line == "" {
 			continue
 		}
-		// 【用 SplitN 而不是 Split】token 的 base64 里不会出现空格，但
+		// 这里用 SplitN 而不用 Split。token 的 base64 里不会出现空格，但
 		// 用 SplitN 明确表达"只切第一个空格"，不会因为行尾多了空白而错位。
 		parts := strings.SplitN(line, " ", 2)
 		if len(parts) != 2 {
@@ -182,7 +182,7 @@ func parseVocabulary(data []byte) (map[string]int, error) {
 
 // vocabPlacementHint 是「缓存里没有、又下不下来」时给用户看的说明。
 //
-// 【必须有三样东西】缓存目录、那个下载地址、以及文件名怎么来的。
+// 这段提示必须给出三样东西：缓存目录、那个下载地址、以及文件名怎么来的。
 // 第三样最容易被漏掉：缓存文件名是地址的 sha1 十六进制，不是原始文件名，
 // 猜不出来。缺了任意一样，离线的用户就只能去读源码。
 func vocabPlacementHint(cacheDir, url string) string {
@@ -199,21 +199,21 @@ func vocabPlacementHint(cacheDir, url string) string {
 
 // WarmupTokenizers 在进程启动时把 ValidTokenizerTypes 里的词表全部准备好。
 //
-// 【为什么在启动时做】聊天路径上（conversation.Usecase.Send）才第一次问
+// 预热放在启动时做，因为聊天路径上（conversation.Usecase.Send）才第一次问
 // Registry.Tokenizer；在那之前谁都不会碰词表。等到第一条消息才去下载，用户
 // 看到的是"发了消息、卡住、然后一个看不懂的错误"。放到启动时，同一个问题
 // 变成一条能照着做的启动失败。
 //
-// 【为什么整个集合都要预热】用户能配的 tokenizer_type 就是这个集合，而
+// 整个集合都要预热。用户能配的 tokenizer_type 就是这个集合，而
 // llm_models 在首次启动、引导页跑之前是空的，按库里已有的模型去预热，恰恰
 // 漏掉最需要预热的那一次。集合只有两个元素，代价可控。
 //
-// 【必须在任何 GetEncoding 之前调用，且不要并发】SetBpeLoader 写的是一个
+// 调用点必须排在任何 GetEncoding 之前，且不要并发。SetBpeLoader 写的是一个
 // 包级变量，而库一旦把某个编码解析过就再也不问 loader 了。本项目所有
 // tokenizer 访问都在启动完成之后，所以只有一个调用点、不会竞争；
 // 不要把它挪进 goroutine，也不要放进 init()。
 //
-// 【预热失败必须让调用方拒绝启动】没有词表时聊天功能 100% 不可用（每条
+// 预热失败必须让调用方拒绝启动。没有词表时聊天功能 100% 不可用（每条
 // 消息都在同一步失败），一个"起来了但每条消息都报错"的进程比一个明确拒绝
 // 启动的进程难排查得多。这与装配根已有的做法一致：数据库连不上时它也不启动。
 func WarmupTokenizers(cacheDir string) error {

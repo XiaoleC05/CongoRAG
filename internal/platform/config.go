@@ -18,15 +18,15 @@ type Config struct {
 
 	// ListenAddr 是 api 的监听地址。
 	//
-	// 【默认只绑回环】原因见下面 defaultListenAddr 的注释。
+	// 默认只绑回环，原因见下面 defaultListenAddr 的注释。
 	//
-	// 【还没有任何 compose 覆盖它】现在的 deployments/docker/docker-compose.yml
+	// 目前还没有任何 compose 覆盖它。现在的 deployments/docker/docker-compose.yml
 	// 里只有 postgres 一个服务，api 跑在宿主机上，回环默认值正好。
 	// 将来写交付期 compose（api 进容器）时必须显式设
 	// CONGORAG_LISTEN_ADDR=0.0.0.0:3210，容器内绑回环的话，
 	// 宿主机的端口映射转发不进来，表现是连接被拒绝。
 	//
-	// 【为什么没有 CONGORAG_PORT 字段】那个变量属于**交付期的 compose**
+	// 没有 CONGORAG_PORT 字段，是因为那个变量属于交付期的 compose
 	// （deployments/startup，决定宿主机映射到容器的哪个端口），不归这个
 	// 进程读。这里曾经也读一次存进 Config.Port，但那个字段全仓没有任何
 	// 读取点，设了它不会有任何变化，也不会收到任何提示，是个"看起来
@@ -35,7 +35,7 @@ type Config struct {
 
 	// DocumentsDir 是原始文件的存储目录（./data/documents）。
 	//
-	// 【两个装配根都在读它】api 与 worker 各调一次
+	// 两个装配根都在读它：api 与 worker 各调一次
 	// knowledge.NewLocalFileStore(cfg.DocumentsDir)（apps/api/internal/app 与
 	// apps/worker/internal/app）。上传时由 api 进程把原始文件写进这个根目录，
 	// 处理流水线在 worker 进程里再从同一个根目录读回来，两边必须指向同一份
@@ -45,7 +45,7 @@ type Config struct {
 
 	// PDFServiceURL 是科研助手 PDF 解析 sidecar 的地址（如 http://127.0.0.1:8000）。
 	//
-	// 【空字符串 = 关闭 PDF 通道】不设时 .pdf 上传会在 worker 处理阶段
+	// 空字符串表示关闭 PDF 通道，不设时 .pdf 上传会在 worker 处理阶段
 	// 落 failed 终态（明确报"没有配置解析器"），md/txt 完全不受影响。
 	// 这样默认启动行为与之前逐字节一致，不会因为部署环境没起 sidecar
 	// 就让整个服务起不来。
@@ -58,7 +58,7 @@ type Config struct {
 
 	// PDFTimeout 是单次 PDF 解析请求的上限。
 	//
-	// 【为什么必须是分钟级】541 页的《Understanding Deep Learning》官方用例
+	// 必须是分钟级：541 页的《Understanding Deep Learning》官方用例
 	// 全量解析实测约 2 分钟（sidecar 直跑），经过 HTTP、和 embedding 抢占
 	// CPU 之后可能更久。3 分钟这种默认值会让大文档"解析超时 → River 重试 →
 	// 永远卡在 processing"，是真实的坑（本机实测触发过一次）。
@@ -85,7 +85,7 @@ type Config struct {
 	// MaxUploadBytes 是单次上传允许的最大请求体字节数（含 multipart 的
 	// 边界与各个 part 的头部，比文件本身略小一点）。
 	//
-	// 【为什么必须有这个上限】net/http 的 FormFile 内部走
+	// 必须有这个上限，因为 net/http 的 FormFile 内部走
 	// ParseMultipartForm(32<<20)：请求体超过 32MB 的部分会被完整读进来、
 	// 溢写到 os.TempDir，然后才轮得到业务代码去拒绝它；worker 侧还会把
 	// 落盘后的整个文件 io.ReadAll 进内存。没有上限时，一个几 GB 的请求体
@@ -105,7 +105,7 @@ type Config struct {
 	// 所有 /api/ 请求共用，默认每分钟 240 个令牌、桶容量 60。0 表示关闭
 	// 这一档（语义见 RateLimitConfig 的注释）。
 	//
-	// 【为什么默认开着】限流是这一轮的交付物之一；默认关掉的防御只有
+	// 默认开着，因为限流是这一轮的交付物之一；默认关掉的防御只有
 	// "文档里写了可以开"，评审看到的就是一个不生效的旋钮。默认值按
 	// "一个正常用户不会碰到"来定，遇到再调。
 	RateLimitPerMinute int
@@ -120,7 +120,7 @@ type Config struct {
 
 // 默认值。每一项都能用对应的 CONGORAG_* 环境变量覆盖。
 const (
-	// 【默认绑回环，不绑 0.0.0.0】
+	// 默认绑回环，不绑 0.0.0.0。
 	// 方案 §1 的部署边界是本地单机应用，OriginCheck 中间件也只放行回环的 Host。
 	// 绑 0.0.0.0 的话，端口对整个局域网都是打开的，虽然请求会被 OriginCheck 挡成
 	// 403，但"端口开着"和"端口不存在"是两回事：前者仍然暴露了服务指纹，
@@ -162,7 +162,7 @@ const (
 //
 // 只有 DatabaseURL 是必填的，没有它服务起不来，而且猜不出正确值。
 func LoadConfig() (*Config, error) {
-	// 【限流参数为什么特殊对待】别的数值配置（超时、上传上限）非法时静默
+	// 限流参数特殊对待：别的数值配置（超时、上传上限）非法时静默
 	// 退回默认值，因为"有一个合理的默认行为"比"起不来"重要；限流相反：
 	// 一个手滑的负数或拼错的变量名会让防线无声消失，而那正是这一轮的
 	// 交付物。所以这 4 个变量解析失败/为负一律 return error，让进程在
@@ -228,7 +228,7 @@ func envOr(key, fallback string) string {
 
 // envBytes 读一个正整数（字节数），空值、解析失败和非正数都退回默认值。
 //
-// 【为什么不用 envOr + 就地 ParseInt】配错一个环境变量不该让服务起不来，
+// 不用 envOr + 就地 ParseInt，是因为配错一个环境变量不该让服务起不来，
 // 但也不能让它静默地把上限关掉：0 在调用侧的约定是"不限"（见
 // api.Deps.MaxUploadBytes），一个手滑打进去的 0 会让防线无声消失，而那正是
 // 这个配置项存在的意义。所以空值之外的非法值一律退回默认值，宁可保住限。
@@ -246,7 +246,7 @@ func envBytes(key string, fallback int64) int64 {
 
 // envDuration 读一个 time.ParseDuration 格式的环境变量；缺省或非法时用默认值。
 //
-// 【非法值为什么静默回退】配置项错一个字符就让整个服务起不来，对单机
+// 非法值静默回退，因为配置项错一个字符就让整个服务起不来，对单机
 // 应用代价太大；而 PDF 超时是一个"有合理默认值的性能参数"，不是连接串
 // 那种"错了必然不可用"的必填项。非法值会在下次调用时表现得和没配一样，
 // 不会造成数据错误。
@@ -264,7 +264,7 @@ func envDuration(key string, def time.Duration) time.Duration {
 
 // envNonNegativeInt 读一个"允许 0、不允许负数/非数字"的整数环境变量。
 //
-// 【为什么和 envBytes 的做法不同】envBytes 对非法值退回默认值，判据是
+// 和 envBytes 的做法不同，因为 envBytes 对非法值退回默认值，判据是
 // "这个配置有合理的默认行为"（上传上限）。限流不满足这个判据：把用户
 // 写错的负数悄悄换成默认值，等于告诉他"你配的额度生效了"，而实际生效的
 // 是另一个数。所以这里的选择是：没设置 → 默认值；设置了但解析不出非负

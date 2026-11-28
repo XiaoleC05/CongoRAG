@@ -1,17 +1,17 @@
 // 真库验证 PgUsageRepo.UsageSummary 的聚合语义（issue #103）。
 //
-// 【为什么这条必须连真库】用量页上的每一个数字都由 usage_postgres.go 那
-// 一句 SQL 算出来：COUNT(*)、SUM、JOIN llm_models 取模型名、GROUP BY
-// 两个 id 加 kind、按总量倒序、以及 `>= since AND < until` 的左闭右开。
+// 这条必须连真库。用量页上的每一个数字都由 usage_postgres.go 那
+// 一句 SQL 算出来：COUNT(*)、SUM 与 JOIN llm_models 取模型名，GROUP BY
+// 两个 id 加 kind，按总量倒序，以及 `>= since AND < until` 的左闭右开。
 //
 // 而现有的单测验证的是**Go 的加法**：llm 侧的 fake 返回 nil，api 侧的
 // fake 把预先造好的成品行吐出来，再由 server.go 在 Go 里二次求和。
 // 于是把两个 model_id 用反、漏掉 COALESCE、把区间写成闭区间、
 // 甚至删掉 GROUP BY，测试全都是绿的。
 //
-// 【门控】和同包的 postgres_integration_test.go 共用 requireTestDB。
+// 门控与同包的 postgres_integration_test.go 共用 requireTestDB。
 //
-// 【这一条覆盖不到的】`COALESCE(SUM(...), 0)`，两个 token 列都是
+// 这一条有一处覆盖不到：`COALESCE(SUM(...), 0)`。两个 token 列都是
 // NOT NULL，分组求和在"组里至少有一行"时不可能为 NULL，所以那个 COALESCE
 // 在当前 schema 下是不可达的防御。这里不假装测了它。
 package llm
@@ -26,7 +26,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// 【区间为什么定在 2035 年】别的测试（和真实使用）写入 token_usage 时
+// 区间特意定在 2035 年。别的测试（和真实使用）写入 token_usage 时
 // created_at 用的是 time.Now()。把探针区间放在一个远离"现在"的固定时刻，
 // 这条测试的聚合结果就只由它自己插入的那几行决定，否则"总有别的行混进来"
 // 会让每一条断言都要先做过滤，而过滤写多了就测不出 GROUP BY 本身了。
@@ -142,7 +142,7 @@ func TestIntegration_UsageSummary_GroupsSumsOrdersAndBounds(t *testing.T) {
 
 // usageRowForModel 从结果里挑出某个模型的那一行；不在结果里时返回 nil。
 //
-// 【为什么需要它】(4)(5) 两次调用不限区间，结果里会混进别的测试、
+// (4)(5) 两次调用不限区间，结果里会混进别的测试、
 // 甚至真实使用留下的行，所以那两条只能按模型 id 定位自己的行，
 // 不能像 (1) 那样断言整个切片的长度。
 func usageRowForModel(rows []*UsageByModel, modelID uuid.UUID) *UsageByModel {

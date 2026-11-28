@@ -32,7 +32,7 @@ func (f *fakeUsageRepo) InsertUsage(ctx context.Context, q platform.Querier, u *
 	if f.err != nil {
 		return f.err
 	}
-	// 【必须看 ctx】真实实现走 q.Exec(ctx, ...)，ctx 已取消时 pgx 连连接都
+	// 必须看 ctx：真实实现走 q.Exec(ctx, ...)，ctx 已取消时 pgx 连连接都
 	// 拿不到。假实现复刻这条，否则"取消之后还能不能记账"这条测试就是空的。
 	if err := ctx.Err(); err != nil {
 		return err
@@ -52,7 +52,7 @@ func newTestRecorder(repo UsageRepo) usageRecorder {
 	}
 }
 
-// 【核心契约】一次调用恰好一行，字段来自传入值。
+// 核心契约：一次调用恰好一行，字段来自传入值。
 func TestUsageRecorder_RecordsExactlyOneRow(t *testing.T) {
 	repo := &fakeUsageRepo{}
 	rec := newTestRecorder(repo)
@@ -71,7 +71,7 @@ func TestUsageRecorder_RecordsExactlyOneRow(t *testing.T) {
 	assert.Nil(t, row.MessageID, "没有注入消息 id 时留 NULL")
 }
 
-// 【记账是观测，不是业务正确性】写失败只记日志，绝不能 panic 或上抛。
+// 记账是观测，不是业务正确性：写失败只记日志，绝不能 panic 或上抛。
 func TestUsageRecorder_WriteFailureIsSwallowed(t *testing.T) {
 	repo := &fakeUsageRepo{err: errors.New("database is down")}
 	rec := newTestRecorder(repo)

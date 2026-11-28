@@ -4,7 +4,7 @@
 // 直接好处是 CI 只需要跑这一层的单测（用手写的 .sse fixture 当输入），
 // 不需要起栈、不需要真的调模型，见 evals/README.md「为什么全量 eval 不进 CI」。
 //
-// 【指标为什么分两块】契约里 SendMessageRequest 只有 text 一个字段
+// 指标分两块，因为契约里 SendMessageRequest 只有 text 一个字段
 // （contracts/openapi.yaml），没有 temperature，也没有 seed。检索那一半
 // 是确定性的（同样的语料 + 同样的 embedding 模型 → 同样的最近邻），
 // 生成那一半不是。把两者混在一张表里，会让人以为整张表都只差一点噪声，
@@ -20,7 +20,7 @@ export const DEFAULT_K_VALUES = [1, 3, 5];
 
 // 默认的"拒答判据"。
 //
-// 【为什么是子串而不是让模型打分】拒答检测本来就只能是启发式的：与其
+// 用子串而不是让模型打分：拒答检测本来就只能是启发式的，与其
 // 引入一次额外的模型调用（又多一份不确定性），不如用一个明确的词表，
 // 让判据可复现、可审计。代价是它会漏掉措辞不同的拒答，这一条在
 // README 的"已知不足"里写明了，不要把拒答率当成精确值。
@@ -48,7 +48,7 @@ export function newParserState() {
 
 // frameSeparators 是三种合法的帧分隔符。
 //
-// 【SSE 规范允许 CR、LF、CRLF 三种行结束符】只按 "\n\n" 切会在两种情况下
+// SSE 规范允许 CR、LF、CRLF 三种行结束符，只按 "\n\n" 切会在两种情况下
 // 静默解析出 0 帧：一是服务端用 CRLF（`\r\n\r\n` 里两个 \n 之间夹着 \r，
 // `indexOf("\n\n")` 找不到）；二是把 fixture 检出到 Windows 上，git 的
 // autocrlf 会把它们转成 CRLF。后者真的发生过：同一份测试在 Linux CI 上全绿、
@@ -57,7 +57,7 @@ export function newParserState() {
 // 三种都认之后，解析结果与行结束符无关，这正是这一步该有的性质。
 const frameSeparators = ["\r\n\r\n", "\n\n", "\r\r"];
 
-// splitFrames 找出最早的帧边界，返回 [完整帧数组, 剩余缓冲]。
+// splitFrames 找出最早的帧边界，返回 [完整帧数组， 剩余缓冲]。
 function splitFrames(buffer) {
   const frames = [];
   let rest = buffer;
@@ -82,7 +82,7 @@ function splitFrames(buffer) {
 
 // parseSSE 吃一块字节（已经解码成字符串），吐出一批完整的帧。
 //
-// 【为什么要留缓冲区】TCP 不保证一次 read 刚好落在一帧的边界上
+// 留缓冲区是因为 TCP 不保证一次 read 刚好落在一帧的边界上
 // （docs/sse-protocol.md「帧格式」一节点名的坑）。按帧分隔符切，
 // 最后一段永远是不完整的（或空串），留在状态里等下一次。
 export function parseSSE(chunk, state = newParserState()) {
@@ -90,14 +90,14 @@ export function parseSSE(chunk, state = newParserState()) {
   const frames = [];
   let lastEventId = state.lastEventId;
 
-  // 【缓冲区里也要容忍 CRLF】上面的分隔符列表已经认了 \r\n\r\n，但单独一个
+  // 缓冲区里也要容忍 CRLF：上面的分隔符列表已经认了 \r\n\r\n，但单独一个
   // 行结束符（帧内）也要认，parseFrame 按 /\r\n|\r|\n/ 切行。
   const { frames: parts, rest } = splitFrames(buffer);
 
   for (const raw of parts) {
     const frame = parseFrame(raw);
     if (frame === null) continue; // 心跳注释行
-    // 【游标只在真的带了 id 时才推进】那条"事件没能落库"的兜底 error 帧
+    // 游标只在真的带了 id 时才推进：那条"事件没能落库"的兜底 error 帧
     // 是没有 id 的（apps/api/internal/api/sse.go）。拿它当游标会让续传
     // 从这里往后跳过一批还没收到的事件。
     if (frame.id !== null) {
@@ -120,7 +120,7 @@ function parseFrame(raw) {
   let type = "";
   const dataLines = [];
 
-  // 【按三种行结束符切行】SSE 规范里 CR、LF、CRLF 都合法，而且 fixture 在不同
+  // 按三种行结束符切行：SSE 规范里 CR、LF、CRLF 都合法，而且 fixture 在不同
   // 平台上被 git 检出成什么样子取决于 autocrlf，只认 \n 的话每一行尾部都会
   // 留一个 \r，`id: 42\r` 解析出来的 id 是 "42\r"、Number() 变 NaN。
   for (const line of raw.split(/\r\n|\r|\n/)) {
@@ -154,7 +154,7 @@ function parseFrame(raw) {
 
 // payloadOf 取出真正有用的那一层。
 //
-// 【为什么要往下挖一层】conversation.emitEvent 把 payload 整个包进
+// 往下挖一层，是因为 conversation.emitEvent 把 payload 整个包进
 // {type, data} 再序列化（internal/conversation/usecase.go 的 emitEvent），
 // 所以线路上的 data 行长这样：
 //   {"type":"citation","data":{"chunkId":...,"snippet":...}}
@@ -211,7 +211,7 @@ export function errorOf(frames) {
 
 // matchAnchor 返回"第一条命中锚点的引用"的序号（1 开始），没命中返回 null。
 //
-// 【为什么取第一条就够】引用是按相关度从高到低到达的
+// 取第一条就够：引用是按相关度从高到低到达的
 // （internal/ctxmgr/model.go 先排好序，usecase 取前缀），所以第一条命中
 // 的位置就是 MRR 需要的那个排名；同一条锚点后面再出现不改变排名。
 export function matchAnchor(citations, anchors) {
@@ -240,7 +240,7 @@ export function evaluateFacts(text, facts) {
 //
 // run = { citations, answer, errored, errorType }
 //
-// 【出错的问题算 0 分，不算缺席】把它从分母里拿掉，等于让"跑崩了"变成
+// 出错的问题算 0 分，不算缺席：把它从分母里拿掉，等于让"跑崩了"变成
 // 一种提高分数的手段。这里把它当成没答对，另外单独统计条数。
 export function scoreQuestion(question, run, opts = {}) {
   const kValues = opts.kValues ?? DEFAULT_K_VALUES;
@@ -277,10 +277,10 @@ export function scoreQuestion(question, run, opts = {}) {
 // questionPassed 是"这道题这次跑过去了吗"的单题判据，用来算 --diff 里的
 // "哪些题从通过翻成了不通过"。
 //
-// answerable：没出错、没被误拒、facts 全中、而且锚点确实被某条引用覆盖了。
+// answerable：没出错也没被误拒，facts 全中，而且锚点确实被某条引用覆盖。
 // should_refuse：没出错、而且拒答了。
 //
-// 【为什么 answerable 用"锚点被任何一条引用覆盖"而不是 recall@5】recall@K
+// answerable 用"锚点被任何一条引用覆盖"而不是 recall@5：recall@K
 // 是给指标的，K 是个外部选择；单题通过与否不该随 K 变化。分块本来就少，
 // K=5 时两者几乎等价，等语料长大之后它们才会分开。
 export function questionPassed(record) {
@@ -331,10 +331,10 @@ export function summarise(records, opts = {}) {
 
   // ── 检索：context recall@K ──
   //
-  // 【名字里为什么要带 context】它测的不是"检索器找回了多少真正相关的
+  // 名字里带 context，是因为它测的不是"检索器找回了多少真正相关的
   // 分块"，而是"最终进入上下文的引用里，有多少覆盖了人工写下的锚点"。
   // 引用列表在预算那一步被从头截断过（internal/ctxmgr/usecase.go），
-  // 所以这是真实检索召回率的**下界**，不是等于。名字里带 context 是为了
+  // 所以这是真实检索召回率的下界，不是等于。名字里带 context 是为了
   // 不让人把它当成检索器的召回率去跟 measure_recall.sh 的数字对比。
   for (const k of kValues) {
     const numerator = answerable.filter((r) => r.recallAt[k] === 1).length;
@@ -365,13 +365,13 @@ export function summarise(records, opts = {}) {
   for (const r of records) for (const s of r.snippets ?? []) snippets.add(s);
   metrics["observed_unique_snippets"] = metric("info", snippets.size, "neutral");
 
-  // 【这条阈值判断是这份报告里最重要的免责声明】语料只有几 KB 时，
+  // 这条阈值判断是这份报告里最重要的免责声明。语料只有几 KB 时，
   // 分块总数可能不超过 5，而产品面的 top-K 上界正好也是 5，任何一次
   // 检索都会把全部或近乎全部分块拿回来，recall@5 于是退化成"恒等于 1"。
   // 这个数一旦不大于 maxK，报告就会自动打一行警告。
   metrics["corpus_covers_topk"] = metric("info", snippets.size > maxK ? 1 : 0, "neutral");
 
-  // ── 生成：拒答准确率、被误拒率、facts 命中率 ──
+  // ── 生成：拒答准确率、误拒率与 facts 命中率 ──
   const refusedRefusable = refusable.filter((r) => r.refused).length;
   metrics["refusal_accuracy"] = metric(
     "generation",
@@ -414,7 +414,7 @@ export function summarise(records, opts = {}) {
   };
 }
 
-// aggregatePasses 把 --repeat N 跑出来的 N 份汇总折成 均值 [最小, 最大]。
+// aggregatePasses 把 --repeat N 跑出来的 N 份汇总折成 均值 [最小， 最大]。
 // 只对 generation 那几项有意义，retrieval 在 N 遍之间应当逐位相同。
 export function aggregatePasses(summaries) {
   const keys = new Set();
@@ -629,7 +629,7 @@ export function sha256Hex(input) {
 
 // buildReport 组装要写进 evals/results/ 的那份 JSON。
 //
-// 【为什么连 git 状态一起记】一个分数只有在"哪份代码 + 哪份语料 + 哪份
+// 连 git 状态一起记，是因为一个分数只有在"哪份代码 + 哪份语料 + 哪份
 // 数据集"都确定的时候才有意义。语料和数据集用指纹，代码用 HEAD 加上
 // "工作区当时是不是干净的"，不干净的话，HEAD 就不是这次跑的真实代码。
 export function buildReport({

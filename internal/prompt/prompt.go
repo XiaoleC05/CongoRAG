@@ -1,6 +1,6 @@
 // Package prompt 是提示词的注册表与渲染器（v6.3.0）。
 //
-// 【它解决什么问题】在 v6.2.0 之前，提示词是散落在 6 个文件里的字符串字面量：
+// 它解决什么问题：在 v6.2.0 之前，提示词是散落在 6 个文件里的字符串字面量：
 // 对话系统提示在 conversation，压缩提示在 ctxmgr，翻译提示在 llm，写作/对比/
 // 综述/图注在 HTTP handler。它们没有版本、没有哈希、没有变更记录，改一句话
 // 不会留下任何痕迹，而"提示词就是产品行为"，评审要的正是它改过什么、为什么改。
@@ -10,11 +10,11 @@
 //   - 每个版本有完整文本、SHA-256、变更原因、生效时间、采样参数与（可选）指标；
 //   - 生产代码只能通过 Render 取文本，不再内联字面量。
 //
-// 【为什么不做成运行时可变配置】提示词是受版本管理的代码，不是用户配置。
+// 为什么不做成运行时可变配置：提示词是受版本管理的代码，不是用户配置。
 // 允许运行时改会让"这份回答是哪版提示词生成的"无法追溯；要试验新版本就加一个
 // Version，用评测集对比后再把 Active 指过去，改动进 git diff，可 review。
 //
-// 【依赖方向】本包是叶子：不 import 任何 internal 包，只做字符串。
+// 依赖方向：本包是叶子：不 import 任何 internal 包，只做字符串。
 package prompt
 
 import (
@@ -94,7 +94,7 @@ type Entry struct {
 
 // ContentHash 返回一段提示词文本的 SHA-256（小写十六进制）。
 //
-// 【为什么用全量 64 位而不是短哈希】它要能回答"线上跑的这份内容与仓库里
+// 为什么用全量 64 位而不是短哈希：它要能回答"线上跑的这份内容与仓库里
 // 这一份是不是逐字节相同"，短哈希只适合展示。前端会把前 12 位显示出来，
 // 完整值放在 title/复制按钮里。
 func ContentHash(content string) string {
@@ -117,7 +117,7 @@ var placeholderPattern = regexp.MustCompile("\\{\\{([a-zA-Z0-9_]+)\\}\\}")
 
 // Render 渲染指定 key 的当前生效版本。
 //
-// 【错误而不是 panic】调用发生在 handler 里，变量缺失是"调用方写错了"，
+// 错误而不是 panic：调用发生在 handler 里，变量缺失是"调用方写错了"，
 // 应该变成一个可读的 500 而不是把进程带走。包级 var 初始化处用 MustRender。
 func Render(key string, vars map[string]string) (string, error) {
 	e, ok := lookup(key)
@@ -166,7 +166,7 @@ func MustRender(key string, vars map[string]string) string {
 
 // Catalog 返回注册表（按 key 排序）。
 //
-// 【返回深拷贝】调用方（HTTP handler）会把结果序列化出去；直接给内部切片，
+// 返回深拷贝：调用方（HTTP handler）会把结果序列化出去；直接给内部切片，
 // 将来任何一次"顺手 append"都会改到全局注册表。提示词是审计对象，
 // 运行期不允许被改动。
 func Catalog() []Entry {
@@ -224,7 +224,7 @@ var writingTaskKeys = map[string]string{
 
 // registry 是全部提示词的唯一真相。
 //
-// 【加一个版本的正确流程】先把新版本追加到 Versions（写清 changeReason 与
+// 加一个版本的正确流程：先把新版本追加到 Versions（写清 changeReason 与
 // 评测/用例效果），把 Active 指过去，再在同一个提交里更新 docs/prompt-audit.md；
 // 两步缺一不可，只改代码不改文档，下一轮审计就不知道这次为什么改。
 var registry = []Entry{
@@ -558,7 +558,7 @@ var registry = []Entry{
 
 // Validate 检查注册表自身的完整性，返回所有问题而不是遇到第一个就返回。
 //
-// 【为什么在运行期也需要它】提示词是"数据 + 约定"：新增版本时很容易忘记同步
+// 为什么在运行期也需要它：提示词是"数据 + 约定"：新增版本时很容易忘记同步
 // 变量声明、把 Active 指向不存在的版本、或者让两条 key 重名。这些错误都不会
 // 编译失败，只会在某个端点上静默地少渲染一段或渲染成空串。API 启动装配时
 // 调用一次（见 apps/api/internal/app），失败就拒绝启动，和数据库连不上、

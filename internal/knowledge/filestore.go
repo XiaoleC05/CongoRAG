@@ -26,7 +26,7 @@ const tmpSubdir = "tmp"
 
 // tmpFilePrefix 是临时文件名的前缀，os.CreateTemp 会在这后面接一串随机字符。
 //
-// 【为什么要单独留一个常量给清扫用】清扫只该删自己造的文件，把 tmp/ 里
+// 为什么要单独留一个常量给清扫用：清扫只该删自己造的文件，把 tmp/ 里
 // 一切文件都删掉的话，运维往那儿放的东西也会一起没。前缀是这里唯一
 // 能识别"这是上传途中的半成品"的依据（见 SweepTemp）。
 const tmpFilePrefix = "upload-"
@@ -47,7 +47,7 @@ func (fs *LocalFileStore) tmpDir() string {
 
 // tempFile 是 closeAndRemoveTempFile 需要的最小文件能力。
 //
-// 【为什么要这个接缝】下面那个顺序（先关再删）只在 Windows 上才看得出对错：
+// 为什么要这个接缝：下面那个顺序（先关再删）只在 Windows 上才看得出对错：
 // POSIX 允许 unlink 一个仍被打开的文件，所以旧顺序在 Linux/macOS 上也能删成功，
 // 于是「修复」与「改回 bug」在 CI 跑的那台机器上表现完全一样，那是一段没有
 // 门禁的代码。把顺序抽成一个具名步骤之后，就能用假句柄直接断言调用次序，
@@ -63,14 +63,14 @@ type tempFile interface {
 
 // closeAndRemoveTempFile 关掉一个写了一半的临时文件，再删除它。
 //
-// 【顺序不能换，而且换错了在 Linux 上看不出来】Windows 上 os.CreateTemp
+// 顺序不能换，而且换错了在 Linux 上看不出来：Windows 上 os.CreateTemp
 // 打开文件时只带 FILE_SHARE_READ|FILE_SHARE_WRITE（没有 FILE_SHARE_DELETE），
 // 句柄还开着的时候 os.Remove 会以共享冲突失败，先删后关等于什么都没删，
 // 半成品会永久留在 tmp/ 里。Linux/macOS 允许 unlink 已打开的文件，所以那里
 // 两种顺序都能删成功。这条顺序由一个与平台无关的测试钉住：
 // TestCloseAndRemoveTempFile_ClosesBeforeRemoving。
 //
-// 【关闭失败也要继续尝试删除】关闭失败只说明句柄没干净地释放，那个半成品
+// 关闭失败也要继续尝试删除：关闭失败只说明句柄没干净地释放，那个半成品
 // 留在 tmp/ 里没有任何好处；调用方会把 closeErr 记进日志，而 SweepTemp 是
 // 最后一道兜底。所以这里不做「关了失败就跳过删除」的短路。
 func closeAndRemoveTempFile(f tempFile, remove func(path string) error) (closeErr, removeErr error) {

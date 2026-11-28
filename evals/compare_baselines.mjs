@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // compare_baselines.mjs，同一份评测集上的对照实验。
 //
-// 【它回答的问题】evals/run_eval.mjs 给的是"CongoRAG 这个产品"的分数。一个
+// 它回答的问题：evals/run_eval.mjs 给的是"CongoRAG 这个产品"的分数。一个
 // 分数单独存在没有意义：0.9 是好还是不好，取决于"什么都不做"能拿多少。这个
 // 脚本把同一份 corpus + dataset 喂给两种更简单的做法，用同一套判据（
 // evals/lib/score.mjs 的 scoreQuestion / summarise）打分，让三列数字可以直接
@@ -13,12 +13,12 @@
 //           的对照组：语料塞得下的时候，它的 context recall 按定义就是 1。
 //   congorag 产品基线，从 evals/baseline.json 读（需要先跑过 run_eval.mjs）。
 //
-// 【口径一致在哪里】三条路径的 citations 都表示"这段内容进入了模型上下文"，
+// 口径一致在哪里：三条路径的 citations 都表示"这段内容进入了模型上下文"，
 // 判据都是"人工写的锚点有没有出现在这些片段里"、"facts 有没有出现"、"该拒答
 // 的时候拒没拒"。不一致的地方写在 README：vector 用的是本脚本的朴素分块，不是
 // 产品流水线；long 的"引用"只有一条整语料；产品路径的分块来自真实上传。
 //
-// 【RAGFlow 为什么不在这张表里】它要一套独立的容器栈（镜像 + 向量库 + 解析
+// RAGFlow 为什么不在这张表里：它要一套独立的容器栈（镜像 + 向量库 + 解析
 // 服务）。这台机器拉不到镜像（docker.io 不可达），也没有它的 workspace / key，
 // 所以没有数字。缺什么、怎么补，写进 evals/README.md 的对照一节。
 

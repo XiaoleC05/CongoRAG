@@ -27,7 +27,7 @@ const queryClient = new QueryClient({
 //   AppRouter，路由在布局路由里渲染 AppLayout（含 SidebarProvider）
 //   Toaster，写操作失败的出口
 //
-// 【Toaster 必须挂在路由树外面】引导页（OnboardingPage）是挂在 AppLayout
+// Toaster 必须挂在路由树外面：引导页（OnboardingPage）是挂在 AppLayout
 // 之外的独立路由（见 router.tsx），它的保存失败正是 toast 要覆盖的场景之一。
 // 塞进 AppLayout 或任何布局路由里，那一页的失败就没人接。
 createRoot(document.getElementById('root')!).render(

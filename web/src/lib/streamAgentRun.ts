@@ -9,16 +9,16 @@ import { parseSSEStream } from './streamChat'
 /**
  * 启动一次 Agent 运行并消费 SSE 流。
  *
- * 【首帧永远是 run_started】data 里带这次运行的 runId（新建与幂等重放
+ * 首帧永远是 run_started：data 里带这次运行的 runId（新建与幂等重放
  * 都会发，形状相同）。取消、run 级重订阅、跳运行详情都要用它，而此前
  * 五种事件里没有任何一种带这个 id，所以调用方必须从这一帧取。
  *
- * 【没有自动重连,和 streamChat 同样的理由】M4-B 才做 run 维度的断线
- * 重订阅，这一轮的 POST /agents/{id}/runs 本身就是唯一能看到执行
- * 过程的连接,断了就断了,执行记录（agent_runs/agent_run_steps）仍然
- * 会落库,可以事后通过 GET /runs/{runId}/steps 查看轨迹。
+ * 没有自动重连。理由和 streamChat 一样：M4-B 才做 run 维度的断线重订阅。
+ * 这一轮里，POST /agents/{id}/runs 是唯一能看到执行过程的连接。断了就断了。
+ * 执行记录（agent_runs/agent_run_steps）照样落库，事后用
+ * GET /runs/{runId}/steps 查轨迹。
  *
- * 【signal 的语义与 streamChat 完全一致】中止不算错误，不调 onError。
+ * signal 的语义与 streamChat 完全一致：中止不算错误，不调 onError。
  * Agent 这一侧的差别在服务端：普通聊天被掐断后消息以 failed 落库，而
  * 一次运行被掐断是 interrupted，所以取消要走 cancel 端点（它才写得出
  * cancelled），本地 abort 只是"我不想再听这条流了"。

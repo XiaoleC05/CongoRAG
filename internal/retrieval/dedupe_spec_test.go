@@ -13,7 +13,7 @@ import (
 
 // referenceShingleSet 是 shingleHashes 的"定义版"实现：直接保留 5-gram 字符串。
 //
-// 【为什么测试里还留一份慢实现】shingleHashes 为了性能把字符串换成了哈希，
+// 为什么测试里还留一份慢实现：shingleHashes 为了性能把字符串换成了哈希，
 // 那是一次"等价的表示变换"。等价性不能靠读代码保证，这里用最直白的
 // 字符串集合实现当参照，对多组语料断言两边的集合大小与 Jaccard 一致。
 // 它只在测试里跑，不影响生产路径的性能。
@@ -110,7 +110,7 @@ func TestDedupeNearDuplicates_KeepsOrderAndIDs(t *testing.T) {
 
 // dedupeNearDuplicatesReference 是 v6.1.0 及以前的实现（字符串 shingle 集合）。
 //
-// 【为什么测试里保留旧实现】性能改造要能被复现地证明"快了"，而不是只在
+// 为什么测试里保留旧实现：性能改造要能被复现地证明"快了"，而不是只在
 // commit message 里写一句快了。这里把旧实现当对照跑同一份语料，任何人
 // go test -bench Dedupe 都能看到新旧差值；生产路径只走新实现。
 func dedupeNearDuplicatesReference(chunks []domain.Chunk, limit int) []domain.Chunk {
@@ -181,7 +181,7 @@ func BenchmarkDedupeNearDuplicates_LegacyReference(b *testing.B) {
 // 表驱动测试：同一批输入分别喂给新实现与旧实现（字符串 shingle 版），
 // 断言两边保留的分块 **ID 序列完全相同**。
 //
-// 【为什么需要它】前面两条等价测试只证明了 shingle 表示与 Jaccard 一致，
+// 为什么需要它：前面两条等价测试只证明了 shingle 表示与 Jaccard 一致，
 // 但去重函数还有贪心顺序、提前退出、空内容保留、limit 边界这些行为；
 // 只测底层表示的话，"提前退出条件写错"这类缺陷不会被发现。
 func TestDedupeNearDuplicates_MatchesReferenceImplementation(t *testing.T) {
@@ -265,7 +265,7 @@ func ids(chunks []domain.Chunk) []string {
 // "相似度数值一致"推进到"去重决策一致"：构造相似度从低到高扫过 0.85 阈值的
 // 成对语料，断言新旧实现每一步保留的 ID 序列完全相同。
 //
-// 【为什么单靠 Jaccard 数值对照不够】阈值比较是 >=，差一个浮点 ulp、或者
+// 为什么单靠 Jaccard 数值对照不够：阈值比较是 >=，差一个浮点 ulp、或者
 // shingle 集合大小算错一个，都会让某个分块在阈值附近被多留/少留一条；
 // 而数值 InDelta 用的是 1e-9 的容差，恰好会把这类边界差异当成"一致"。
 func TestDedupeNearDuplicates_MatchesReferenceNearThreshold(t *testing.T) {

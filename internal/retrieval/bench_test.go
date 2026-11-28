@@ -10,13 +10,13 @@ import (
 	"github.com/XiaoleC05/CongoRAG/internal/domain"
 )
 
-// dedupeBenchChunks 构造 50 个分块：每块 1200 字符左右，其中每 10 块里
-// 有 1 块是前面某块的"OCR 变体"（只改标点与空格），其余是不同句子组合。
+// dedupeBenchChunks 造 50 个分块，每块 1200 字符左右。
+// 每 10 块里有一块是前面某块的"OCR 变体"（只改标点与空格），其余是不同句子组合。
 //
-// 为什么按这个形状造：真实检索一次召回 top-50 分块，同一篇论文的多个版本
-// 会同时出现，去重函数要在这个规模下对每一块做 5-gram 集合比较。
+// 规模取自真实召回。
+// 一次召回 top-50 分块，同一篇论文的多个版本会同时出现，去重函数要对每一块做 5-gram 集合比较。
 func dedupeBenchChunks() []domain.Chunk {
-	// 每块正文用"块编号 + 独立词表"生成，块与块之间的 5-gram 重合度很低；
+	// 每块正文用"块编号 + 独立词表"生成，块与块之间的 5-gram 重合度很低。
 	// 每 10 块把前一块去掉空格当成 OCR 变体，保证有真实的近重复对。
 	out := make([]domain.Chunk, 0, 50)
 	for i := 0; i < 50; i++ {
@@ -55,7 +55,7 @@ func BenchmarkDedupeNearDuplicates(b *testing.B) {
 	}
 }
 
-// fuseBenchHits 构造两路各 50 条的召回结果，其中一半 ID 重合，
+// fuseBenchHits 造两路各 50 条的召回结果，其中一半 ID 重合，
 // 模拟"向量路与词法路同时命中"（RRF 融合的典型输入）。
 func fuseBenchHits() (vectorHits, lexicalHits []domain.Chunk) {
 	shared := make([]uuid.UUID, 25)

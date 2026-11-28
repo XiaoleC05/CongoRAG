@@ -2,22 +2,22 @@
 /**
  * 前端产物体积报告 / 基线门禁（R1 核心性能基线）。
  *
- * 【为什么是一个脚本，而不是把数字写死在文档里】体积是会自己长回去的东西：
+ * 为什么是一个脚本，而不是把数字写死在文档里：体积是会自己长回去的东西：
  * 一次「就多引一个库」、一次「这个页面顺手 import 一下」，首屏就涨几十 KB，
  * 而构建、类型检查、lint 全都不报错。把当场量出来的数字固化成基线、
  * 让 CI 每次构建后比一次，才有"涨了会被发现"这回事。
  *
- * 【为什么只用 Node 标准库】这个脚本要能在 CI 的 web job 里跑，那里不装
+ * 为什么只用 Node 标准库：这个脚本要能在 CI 的 web job 里跑，那里不装
  * 任何额外依赖（连 Playwright 都没有）。解析 index.html 是正则、gzip 是
  * `node:zlib`、目录遍历是 `node:fs`，够用，且没有"报告工具自身也需要
  * 维护依赖"的问题。
  *
- * 【为什么直接读 index.html 判断"首屏"】Vite 会把入口 chunk 和它的静态
+ * 为什么直接读 index.html 判断"首屏"：Vite 会把入口 chunk 和它的静态
  * 依赖写进 index.html（script + modulepreload），并把样式表写成 link。
  * 这三类字节就是浏览器打开页面、渲染首屏之前必须下载的东西，比
  * "所有 assets 加起来"有意义得多，后者包含懒加载页面和 pdf worker。
  *
- * 【为什么比较时要用标准化后的 chunk 名】产物文件名带内容哈希
+ * 为什么比较时要用标准化后的 chunk 名：产物文件名带内容哈希
  * （`index-Wfn3WbQO.js`），每次构建都变。按原文件名比基线等于每次都
  * "这个 chunk 消失了、那个 chunk 是新的"。这里把末尾的 `-xxxxxxxx` 哈希
  * 剥掉，用逻辑名（index / ReaderPage / react）做键。
@@ -28,7 +28,7 @@
  *   node scripts/bundle-report.mjs --check                      # 与基线比，超预算退出 1
  *   node scripts/bundle-report.mjs --check --baseline <path>
  *
- * 【--check 的预算从哪来】首屏 gzip +4%、单个业务 chunk gzip +8%、
+ * --check 的预算从哪来：首屏 gzip +4%、单个业务 chunk gzip +8%、
  * ReaderPage 与 pdf worker gzip +5%。取整数值而不是"零容忍"，是因为
  * 依赖小版本升级、一次正常的功能增量都会带来个位数百分比的变化；
  * 把阈值压到 1% 只会让门禁变成"随机红"，然后大家学会无视红色。
@@ -57,7 +57,7 @@ const BUDGET = {
  * "业务 chunk"的判据：页面（*Page）、hooks（useXxx）、流式对话（streamChat），
  * 以及几个体积大到值得单独盯的业务组件。
  *
- * 【为什么不把 react / vendor / radix / lowlight 也算进来】它们的体积由
+ * 为什么不把 react / vendor / radix / lowlight 也算进来：它们的体积由
  * 依赖版本决定，一次正常升级涨 10% 是预期内的；盯着它们只会制造噪音。
  * 真正要拦的是"业务代码把某人拉进了首屏/某个页面 chunk"。
  */
@@ -79,7 +79,7 @@ const pct = (base, cur) => `${cur >= base ? '+' : ''}${(((cur - base) / base) * 
  * `index-Wfn3WbQO.js` → `index`；`pdf.worker.min-CGwSHl62.js` → `pdf.worker.min`。
  */
 function normalizeChunkName(fileName) {
-  // 【长度写成 6–12 而不是死写 8】Vite / rolldown 换哈希长度时，死写 8 会让
+  // 长度写成 6–12 而不是死写 8：Vite / rolldown 换哈希长度时，死写 8 会让
   // 所有 key 对不上，门禁于是静默变宽（每次都比"基线里没有"）。范围比精确值
   // 更能抵抗工具升级；匹配不到时只剥掉 .js，至少 key 仍然稳定。
   return fileName.replace(/-[A-Za-z0-9_-]{6,12}\.js$/, '').replace(/\.js$/, '')
@@ -252,7 +252,7 @@ function checkBaseline(baseline, report) {
   // ReaderPage 有自己的 +5% 档（见下面），这里跳过，否则同一个 chunk 会出两行、
   // 超预算时也会被报两次。
   //
-  // 【基线里有、当前没有 → 判红，不再是跳过】"已改名/合并"听上去无害，但它
+  // 基线里有、当前没有 → 判红，不再是跳过："已改名/合并"听上去无害，但它
   // 是门禁的静默变宽路径：删掉一个页面、或把它从懒加载改成内联，基线里少一项，
   // 之后就永远不会再被检查。要删必须显式重跑 --json 刷新基线，让"删掉了一个
   // 业务 chunk"出现在 diff 里。

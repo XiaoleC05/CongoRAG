@@ -17,7 +17,7 @@ import (
 
 // 内嵌产物在二进制里的形状：最外层是 "web/"。
 //
-// 【文件名照抄真实产物】assets/ 下是 Vite 生成的内容哈希名（哈希一变文件名
+// 文件名照抄真实产物：assets/ 下是 Vite 生成的内容哈希名（哈希一变文件名
 // 就变，所以它们可以长期缓存），favicon.svg 来自 web/public/、被原样拷到
 // 产物根，名字里没有哈希，缓存判据必须能把这两类分开。
 func fakeWebFS() fs.FS {
@@ -30,18 +30,18 @@ func fakeWebFS() fs.FS {
 	}
 }
 
-// realWebTree 造一棵**真实磁盘上**的目录树，并返回根 FS 与哨兵内容：
+// realWebTree 造一棵真实磁盘上的目录树，并返回根 FS 与哨兵内容：
 //
-//	<root>/sentinel.txt                        ← 被服务根【之外】的哨兵
+//	<root>/sentinel.txt                        ← 被服务根之外的哨兵
 //	<root>/web/index.html
 //	<root>/web/assets/index-BjyFRYsa.js
 //
-// 【为什么不能用 fstest.MapFS 测穿越】MapFS 里根本不存在哨兵文件，
+// 不能用 fstest.MapFS 测穿越，因为 MapFS 里根本不存在哨兵文件，
 // "它没出现在响应里"因此恒真，断言的否定面没有可失败的对象，
 // 把实现换成"直接读仓库根"它照样绿。os.DirFS 背后是真实磁盘，哨兵真的
 // 在那儿，绕过路径校验就会把它发出去。
 //
-// 【为什么根目录是 t.TempDir()，不是仓库根】同一件事不能依赖工作目录：
+// 根目录用 t.TempDir() 而不是仓库根，因为同一件事不能依赖工作目录：
 // 测试从哪个目录跑、跑在谁的机器上，都不该改变结果。
 func realWebTree(t *testing.T) (fs.FS, string) {
 	t.Helper()
@@ -73,7 +73,7 @@ func newSPARouter(t *testing.T, webFS fs.FS) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	// 【和 app.go 保持一致】生产里这一行是关掉的，测试里也必须关，
+	// 和 app.go 保持一致：生产里这一行是关掉的，测试里也必须关，
 	// 否则测的不是真实接线。见下面 TestSPA_TrailingSlashOnAPIPathIsProblemNot301。
 	r.RedirectTrailingSlash = false
 	// 注册一个 API 路由，用来验证它不会被 SPA 兜底抢走
@@ -173,7 +173,7 @@ func TestSPA_RegisteredAPIRouteStillWorks(t *testing.T) {
 // 回归测试：带尾斜杠的 API 路径不能回 301 + HTML。
 //
 // gin 默认 RedirectTrailingSlash = true，那个 301 由路由层直接发出，
-// 【跑在中间件之前】，所以它既没有 X-Request-Id（日志里追不到这次请求），
+// 它跑在中间件之前，所以既没有 X-Request-Id（日志里追不到这次请求），
 // 响应体又是 HTML（契约声明这个前缀下只有 JSON / problem+json）。
 // app.go 里把它关掉了，这里锁住这个行为。
 func TestSPA_TrailingSlashOnAPIPathIsProblemNot301(t *testing.T) {
@@ -210,16 +210,16 @@ func TestSPA_MissingBuildGivesInstructionsNotBlankPage(t *testing.T) {
 
 // 路径里带 ".." 的请求读不到被服务根之外的文件。
 //
-// 【这条以前是自证的】原版用的是 fakeWebFS（只含 web/ 几个文件的 MapFS），
+// 这条以前是自证的：原版用的是 fakeWebFS（只含 web/ 几个文件的 MapFS），
 // 断言 "响应体里没有 go.mod 的内容"，而那个 FS 里根本没有 go.mod，
 // 背后也没有真实磁盘。把 fs.Sub 换成对仓库根的原始读取，它照样绿。
 //
-// 【为什么现在不是】哨兵真的写在磁盘上（realWebTree），而且实测过：把被
+// 现在不是：哨兵真的写在磁盘上（realWebTree），而且实测过，把被
 // 服务根从 web/ 放宽成它的父目录（也就是"fs.Sub(webFS,"web") 换成读仓库根"
 // 那个回归），同一个请求会把 sentinel.txt 的内容发出来。MapFS 里没有这个
 // 对象，那种 fixture 看不到这件事。
 //
-// 【它钉住的是哪一道】实际生效的是 MountSPA 里那次 fs.Stat：路径含 ".." 时
+// 它钉住的是 MountSPA 里那次 fs.Stat：路径含 ".." 时
 // fs.Sub 的路径校验让 Stat 返回 ErrInvalid，于是落回 SPA 兜底页。
 // http.FileServer 自己也会 clean 路径（"/../sentinel.txt" 规整成
 // "/sentinel.txt"），所以那几个形态本来就安全，留着是为了防止有人把守卫删掉。
@@ -227,7 +227,7 @@ func TestSPA_PathTraversalIsRefused(t *testing.T) {
 	webFS, sentinel := realWebTree(t)
 	r := newSPARouter(t, webFS)
 
-	// 【对照组：同一棵真实树里，被服务根【之内】的文件要照常发出来】
+	// 对照组：同一棵真实树里，被服务根之内的文件要照常发出来。
 	// 没有这一条，"哨兵没出现"也可能是因为静态文件这条路整个坏了，
 	// 那样它也必然不出现，断言同样是自证的。
 	code, body := do(r, http.MethodGet, "/assets/index-BjyFRYsa.js", "")
@@ -268,7 +268,7 @@ func TestSPA_ProblemUsesProblemJSONContentType(t *testing.T) {
 // ────────────────────────────────────────────────────────────────
 // 静态资源的缓存策略
 //
-// 【这 8 条在加缓存头之前全部是红的】当时 spa.go 对三类文件一视同仁，
+// 这 8 条在加缓存头之前全部是红的：当时 spa.go 对三类文件一视同仁，
 // 没有任何 Cache-Control；512 KB 的 JS 每次打开页面都全量重下。
 // ────────────────────────────────────────────────────────────────
 
@@ -343,7 +343,7 @@ func TestSPA_IndexHTMLRedirectIsNotImmutable(t *testing.T) {
 // 如果兜底那行用了算出来的 name（"assets/"）而不是字面量 "index.html"，
 // index.html 就会带上 immutable，发布后白屏。
 //
-// 【断言必须写成 Equal(cacheRevalidate) 而不是 NotContains("immutable")】
+// 断言必须写成 Equal(cacheRevalidate)，写成 NotContains("immutable") 不行：
 // 后者在「一个头都没设」时也是真的（空字符串不含 "immutable"），
 // 于是这条用例在修复前也会通过，白占一个回归位。写成 Equal 才能真正钉住
 // 「兜底分支必须自己设 no-cache」这件事。

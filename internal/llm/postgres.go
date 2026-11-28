@@ -1,4 +1,4 @@
-// ConfigRepo 的 PostgreSQL 实现,以及 BootstrapEmbedding 用到的 ALTER 语句。
+// ConfigRepo 的 PostgreSQL 实现，以及 BootstrapEmbedding 用到的 ALTER 语句。
 // 所有 SQL 都收敛在这个文件里。
 package llm
 
@@ -15,7 +15,7 @@ import (
 
 var _ ConfigRepo = (*PgConfigRepo)(nil)
 
-// PgConfigRepo 是无状态的,连接由调用方通过 q 参数传入，和 knowledge.PgRepo
+// PgConfigRepo 是无状态的，连接由调用方通过 q 参数传入，和 knowledge.PgRepo
 // 同一个模式（代码架构设计 §8.1：只有 usecase 开事务）。
 type PgConfigRepo struct{}
 
@@ -187,7 +187,7 @@ func (r *PgConfigRepo) DeleteModel(ctx context.Context, q platform.Querier, id u
 }
 
 // rowScanner 是 pgx.Row 和 pgx.Rows 的公共子集，两者都有 Scan,
-// 让 scanModel 同时给 ListModels（多行）和 GetModel（单行）复用,
+// 让 scanModel 同时给 ListModels（多行）和 GetModel（单行）复用，
 // 不用把同样的字段列表写两遍。
 type rowScanner interface {
 	Scan(dest ...any) error
@@ -209,14 +209,14 @@ func scanModel(row rowScanner) (*Model, error) {
 }
 
 // ────────────────────────────────────────────────────────────────
-// 向量列的 ALTER（BootstrapEmbedding 用,开发文档 §4.4 步骤 ③）
+// 向量列的 ALTER（BootstrapEmbedding 用，开发文档 §4.4 步骤 ③）
 // ────────────────────────────────────────────────────────────────
 
 // vectorColumns 是仓库里目前所有存 embedding 的表。
 // 0001_init 建表时特意留了这两张，为的就是这一刻能直接 ALTER。
 var vectorColumns = []struct {
 	table string
-	index string // 索引名,ALTER 可以重跑（IF NOT EXISTS 挡第二次执行），索引不能同名两次建
+	index string // 索引名，ALTER 可以重跑（IF NOT EXISTS 挡第二次执行），索引不能同名两次建
 }{
 	{table: "document_chunks", index: "document_chunks_embedding_hnsw_idx"},
 	{table: "memories", index: "memories_embedding_hnsw_idx"},
@@ -224,7 +224,7 @@ var vectorColumns = []struct {
 
 // embeddingColumnType 读一张表 embedding 列此刻真实的类型字符串
 // （"halfvec" 或 "halfvec(1024)"）。用 format_type() 而不是 information_schema
-// 的 udt_name：后者只给 "halfvec" 三个字,量不出维度,而"已经是 halfvec(dim)
+// 的 udt_name：后者只给 "halfvec" 三个字，量不出维度，而"已经是 halfvec(dim)
 // 了没有"这件事正是下面那条 ALTER 要不要跑的全部依据。
 func embeddingColumnType(ctx context.Context, q platform.Querier, table string) (string, error) {
 	var formatted string
@@ -241,11 +241,11 @@ func embeddingColumnType(ctx context.Context, q platform.Querier, table string) 
 }
 
 // nonNullEmbeddingCount 数一张表里已经存下来的向量有多少行。
-// 这是"改列会不会毁掉已有数据"的判据：USING NULL 只影响非 NULL 的向量,
+// 这是"改列会不会毁掉已有数据"的判据：USING NULL 只影响非 NULL 的向量，
 // 空表上它才是无害的。
 func nonNullEmbeddingCount(ctx context.Context, q platform.Querier, table string) (int, error) {
 	var n int
-	// table 只可能来自本文件里写死的 vectorColumns,不是外部输入。
+	// table 只可能来自本文件里写死的 vectorColumns，不是外部输入。
 	err := q.QueryRow(ctx,
 		fmt.Sprintf(`SELECT count(*) FROM %s WHERE embedding IS NOT NULL`, table)).Scan(&n)
 	if err != nil {
@@ -256,14 +256,14 @@ func nonNullEmbeddingCount(ctx context.Context, q platform.Querier, table string
 
 // foreignEmbeddingCount 数一张表里"非 NULL 但不是这个模型生成的"向量有多少行。
 //
-// 【为什么需要它：只看列类型挡不住换模型】比较的是 embedding_model 这一列，
+// 只看列类型挡不住换模型，所以需要这个检查。比较的是 embedding_model 这一列，
 // 存进去的是 provider 那侧的模型名（retrieval 的 InsertChunks 传的是
 // model.ModelID，不是 llm_models 的主键 uuid）。换成另一个维度相同的模型时
 // 列类型不变，光比 format_type 会认为"什么都不用做"而放过去；可检索谓词
 // embedding_model = $2 里的 $2 已经跟着变成新模型了，于是每一行都匹配不上，
 // 文档仍显示 ready、检索静默返回零条，正是这条 ALTER 最初要防的那个形态。
 //
-// 【用模型名而不是行 id】Bootstrap 每次都为 model 新铸一个 uuid，拿行 id 比的话
+// 用模型名而不用行 id。Bootstrap 每次都为 model 新铸一个 uuid，拿行 id 比的话
 // "原样再保存一次"也会被当成换模型而拒绝，那是最常见的一次良性操作。
 func foreignEmbeddingCount(ctx context.Context, q platform.Querier, table, embedModel string) (int, error) {
 	var n int
@@ -277,33 +277,33 @@ func foreignEmbeddingCount(ctx context.Context, q platform.Querier, table, embed
 	return n, nil
 }
 
-// alterVectorColumns 把两张表的 embedding 列改成 halfvec(dim),再建 HNSW 索引。
+// alterVectorColumns 把两张表的 embedding 列改成 halfvec(dim)，再建 HNSW 索引。
 //
-// 【幂等：类型已经是 halfvec(dim) 就整条 ALTER 都不执行】
+// 这一步是幂等的：类型已经是 halfvec(dim) 就整条 ALTER 都不执行。
 // PostgreSQL 只在 USING 表达式是恒等表达式（裸列名）时才跳过表重写；这里的
-// USING 是 NULL 常量,ATColumnChangeRequiresRewrite 恒为 true，即使目标
-// typmod 与当前完全相同,这条 ALTER 也会重写整张表,USING NULL 对每一行求值,
+// USING 是 NULL 常量，ATColumnChangeRequiresRewrite 恒为 true，即使目标
+// typmod 与当前完全相同，这条 ALTER 也会重写整张表，USING NULL 对每一行求值，
 // 把所有已存向量置为 NULL。于是"再引导一次"（轮换 Key、改一个填错的字段、
 // 加第二个 provider）会清空整个知识库的向量：documents 仍显示 ready、
 // 检索静默返回零条、不报错也不打日志。以前这里写下的理由"这两张表此刻
-// 本来就是空的"只在第一次运行时成立,所以现在必须先读类型再决定。
+// 本来就是空的"只在第一次运行时成立，所以现在必须先读类型再决定。
 //
-// 【已存向量不是这个模型产生的：也拒绝】这一条与列类型无关，所以必须在
+// 已存向量不是这个模型产生的，也要拒绝。这一条与列类型无关，所以必须在
 // 类型判断之前独立查一次。换成一个维度相同的模型时 current == want，光比
 // 类型会认为"什么都不用做"放过去，而检索谓词 embedding_model = $2 里的 $2
 // 已经变成新模型，每一行都匹配不上，文档照样显示 ready，检索一条也返回不了。
 // 判据见 foreignEmbeddingCount：比的是 provider 那侧的模型名。
 //
-// 【类型确实要变、而表里已有向量时：同样拒绝】用 USING NULL 抹掉向量就是
+// 类型确实要变、而表里已有向量时，同样拒绝。用 USING NULL 抹掉向量就是
 // 永久丢失。
 //
-// 【allowReset 是 issue #39 加的出口】为 false 时两种情况都返回
+// allowReset 是 issue #39 加的出口。为 false 时两种情况都返回
 // ErrEmbeddingResetRequired，让这次保存失败、由调用方明确决定；为 true 时
 // 先清掉不属于新模型的那些向量（类型要变的情况下由下面那条 ALTER 的
 // USING NULL 完成），再由调用方在**同一个事务里**把全部文档重新排队重建，
 // 所以"永久丢失"这个前提不再成立：丢掉的会在重建完成后回来。
 //
-// 【返回值里的 resetPerformed 就是"这次真的清掉过东西"】调用方据此决定
+// 返回值里的 resetPerformed 表示"这次真的清掉过东西"，调用方据此决定
 // 要不要重建；它不是"用户传了 allowReset"的回声，同模型同维度地重存一次
 // 会传 true，但什么都没清，那时候不该触发一次全库重建。
 //
@@ -313,7 +313,7 @@ func foreignEmbeddingCount(ctx context.Context, q platform.Querier, table, embed
 // 什么"以及"怎么继续"。
 //
 // 另外两条不变（技术方案 §六 / 代码架构设计 §5.5）：
-//   - opclass 必须是 halfvec_cosine_ops：列是 halfvec、检索用 <=>（余弦距离）,
+//   - opclass 必须是 halfvec_cosine_ops：列是 halfvec、检索用 <=>（余弦距离），
 //     写成 vector_cosine_ops 建不起来（opclass 不接受 halfvec）；
 //     写成 halfvec_l2_ops 配 <=> 才是最危险的，不报错，但 planner 会静默
 //     放弃索引退化成顺序扫描。
@@ -332,7 +332,7 @@ func alterVectorColumns(ctx context.Context, q platform.Querier, dim int, embedM
 					"%s 里有 %d 行向量不是 %s 生成的,而检索只认当前生效模型产生的向量,改完配置这些分块一条都查不到（文档仍显示 ready,检索静默返回零条）。要换模型就把 allowEmbeddingReset 打开,服务端会在同一个事务里清空这些向量、改列类型,并把全部文档重新排队重建: %w",
 					vc.table, foreign, embedModel, ErrEmbeddingResetRequired)
 			}
-			// 【只在允许重置时才真的清】清掉之后这些分块检索不到，直到
+			// 只在允许重置时才真的清。清掉之后这些分块检索不到，直到
 			// 重建任务重跑完，这是用户已经确认过的代价。
 			if err := clearStaleEmbeddings(ctx, q, vc.table, embedModel); err != nil {
 				return resetPerformed, err
@@ -356,7 +356,7 @@ func alterVectorColumns(ctx context.Context, q platform.Querier, dim int, embedM
 					vc.table, current, vectors, want, ErrEmbeddingResetRequired)
 			}
 
-			// 【不需要在这里显式清空】下面这条 ALTER 的 USING NULL 对每一行
+			// 这里不需要显式清空。下面这条 ALTER 的 USING NULL 对每一行
 			// 求值，会把所有已存向量置空，那正是"改列类型"的语义。只是要
 			// 记得它发生过（resetPerformed），调用方据此把文档重新排队。
 			if vectors > 0 {
@@ -383,7 +383,7 @@ func alterVectorColumns(ctx context.Context, q platform.Querier, dim int, embedM
 
 // clearStaleEmbeddings 清掉一张表里「不是当前生效模型生成的」向量。
 //
-// 【必须用 IS DISTINCT FROM，不能用 <>】embedding_model 为 NULL 的行用
+// 必须用 IS DISTINCT FROM，不能用 <>。embedding_model 为 NULL 的行用
 // `<> $1` 比较得到的是 NULL 而不是 true，会被整条 WHERE 漏掉，那些行就是
 // 「有向量但没有模型标记」的残留，正是最该被清掉的一类。
 //

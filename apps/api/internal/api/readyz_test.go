@@ -77,7 +77,7 @@ func TestReadyz_DatabaseUpReturns200(t *testing.T) {
 // 数据库不可用 → 503 + problem+json，且 detail 必须是固定文案而不是底层
 // Go 错误的原文。
 //
-// 【这条同时钉住"为什么不走 s.fail"】fail 的 5xx 分支会把 detail 换成
+// 这条同时钉住"为什么不走 s.fail"：fail 的 5xx 分支会把 detail 换成
 // "服务内部错误"，那恰恰丢掉了探针最要说清的信息（是数据库）。
 func TestReadyz_DatabaseDownReturns503Problem(t *testing.T) {
 	p := &stubPinger{err: errors.New("dial tcp 127.0.0.1:5432: connect: connection refused")}
@@ -109,7 +109,7 @@ func TestReadyz_ProbeIsBoundedAgainstAHangingDependency(t *testing.T) {
 	assert.Less(t, elapsed, 5*time.Second, "探针不该等到测试超时才发现依赖挂了")
 }
 
-// 【这条是整个 issue 的回归守卫】存活与就绪不能塌成一个：
+// 这条是整个 issue 的回归守卫：存活与就绪不能塌成一个：
 // 数据库挂了，/healthz 仍然必须是 200，否则编排器会把"数据库抖动"
 // 判成"进程死了"，反复重启实例。
 func TestHealthz_StaysGreenWhenDatabaseIsDown(t *testing.T) {

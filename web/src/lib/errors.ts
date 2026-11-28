@@ -10,9 +10,9 @@
 /**
  * type 取值 → 给用户看的一句话。
  *
- * 【这张表要和 apps/api/internal/api/problem.go 的 classify() 对齐】
- * 那边加一个 sentinel 就多一个 type，这里要跟着补一条；
- * 漏了不会报错，只是会落到下面的兜底分支显示后端的原文。
+ * 这张表要和 apps/api/internal/api/problem.go 的 classify() 对齐：那边加一个
+ * sentinel 就多一个 type，这里要跟着补一条。漏了不会报错，只是会落到下面的
+ * 兜底分支显示后端的原文。
  */
 const MESSAGES: Record<string, string> = {
   invalid_argument: '提交的内容不合法',
@@ -21,18 +21,18 @@ const MESSAGES: Record<string, string> = {
   // 状态机不允许的转换、并发修改，以及"重新索引一份正在处理的文档"。
   // detail 里有具体原因，所以这里只给一句概括。
   conflict: '和已有的数据冲突了，这次改动没有生效',
-  // 【换 embedding 模型的专用类型（issue #39）】它不是"失败"，而是"需要你
-  // 确认"，确认之后会清空已有向量并自动重建。引导页会按这个 type 弹确认框，
-  // 所以文案要说清代价，不能写成一句普通的报错。
+  // 换 embedding 模型的专用类型（issue #39）。它归在"需要你确认"这一类，
+  // 确认之后会清空已有向量并自动重建。引导页会按这个 type 弹确认框，所以
+  // 文案要说清代价，不能写成一句普通的报错。
   embedding_change_requires_reindex:
     '换 embedding 模型会清空已有的向量（之后会自动重建，重建期间检索结果为空）',
   context_overflow: '上下文超出了模型的窗口，减少一些输入或换窗口更大的模型',
   upstream_llm_error: '上游模型服务出错，检查一下 API Key 和配额',
   internal_error: '服务内部错误',
 
-  // 【恢复被拒绝的三档（v4.0 新加，见 ADR-007）】它们只在
-  // POST /api/v1/runs/{runId}/resume 上出现，而且都是"平台拒绝替你做一个
-  // 有风险的判断"，不是"服务坏了"。文案要给出**下一步动作**，因为它对用户
+  // 恢复被拒绝的三档（v4.0 新加，见 ADR-007）。它们只在
+  // POST /api/v1/runs/{runId}/resume 上出现，含义都是"平台拒绝替你做一个
+  // 有风险的判断"，跟"服务坏了"无关。文案要给出下一步动作，因为它对用户
   // 的可见后果是"这条运行不会自己好，只能重新发起一次"。
   //
   // 三档的区别值得保留（分成三句而不是一句"不能恢复"）：
@@ -49,9 +49,9 @@ const MESSAGES: Record<string, string> = {
 /**
  * 取出后端给的错误 type。认不出时返回 undefined。
  *
- * 【为什么要单独导出】有几个地方必须按具体的 type 分支做不同的事，引导页
- * 要按 embedding_change_requires_reindex 弹确认框而不是显示红字。按 detail
- * 的文案分支是禁止的（后端随时可改），所以只能走这条路。
+ * 单独导出是因为有几个地方必须按具体的 type 分支做不同的事：引导页要按
+ * embedding_change_requires_reindex 弹确认框，不能只显示红字。按 detail 的
+ * 文案分支是禁止的（后端随时可改），所以只能走这条路。
  */
 export function errorType(err: unknown): string | undefined {
   return asProblem(err)?.type
@@ -66,14 +66,14 @@ export function errorType(err: unknown): string | undefined {
  */
 export type ErrorPresentation = 'page' | 'inline' | 'toast'
 
-/** 错误出在【读】请求上还是【写】请求上，同一个 type 在这两者下的归宿不同。 */
+/** 错误出在读请求还是写请求上，同一个 type 在这两者下的归宿不同。 */
 export type ErrorContext = 'query' | 'mutation'
 
 /**
  * 一个错误该用哪种形式呈现。
  *
- * 【为什么按 type 先分、再让 ctx 收口】type 决定"用户能不能自己解决"，
- * ctx 决定"页面还剩不剩内容"，后者只有调用方知道，所以必须传进来。
+ * 先按 type 分、再让 ctx 收口，是因为 type 决定"用户能不能自己解决"，
+ * ctx 决定"页面还剩不剩内容"；后者只有调用方知道，所以必须传进来。
  *
  *   invalid_argument / conflict_duplicate_key / context_overflow
  *       用户得改输入才能过，错误得贴在字段旁边。但读请求没有"字段"可贴

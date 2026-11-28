@@ -52,7 +52,7 @@ func TestPeriodicTaskWorker_PropagatesTaskError(t *testing.T) {
 	assert.ErrorIs(t, err, wantErr)
 }
 
-// 【这条测的是一个真实踩过的坑】River 表里出现一个没人认领的 kind/name
+// 这条测的是一个真实踩过的坑：River 表里出现一个没人认领的 kind/name
 // 组合，之前 file_cleanup 那个 kind 就用真实的方式踩过一次这个坑
 // （Schedule 插了任务，但漏了注册对应的 Worker，任务在 river_job 表里
 // 卡成 retryable，日志刷 "Unhandled job kind" 却不影响进程存活）。
@@ -70,11 +70,11 @@ func TestPeriodicTaskWorker_UnknownName_ReturnsError(t *testing.T) {
 	assert.Contains(t, err.Error(), "never-registered")
 }
 
-// WorkerDefaults.Timeout 返回 0,而 River 把 0 换成 JobTimeoutDefault
+// WorkerDefaults.Timeout 返回 0，而 River 把 0 换成 JobTimeoutDefault
 // （1 分钟）。走这个桥的周期任务是"遍历全部会话、每个会话一次 LLM 调用"
 // 的整表扫描（conversation-summary 每 5 分钟、conversation-preferences
-// 每 10 分钟）,1 分钟的上限必然把排在后面的会话整轮截断。所以这个 Worker
-// 必须真的覆写 Timeout，返回 0 就等于没覆写,只能靠运维从"job 记成
+// 每 10 分钟），1 分钟的上限必然把排在后面的会话整轮截断。所以这个 Worker
+// 必须真的覆写 Timeout，返回 0 就等于没覆写，只能靠运维从"job 记成
 // completed 但日志刷 context deadline exceeded"里反推。
 func TestPeriodicTaskWorker_Timeout_OverridesRiverDefault(t *testing.T) {
 	worker := NewPeriodicTaskWorker(NewRiverScheduler())
@@ -95,12 +95,12 @@ func TestRegisterPeriodic_PanicsBeforeSetClient(t *testing.T) {
 	})
 }
 
-// issue #129 的队列路由：周期任务进哪条队列由【插入时】的 InsertOpts 决定，
+// issue #129 的队列路由：周期任务进哪条队列由插入时：的 InsertOpts 决定，
 // 而 InsertOpts 为 nil 时 River 会退回默认队列（rivercommon.QueueDefault）。
 // 那样维护任务就和单份上限 30 分钟的文档处理抢同一批 worker 名额：任务
 // 没失败，只是被推迟几小时，日志和界面都看不出异样。
 //
-// 【为什么这条测试值得写】它断言的是一个常量对常量式的决定，看着很薄，
+// 为什么这条测试值得写：它断言的是一个常量对常量式的决定，看着很薄，
 // 但它是唯一能在不接真库的前提下看见"路由有没有生效"的地方
 // （RegisterPeriodic 需要真 river.Client，见 scheduler_integration_test.go）。
 // 退回 nil 是无症状的，必须有东西拦住。

@@ -73,7 +73,7 @@ func TestRunStatus_CanTransition(t *testing.T) {
 func TestRunStatus_IsTerminal(t *testing.T) {
 	assert.False(t, RunPending.IsTerminal())
 	assert.False(t, RunRunning.IsTerminal())
-	// 【interrupted 不是终态】它是恢复的入口状态，把它判成终态，
+	// interrupted 不是终态，它是恢复的入口状态，把它判成终态，
 	// 整条 M4-C 的恢复就没有起点了。
 	assert.False(t, RunInterrupted.IsTerminal())
 
@@ -86,7 +86,7 @@ func TestRunStatus_IsTerminal(t *testing.T) {
 // issue #63：工具效果账本
 // ════════════════════════════════════════════════════════════════
 
-// effectKey 必须只由 (工具名, 参数) 决定，同样的输入永远得到同样的键，
+// effectKey 必须只由 (工具名， 参数) 决定，同样的输入永远得到同样的键，
 // 否则恢复路径判断"这个效果做过没有"时每次都会得到不同的答案。
 func TestEffectKey_IsDeterministicAndArgumentSensitive(t *testing.T) {
 	args := json.RawMessage(`{"a":1,"b":2}`)
@@ -101,10 +101,10 @@ func TestEffectKey_IsDeterministicAndArgumentSensitive(t *testing.T) {
 	assert.NotEqual(t, EffectKey("ab", json.RawMessage(`c`)), EffectKey("a", json.RawMessage(`bc`)))
 }
 
-// 【issue #63 的验收标准本身】不写 resume 的跳过逻辑时，重放同一步必须
+// 这就是 issue #63 的验收标准本身：不写 resume 的跳过逻辑时，重放同一步必须
 // 撞上唯一约束，那个冲突就是"工具被重复执行了"的判据（项目文档 §9.5）。
 //
-// 【这条测试的价值在于它钉的是一个**会消失的信号**】正确的 resume 会让
+// 这条测试的价值在于它钉的是一个**会消失的信号**。正确的 resume 会让
 // 它消失（先查账本再决定跑不跑）；如果哪天有人把那个检查删掉，这条测试
 // 不会红，但它记录的判读方向会让审查者一眼看出问题。所以这里显式断言
 // "冲突真的会发生"，把它变成一条可执行的规格而不是一句注释。
@@ -170,7 +170,7 @@ func newResumeFixture(t *testing.T, tool Tool, schemaVersion int) (*Usecase, *fa
 	require.NoError(t, repo.InsertStep(context.Background(), nil, &Step{
 		ID: uuid.New(), RunID: run.ID, Seq: 1, Type: StepTypeLLM, Status: StepCompleted,
 	}))
-	// 【工具步骤必须是 running】它就是崩溃现场：这一步在调用之前落了库，
+	// 工具步骤必须是 running，它就是崩溃现场：这一步在调用之前落了库，
 	// 结果没来得及写回来。
 	step := &Step{
 		ID: uuid.New(), RunID: run.ID, Seq: 2, Type: StepTypeTool, Status: StepRunning,
@@ -210,7 +210,7 @@ func TestPrepareResume_RunningRun_IsRejected(t *testing.T) {
 	require.ErrorIs(t, err, platform.ErrConflict)
 }
 
-// 【issue #65 的核心】快照版本不匹配必须**明确拒绝**，而不是硬着头皮
+// issue #65 的核心是快照版本不匹配必须**明确拒绝**，而不是硬着头皮
 // 反序列化出一个半截状态。错误必须是有类型的（前端按它给出"重新发起"的
 // 提示），不能是一次反序列化崩溃。
 func TestPrepareResume_SchemaVersionMismatch_IsRejectedWithTypedError(t *testing.T) {
@@ -247,10 +247,10 @@ func (s *nonIdempotentTool) Invoke(ctx context.Context, args json.RawMessage) (j
 	return json.RawMessage(`{"ok":true}`), nil
 }
 
-// 【issue #61 的验收标准】标为 WRITE_NON_IDEMPOTENT 的假工具在 resume 时
+// issue #61 的验收标准：标为 WRITE_NON_IDEMPOTENT 的假工具在 resume 时
 // **不被**自动重放。
 //
-// 【为什么判据是"没被调用"而不是"返回了错误"】错误谁都能返回；这条要钉的是
+// 判据用"没被调用"而不是"返回了错误"，因为错误谁都能返回；这条要钉的是
 // 那个副作用**真的没发生**。所以用一个会计数的假工具，然后断言计数是 0。
 func TestPrepareResume_WriteNonIdempotentTool_IsNotReplayed(t *testing.T) {
 	invoked := 0
@@ -289,12 +289,12 @@ func TestPrepareResume_ReadOnlyTool_IsScheduledForReplay(t *testing.T) {
 		"重放必须复用**同一个 step 行**：效果账本的键是 (step_id, effect_key)，换一行就等于绕开了那道判据")
 }
 
-// 【崩溃表第二行里那个可区分的子情况】账本已提交 = 工具确实跑过了，
+// 崩溃表第二行里有一个可区分的子情况：账本已提交 = 工具确实跑过了，
 // 而它的结果没留下来。这时重放才是真正的重复执行，必须拒绝。
 func TestPrepareResume_EffectAlreadyApplied_IsRejected(t *testing.T) {
 	u, repo, run, step := newResumeFixture(t, NewCalculator(), CurrentStateSchemaVersion)
 
-	// 模拟"工具跑完、账本提交了、进程在写回结果之前被杀"。
+	// 模拟"工具跑完、账本提交了，进程在写回结果之前被杀"。
 	require.NoError(t, repo.RecordToolEffect(context.Background(), nil, step.ID,
 		EffectKey(step.ToolName, step.ToolArgs)))
 
@@ -306,7 +306,7 @@ func TestPrepareResume_EffectAlreadyApplied_IsRejected(t *testing.T) {
 
 // ── 拒绝之外：正常恢复要把没跑完的只读步骤重放掉 ──
 
-// 【#64 的核心路径】恢复时重放没走完的工具步骤，并把它的结果写回**同一行**。
+// #64 的核心路径是恢复时重放没走完的工具步骤，并把它的结果写回**同一行**。
 func TestResume_ReplaysPendingReadOnlyStep(t *testing.T) {
 	u, repo, run, step := newResumeFixture(t, NewCalculator(), CurrentStateSchemaVersion)
 
@@ -341,7 +341,7 @@ func TestResume_MarksInterruptedLLMStep(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, plan.interruptedLLMSteps, 1)
 
-	// 【只跑"标记 + 重放"那两段】Resume 的第三步要真的调模型，测试里没有
+	// 这里只跑"标记 + 重放"那两段，Resume 的第三步要真的调模型，测试里没有
 	// 模型可用，这里直接调用它内部的那两步，断言状态落库的形状。
 	for _, s := range plan.interruptedLLMSteps {
 		s.Status = StepInterrupted
@@ -537,7 +537,7 @@ func TestStart_IdempotencyKeyReusedWithDifferentInput_IsRejected(t *testing.T) {
 
 // newStartFixture 造一个可以跑 Start 的 Usecase。
 //
-// 【模型是"配置齐全但没有真实端点"的】Start 会在 runAgent 那一步失败，
+// 模型是"配置齐全但没有真实端点"的，Start 会在 runAgent 那一步失败，
 // 而那正好经过"建 run 行 → 发 run_started → 收尾"整条路径，
 // 本组测试关心的是这条路径的形状，不是模型输出。
 func newStartFixture(t *testing.T) (*Usecase, *fakeRepo, uuid.UUID, *fakeSink) {
@@ -624,7 +624,7 @@ func TestUpdateAgent_UpdatesFields(t *testing.T) {
 	assert.Equal(t, ag.CreatedAt, updated.CreatedAt, "created_at 不是配置，不该跟着改")
 }
 
-// 【校验与创建共用一份】建得了改不了的判据必须完全一致，各写一遍的话，
+// 校验与创建共用一份：建得了改不了的判据必须完全一致，各写一遍的话，
 // 不对称迟早会出现，而且不报错。
 func TestUpdateAgent_SharesValidationWithCreate(t *testing.T) {
 	u, _, _, _ := newStartFixture(t)
@@ -662,7 +662,7 @@ func TestUpdateAgent_NotFound(t *testing.T) {
 // 恢复时的 Step 编号（端到端验证发现的缺陷）
 // ════════════════════════════════════════════════════════════════
 
-// 【这个缺陷不会让"从头跑一次"的测试变红】恢复是接着一条已经有步骤的 run
+// 这个缺陷不会让"从头跑一次"的测试变红，恢复是接着一条已经有步骤的 run
 // 往下跑，如果 consumeEvents 从 1 重新编号，第一条 INSERT 就会撞上
 // agent_run_steps 的 UNIQUE (run_id, seq)，而那个失败只被记成一行日志
 // （轨迹写入不是致命路径），于是恢复跑出来的那几步**在轨迹里彻底消失**，
@@ -707,7 +707,7 @@ func TestResume_StepNumberingContinuesAfterExistingSteps(t *testing.T) {
 	assert.Len(t, seqs, 5, "不能有重复的 seq，重复的那条会被唯一约束拒掉、静默丢失")
 }
 
-// 【成功优先于取消标志】用户点取消的那一刻运行恰好跑完了，这时真正的
+// 成功优先于取消标志：用户点取消的那一刻运行恰好跑完了，这时真正的
 // 结果是一个完整的回答，把它记成 cancelled 是在说谎（前端会显示「已停止」，
 // 而这条运行的 output 是完整的）。
 //
@@ -728,7 +728,7 @@ func TestFinishRun_SuccessWinsOverCancelFlag(t *testing.T) {
 	assert.Equal(t, RunCompleted, repo.updates[0].to)
 }
 
-// 【用户点的取消推 done，不推 error】那条流是按客户端的要求结束的，不是出错。
+// 用户点的取消推 done，不推 error。那条流是按客户端的要求结束的，不是出错。
 // 推 error 帧的话，事后重订阅/重放这条 run 会看到一条 type 为 internal_error
 // 的帧（`context.Canceled` 不在 SSEErrorType 认的三档里），而它要说的事情
 // 其实只是"到此为止"。
@@ -807,7 +807,7 @@ func backgroundCtx() (context.Context, context.CancelFunc) {
 // 对抗性审查查出的四条（2026-09-22）
 // ════════════════════════════════════════════════════════════════
 
-// 【取消一条 interrupted 的 run 必须真的写下去】
+// 取消一条 interrupted 的 run 必须真的写下去。
 //
 // 状态机里 `interrupted → cancelled` 是一条合法的边（用户放弃一条没跑完的
 // 运行），但早先的 `Cancel` 只处理了两种情形：在途表里有它（signal + 等收尾），
@@ -828,7 +828,7 @@ func TestCancel_InterruptedRun_IsActuallyCancelled(t *testing.T) {
 	assert.Equal(t, RunCancelled, got.Status, "返回的必须是取消**之后**的状态")
 }
 
-// 【注册在途句柄必须早于把 run 标成 running】
+// 注册在途句柄必须早于把 run 标成 running。
 //
 // 这是恢复路径上的一个真实交错：先 CAS 再注册的话，中间有一段时间"库里是
 // running、在途表里没有它"。用户正好在这个窗口里点取消，`Cancel` 会走孤儿
@@ -842,7 +842,7 @@ func TestResume_RegistersInFlightHandleBeforeCAS(t *testing.T) {
 	registeredAtCAS := false
 	casSeen := false
 	repo.onCAS = func() {
-		// 【只看第一次 CAS】Resume 之后的收尾（finishRun）还会再 CAS 一次，
+		// 只看第一次 CAS：Resume 之后的收尾（finishRun）还会再 CAS 一次，
 		// 而那次发生在 beginExecution 之后，不加这一句的话，后一次会把
 		// 记录覆盖掉，测试对着一个必然为真的值断言（实测就是这样：
 		// 把顺序改回"先 CAS 再注册"，这条测试照样绿）。
@@ -864,7 +864,7 @@ func TestResume_RegistersInFlightHandleBeforeCAS(t *testing.T) {
 	assert.Nil(t, u.lookupRunning(run.ID), "收尾要把句柄摘掉")
 }
 
-// 【启动扫描返回的必须只是**这一次**改掉的行】
+// 启动扫描返回的必须只是**这一次**改掉的行。
 //
 // 早先是"改完再 SELECT 一次 status = interrupted"，那会把库里历史上所有被
 // 中断过的 run 都捞回来：一个跑了两周的库重启时，日志会把几周前的运行说成
@@ -893,7 +893,7 @@ func TestInterruptRunningRuns_ReportsOnlyThisSweep(t *testing.T) {
 	assert.Equal(t, RunInterrupted, got.Status)
 }
 
-// 【已经失败的 llm 轮次不该被恢复改写成 interrupted】
+// 已经失败的 llm 轮次不该被恢复改写成 interrupted。
 //
 // 它是已经落地的事实（错误文本也在那一行上）；恢复再去改它的状态，等于把
 // 轨迹里"这一轮失败了"抹掉、只留一段挂错状态的错误信息。
@@ -911,7 +911,7 @@ func TestPrepareResume_DoesNotRewriteFailedLLMStep(t *testing.T) {
 	assert.Empty(t, plan.interruptedLLMSteps, "failed 是终态事实，不该进「待标 interrupted」那一组")
 }
 
-// 【重建历史要带上原始序号】并行工具调用的结果是乱序到达的，所以恢复拼给
+// 重建历史要带上原始序号，因为并行工具调用的结果是乱序到达的，所以恢复拼给
 // 模型的历史必须按 seq 排，不能按"谁先被重放"。Seq 是排序的依据，它没被
 // 填上的话排序是空转的（全零，稳定排序等于不排）。
 func TestPrepareResume_CarriesOriginalSeqForOrdering(t *testing.T) {
@@ -941,7 +941,7 @@ func TestPrepareResume_CarriesOriginalSeqForOrdering(t *testing.T) {
 // replayFailsTool 是只读、允许重放、但这次重放会失败的工具，用来走通
 // "重放失败 → run 落 failed"这条路径。
 //
-// 【为什么必须是 ReadOnly + RetrySafe】其余组合会被 gateToolReplay 挡在
+// 必须是 ReadOnly + RetrySafe，其余组合会被 gateToolReplay 挡在
 // PrepareResume 那一步，根本走不到重放。
 type replayFailsTool struct{ stubTool }
 
@@ -954,7 +954,7 @@ func (s *replayFailsTool) Invoke(ctx context.Context, args json.RawMessage) (jso
 	return nil, errors.New("tool backend down")
 }
 
-// 【issue #108 的验收判据】重放失败 + 请求 ctx 已取消，run 最终必须落在 failed。
+// issue #108 的验收判据是重放失败 + 请求 ctx 已取消时 run 最终落在 failed。
 //
 // 恢复本身跑在一条 SSE 上，重放工具失败与客户端断开高度重合。ctx 一取消，
 // 原来那次 UPDATE 一条都不会执行、错误还被 `_ =` 丢掉，于是 run 停在

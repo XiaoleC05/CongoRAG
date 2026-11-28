@@ -36,7 +36,7 @@ func seedDocuments(d *testDeps, kbID uuid.UUID, n int) []*Document {
 	return docs
 }
 
-// 【这是分页最重要的一条】把每一页接起来，必须恰好等于全量：不重、不漏、
+// 这是分页最重要的一条：把每一页接起来，必须恰好等于全量：不重、不漏、
 // 顺序一致。任何一个"翻页漏一行"的实现都会在这里红。
 func TestListDocuments_PagesConcatenateToTheFullSet(t *testing.T) {
 	d := newFullTestUsecase()

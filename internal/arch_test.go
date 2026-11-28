@@ -1,18 +1,18 @@
 // Package internal 只承载 internal/ 的架构守卫测试（arch_test.go）。
 //
-// 【为什么是「只有一个测试文件的包」】守卫检查的是 internal/ 下所有一级包之间的
+// 这个包只有一个测试文件：守卫检查的是 internal/ 下所有一级包之间的
 // import 边，它不属于其中任何一个包：放进 knowledge 或 platform，等于让被检查者
 // 自己给自己打分；而新建 internal/arch/ 目录又要多一个非测试文件。Go 允许一个
 // 目录里只有 *_test.go（Go 1.26 实测：go test / go vet / go build ./... 都能正常
 // 处理），所以 internal/arch_test.go 是这件事的最小落点。
 //
-// 【为什么用 go/parser 而不是 go list 或「编译后看 import」】两道理由：
+// 用 go/parser 而不是 go list 或「编译后看 import」，有两条理由：
 //  1. 守卫读的是源码的静态事实，不该为了检查依赖方向去构建整个仓库。go/parser
 //     只读文件，不碰数据库、不碰网络，断网机器与没有 Docker 的本机都能跑；
 //  2. 重构期间源码可能暂时编译不过（正在挪文件、正在改签名），但这个守卫仍然
 //     应该能回答「依赖方向有没有被破坏」，基于类型信息的实现做不到这一点。
 //
-// 【测试自身不依赖数据库/网络】：输入只有仓库里的 .go 文件 AST 和 go.mod 的
+// 测试自身不依赖数据库和网络：输入只有仓库里的 .go 文件 AST 和 go.mod 的
 // module 行。没有任何 HTTP 调用，也不碰 pgx 或 testcontainers。找不到仓库根时跳过并说明
 // （见 guardRepoRoot），而不是猜一个目录去扫，扫错层的守卫会静默失效。
 package internal
@@ -46,7 +46,7 @@ const (
 
 // allowedInternalEdges 是「internal 包依赖方向表」的可执行版本。
 //
-// 【为什么是显式边表，而不是层级数字】README 的「依赖方向」只写了三条原则
+// 用显式边表而不是层级数字，因为 README 的「依赖方向」只写了三条原则
 // （业务包不 import gin、不知道 HTTP 状态码，port 由消费方声明，装配根只有两个），
 // ADR-001 引用的「代码架构设计 §2.1 方向表」在仓库里没有落成文件。把每条允许
 // 的边单独写出来，失败信息才能指出「哪条边不请自来、该去哪解释」；换成层级
@@ -104,7 +104,7 @@ var allowedInternalEdges = map[string][]string{
 
 // directionException 是「结构上打破方向表、当前有意保留」的一条边。
 //
-// 【白名单不是偷懒】agent→conversation 不是随手写的：agent 的 Start/consumeEvents/
+// 白名单不是偷懒：agent→conversation 不是随手写的，agent 的 Start/consumeEvents/
 // Resume 全都要用 conversation.EventSink 与 conversation.Event 这对 SSE 边界类型
 // （agent/usecase.go 共 11 处）。conversation 是会话流的产出方、agent 是运行流的
 // 产出方，两条流最终都由 apps/api 的 sseSink 转发，共享的是流式协议的形状，
@@ -144,7 +144,7 @@ var documentedDirectionExceptions = []directionException{
 
 // ginAllowedImporters 是 internal 里允许 import gin 的包。
 //
-// 【为什么只有 platform 例外】README 的「依赖方向」写着「业务包不 import gin」，
+// 只有 platform 例外，因为 README 的「依赖方向」写着「业务包不 import gin」，
 // 而 platform 恰恰是 Gin 中间件（OriginCheck/Recovery/RequestID）、RFC 7807
 // Problem 与 SSE 错误分类的实现处，它是 internal 与 HTTP 框架的唯一边界。
 // 这条例外应当在 R1 的文档更新里写进 README/ADR，否则文档与实际互相打脸。
@@ -156,7 +156,7 @@ var ginAllowedImporters = map[string]string{
 
 // httpStatusAllowedImporters 是允许使用 net/http 状态码常量的包。
 //
-// 【判据是「状态码语义」，不是「import 了 net/http」】arxiv/llm/pdfparse 是出网
+// 判据是「状态码语义」，与「import 了 net/http」无关。arxiv/llm/pdfparse 是出网
 // HTTP 客户端：它们必须看 resp.StatusCode 才知道上游成功没有，那是客户端语义，
 // 不是本服务 API 的状态码。platform 是状态码的唯一映射点（Classify/中间件/
 // Problem）。业务包把错误往上抛 sentinel，由 apps/api 交给 platform 映射成
@@ -243,7 +243,7 @@ func guardRepoRoot(t *testing.T) string {
 
 // repoRootFrom 判断 dir 是不是本仓库根。
 //
-// 【为什么还核对 go.mod 的 module 行】「有 internal 目录」不足以确认：monorepo
+// 还要核对 go.mod 的 module 行，因为「有 internal 目录」不足以确认：monorepo
 // 里任何一层都可能有个叫 internal 的目录，扫错层会让守卫静默失效。
 func repoRootFrom(dir string) (string, bool) {
 	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
@@ -279,7 +279,7 @@ func listInternalPackages(t *testing.T, root string) []string {
 
 // parseProductionPackages 解析 internal/<pkg> 下所有非测试 .go 文件。
 //
-// 【只扫生产文件】*_test.go 可以 import gin/httptest/testdb 等测试专用依赖，
+// 只扫生产文件：*_test.go 可以 import gin/httptest/testdb 等测试专用依赖，
 // 它们不进发布产物；守卫要守的是「产品代码有没有把框架/状态码/测试依赖带进
 // internal」。测试文件自己的依赖由 go test 的编译约束管。
 func parseProductionPackages(t *testing.T, fset *token.FileSet, root string) map[string][]parsedGoFile {
@@ -407,7 +407,7 @@ type httpStatusUsage struct {
 // httpStatusUses 在单个文件里找 http.StatusXxx 形态的选择表达式，并标出
 // 它落在哪个函数里。
 //
-// 【为什么只看 SelectorExpr 的文本形状】守卫不需要类型信息：这个仓库里
+// 只看 SelectorExpr 的文本形状，因为守卫不需要类型信息：这个仓库里
 // net/http 的本地名不会和局部变量重名（真重名时极少数误报也只会让人来看一眼，
 // 代价远低于为了让守卫用 go/types 而强依赖整个仓库可编译）。
 func httpStatusUses(t *testing.T, parsed parsedGoFile, localNames []string) []httpStatusUsage {
@@ -576,7 +576,7 @@ func TestArchDependencyDirection(t *testing.T) {
 			key.from, strings.Join(allowedInternalEdges[key.from], ", "), key.to))
 	}
 
-	// 【白名单必须仍是真实存在的边】消掉一条边却忘了删白名单，守卫的覆盖面
+	// 白名单必须仍是真实存在的边。消掉一条边却忘了删白名单，守卫的覆盖面
 	// 会被一条「不存在的例外」慢慢撑大；过期条目本身要触发失败。
 	for _, ex := range documentedDirectionExceptions {
 		if !usedExceptions[edgeKey{ex.from, ex.to}] {
@@ -631,7 +631,7 @@ func TestArchInternalPackagesDoNotImportGin(t *testing.T) {
 // TestArchBusinessPackagesDoNotKnowHTTPStatus 断言 internal 一级包的生产代码里，
 // 除 platform 与出网客户端（arxiv/llm/pdfparse）外，不出现 http.StatusXxx。
 //
-// 【为什么这条比「禁止 import net/http」更准确】arxiv/llm/pdfparse 必须 import
+// 这条比「禁止 import net/http」更准确：arxiv/llm/pdfparse 必须 import
 // net/http 才能发出网请求，也当然要看 resp.StatusCode；被判违规的是「用状态码
 // 表达本服务 API 语义」的写法（典型：给 SSE 帧或返回值挑 400/409）。
 func TestArchBusinessPackagesDoNotKnowHTTPStatus(t *testing.T) {
@@ -757,8 +757,8 @@ func TestArchTestdbIsOnlyImportedFromTests(t *testing.T) {
 
 // TestArchScannerSeesAllPackages 是扫描器的自检。
 //
-// 【为什么必须有这条】守卫类测试最危险的失效方式，是扫描器坏了却给出「零违规」。
-// 定位目录失败、前缀写错、ReadDir 行为变化，都会走到这个结局。
+// 必须有一条这样的自检，因为守卫类测试最危险的失效方式，是扫描器坏了却给出「零违规」。
+// 定位目录失败、前缀写错与 ReadDir 行为变化，都会走到这个结局。
 // 这里断言：至少发现 8 个一级包、README 列出的八个业务包都在、每个包至少
 // 一个生产文件，任何一项不成立，另外三条守卫就不可信。
 func TestArchScannerSeesAllPackages(t *testing.T) {

@@ -3,17 +3,17 @@ import { defineConfig, devices } from '@playwright/test'
 /**
  * 浏览器端到端测试（R5）。
  *
- * 【为什么它是独立的测试层，而不是塞进 vitest】jsdom 跑不了真实浏览器：
+ * 为什么它是独立的测试层，而不是塞进 vitest：jsdom 跑不了真实浏览器：
  * 滚动溢出、focus 转移、Radix 的 portal/动画、PDF canvas 这些都不存在。
  * R4 的截图脚本已经证明"真浏览器 + 全 mock 接口"能覆盖这些，这里把它
  * 固化成可复跑的测试，并接进 CI。
  *
- * 【不依赖 api / 数据库 / 模型 Key】所有 /api/v1/** 请求都由
+ * 不依赖 api / 数据库 / 模型 Key：所有 /api/v1/** 请求都由
  * e2e/fixtures.ts 的 page.route 拦截并返回契约形状的 fixture；
  * 外部域名一律 abort（见 fixtures 里的注释）。所以 CI 不需要 Postgres、
  * 不需要任何 Key，测试也不花钱。
  *
- * 【workers: 1】只有一个 webServer（:5188），多 worker 会并行复用同一实例；
+ * workers: 1：只有一个 webServer（:5188），多 worker 会并行复用同一实例；
  * 单 worker 换来的是"失败可复现"，而这套用例总共几十秒，不值得并行。
  */
 export default defineConfig({

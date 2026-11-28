@@ -4,12 +4,12 @@ import type { ConsoleMessage, Page } from '@playwright/test'
 /**
  * E2E 的公共底座：契约形状的 fixture + 全量 API mock + 错误收集。
  *
- * 【数据形状从哪来】全部照 `packages/api-client/src/schema.d.ts`（也就是
+ * 数据形状从哪来：全部照 `packages/api-client/src/schema.d.ts`（也就是
  * contracts/openapi.yaml）抄，字段一个不少。这一点是刻意的：mock 数据如果
  * 只有"页面用到的那几个字段"，某天组件开始读一个新字段时 E2E 会静默显示
  * undefined，而在真实后端上却是好的，那样的 E2E 会给人虚假的安全感。
  *
- * 【外部请求一律 abort】页面里没有外部字体/图片，但 `@fontsource` 与
+ * 外部请求一律 abort：页面里没有外部字体/图片，但 `@fontsource` 与
  * 开发服务器的 preload 之外，任何第三个域名的请求都说明有东西偷偷加了
  * 外链。abort 之后它会作为 console error 出现在用例里（见 consoleErrors），
  * 这正是我们要的：E2E 不允许依赖公网。
@@ -198,7 +198,7 @@ const REFERENCES = [
 /**
  * 一份**最小但合法**的 PDF（1 页，一行业务文本）。
  *
- * 【为什么在代码里生成而不是提交一个二进制】fixture 只要能被 pdf.js 解析、
+ * 为什么在代码里生成而不是提交一个二进制：fixture 只要能被 pdf.js 解析、
  * 能渲染出一页，就足够验证阅读器的工具栏/窄屏抽屉/无溢出；真实论文的
  * 3MB 二进制进仓库没有意义。xref 的字节偏移必须逐项算对，所以这里用
  * "按顺序写、记录偏移"的方式生成，而不是手写一段常量字符串。
@@ -255,7 +255,7 @@ export type MockApiResult = {
 /**
  * 把整个 /api/v1/** 接管掉，并 abort 所有非本机请求。
  *
- * 【返回值里的 unmatched 很重要】漏 mock 的接口默认返回 404 Problem，
+ * 返回值里的 unmatched 很重要：漏 mock 的接口默认返回 404 Problem，
  * 页面会显示错误态，但"错误态也有 h1"，用例可能照样绿。所以把未命中的
  * key 收集起来、由用例显式断言为空：新页面加了接口而 fixture 没跟上时，
  * 失败信息会直接给出那个 URL。
@@ -327,7 +327,7 @@ export async function expectLoaded(page: Page): Promise<void> {
 /**
  * 断言没有水平溢出。
  *
- * 【为什么是 scrollWidth - clientWidth 而不是看 scrollWidth > innerWidth】
+ * 为什么是 scrollWidth - clientWidth 而不是看 scrollWidth > innerWidth
  * 桌面端可能出竖向滚动条（clientWidth 已扣掉它）；用 innerWidth 比会在
  * 差 15px 的时候误报。阈值留 1px 给亚像素舍入。
  */

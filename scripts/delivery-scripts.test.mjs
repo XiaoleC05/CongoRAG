@@ -1,13 +1,13 @@
 // delivery-scripts.test.mjs：upgrade / rollback / release 的冒烟门禁（issue #104 / #105）。
 //
-// 【为什么是"跑到某一步的报错"而不是完整跑一遍】这三条路径的完整执行需要一台
+// 为什么是"跑到某一步的报错"而不是完整跑一遍：这三条路径的完整执行需要一台
 // Docker、一个跑着的 congorag-api（带导进来的镜像）和一份真备份，CI 上没有，
 // 而"平时不跑、跑的时候不能错"恰恰是它们的性质：脚本被原样拷进启动包，唯一的
 // 执行机会是用户的机器。所以这里卡的是**语法、模块导入与参数名，以及出错时的
 // 那句话**：参数改了名 / delivery-lib 少导出一个函数 / rollback 又用未捕获的
 // 异常收场，都会在这里红，而且每条断言都对着用户实际会看到的那一行。
 //
-// 【为什么不用 issue 原文里那条命令】原文建议 CI 跑
+// 为什么不用 issue 原文里那条命令：原文建议 CI 跑
 // `node scripts/upgrade.mjs --dir deployments/startup --dry-run`，并注明"纯打印、
 // 不碰容器"。实际不是：`--dry-run` 分支排在"读正在跑的容器 / 查镜像是否在本地 /
 // 探测 postgres 是否在跑"之后，这些都要真 Docker 和一套活着的环境才能过。
@@ -15,7 +15,7 @@
 // 容器名**逼到同一个分支，覆盖的是原文真正想覆盖的东西（参数与语法），
 // 而且不依赖 Docker。
 //
-// 【dry-run 的"不写东西"也在这里钉住】每次调用之后都核对夹具目录没多出任何文件。
+// dry-run 的"不写东西"也在这里钉住：每次调用之后都核对夹具目录没多出任何文件。
 
 import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 
-// 【用完就删】每个用例都会铺一个假启动包 / 假仓库，跑一次留下十几个临时目录
+// 用完就删：每个用例都会铺一个假启动包 / 假仓库，跑一次留下十几个临时目录
 // 在别人的 Temp 里不合适。删失败也不影响结论，所以不关心它的报错。
 const created = []
 after(() => {
@@ -122,7 +122,7 @@ test('upgrade.mjs：参数面能走通到前置检查，且报错点名了容器
   const dir = packageDir()
   const before = snapshot(dir)
 
-  // 【为什么用"不可能存在的容器名"】imageOf 读不到镜像时脚本会以一句明确的
+  // 为什么用"不可能存在的容器名"：imageOf 读不到镜像时脚本会以一句明确的
   // 话停下，而这条路**不依赖 Docker 在不在**（docker 命令失败与容器不存在
   // 都归成 null）。于是它成了一个不需要 Docker 的门禁：脚本能加载、
   // delivery-lib 的导出都在、--dir/--api 还认、.env 还被读到。
@@ -203,7 +203,7 @@ test('rollback.mjs：--backup 指到损坏的清单，同样是可操作的报�
 /**
  * 一个自带坏 origin 的假仓库。
  *
- * 【origin 指向一个不存在的路径】这样远端**一定**不可达：dry-run 只要真去
+ * origin 指向一个不存在的路径：这样远端**一定**不可达：dry-run 只要真去
  * ls-remote，就会以 git 的报错退出，那正是 issue #105 的症状。它同时保证了
  * 这个用例不会联网（本地路径立刻失败，不产生任何网络流量）。
  */
@@ -232,14 +232,14 @@ function releaseRepo({ tag } = {}) {
   return dir
 }
 
-// 【两个 token 都清空】不然 readToken 会读到这个 shell 里的 GITHUB_TOKEN，
+// 两个 token 都清空：不然 readToken 会读到这个 shell 里的 GITHUB_TOKEN，
 // 输出就随环境变了。dry-run 本来也不该用凭据。
 const NO_TOKEN = { GITHUB_TOKEN: '', GH_TOKEN: '' }
 
 test('release.mjs：远端不可达时 --dry-run 仍然成功，且说明远端的 tag 没查 (#105)', { skip: !hasGit && '没装 git' }, () => {
   const dir = releaseRepo()
 
-  // 【反向对照】先证明这个 origin 真的不可达。少了这一步，就算 dry-run 去查了
+  // 反向对照：先证明这个 origin 真的不可达。少了这一步，就算 dry-run 去查了
   // 远端、而远端恰好能连上，这个用例也会"通过"，那就什么都没证明。
   let remoteOk = true
   try {

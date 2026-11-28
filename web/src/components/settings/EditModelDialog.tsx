@@ -37,7 +37,7 @@ const inlineOnly = (err: unknown) =>
  * 编辑一个模型条目（issue #83 的"能新增 / 编辑 / 删除模型，能回看并修改
  * capabilities"）。
  *
- * 【能改什么、不能改什么，是契约定的，不是这个表单定的】
+ * 能改什么、不能改什么，是契约定的，不是这个表单定的
  *   - 能改：模型名（仅 chat）、capabilities、上下文窗口、最大输出、tokenizer。
  *   - 不能改：`kind` 与所属 provider（改它等于换了一个模型，该新建一条）；
  *     **embedding 模型的模型名**，向量列的维度是按那个名字探测出来并
@@ -45,10 +45,10 @@ const inlineOnly = (err: unknown) =>
  *     对不上。要换 embedding 模型，走那条会清空重建的流程（设置页的
  *     "新增接入"里有）。
  *
- * 【为什么把不能改的那项渲染成 disabled，而不是不渲染】用户需要看到
+ * 为什么把不能改的那项渲染成 disabled，而不是不渲染：用户需要看到
  * "这个模型叫什么"才能确认自己没点错行。藏起来反而让他回头去对别的格子。
  *
- * 【初始值从 props 读，靠 key 重新挂载来刷新】§8：不要用 useEffect 监听
+ * 初始值从 props 读，靠 key 重新挂载来刷新：§8：不要用 useEffect 监听
  * open 再 setState（多一次渲染，oxlint 的 react(set-state-in-effect) 也会报）。
  * 调用方每次都换 key，所以这里 useState 的初始值就是"这一次打开时的真实值"。
  */
@@ -87,7 +87,7 @@ export function EditModelDialog({ model, onOpenChange }: Props) {
       {
         id: model.id,
         body: {
-          // 【整体替换，不是字段级合并】契约里这五个字段全部 required，
+          // 整体替换，不是字段级合并：契约里这五个字段全部 required，
           // 语义是"用我给的这一份替换掉原来的"。哪些不给人改的（embedding
           // 的名字），就把当前值原样回传，注意不是空串：禁用输入框在表单里
           // 仍然带着 value，回传空串会被服务端当成"要把名字改成空的"。
@@ -175,7 +175,7 @@ export function EditModelDialog({ model, onOpenChange }: Props) {
                     推理模型
                   </label>
                 </div>
-                {/* 【这一位为什么要提醒】它真的参与门控：模型没声明工具调用、
+                {/* 这一位为什么要提醒：它真的参与门控：模型没声明工具调用、
                     而 Agent 要用工具时，创建和运行都会被拒（issue #38）。 */}
                 <p className="text-muted-foreground text-xs">
                   取消勾选「支持工具调用」会让依赖工具的 Agent 创建和运行被拒。

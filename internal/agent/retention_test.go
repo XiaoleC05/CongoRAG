@@ -139,7 +139,7 @@ func effectRecorded(t *testing.T, repo *fakeRepo, stepID uuid.UUID) bool {
 	return applied
 }
 
-// 【本文件最要紧的一条】被中断的 run，账本无论多旧都不能删。
+// 本文件最要紧的一条：被中断的 run，账本无论多旧都不能删。
 //
 // 恢复入口只接受 interrupted 的 run（ADR-007），而它可能在任何时候被点，
 // 一条三天前被中断的 run 今天照样能恢复。账本一旦被按时间删掉，

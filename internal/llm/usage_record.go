@@ -19,7 +19,7 @@ const usageWriteTimeout = 5 * time.Second
 
 // usageRecorder 是适配器记账需要的最小上下文：往哪记、记给谁。
 //
-// 【为什么做成值类型挂在适配器上，而不是让适配器每次去查】provider 与 model
+// 为什么做成值类型挂在适配器上，而不是让适配器每次去查：provider 与 model
 // 的 uuid 在构造适配器时就已经解析好了（见 registry.Chat / Embedder），
 // 调用时再查一遍是白跑。
 type usageRecorder struct {
@@ -32,20 +32,20 @@ type usageRecorder struct {
 
 // enabled 报告这个 recorder 是否可用。
 //
-// 【为什么允许它不可用】装配时没传 UsageRepo（测试里常见）不该让适配器
+// 为什么允许它不可用：装配时没传 UsageRepo（测试里常见）不该让适配器
 // 崩掉，记账是观测，缺了它对话仍然要能跑。
 func (r usageRecorder) enabled() bool { return r.repo != nil && r.db != nil }
 
 // record 落一行用量。
 //
-// 【同步写，但脱离请求 ctx】两个理由：
+// 同步写，但脱离请求 ctx：两个理由：
 //   - 不阻塞用户：写入发生在"这次调用已经结束"之后（流式路径上就是收到
 //     最后一个 chunk、或者 Close 的时候），用户等待的 token 流已经走完。
 //   - 不能因为主流程失败而丢：客户端断开时请求 ctx 已经被取消，pgx 用
 //     已取消的 ctx 连连接都拿不到。context.WithoutCancel 保留值（比如
 //     注入的 message_id）但去掉取消。
 //
-// 【失败只记日志、绝不上抛】记账是观测，不是业务正确性的一部分；一次记账
+// 失败只记日志、绝不上抛：记账是观测，不是业务正确性的一部分；一次记账
 // 失败不该让用户看不到回答。代价是"记账一直在失败"只会出现在日志里，
 // 所以日志里带上 provider/model/kind，方便 grep。
 func (r usageRecorder) record(ctx context.Context, promptTokens, completionTokens int) {
@@ -88,7 +88,7 @@ type usageMessageKey struct{}
 // WithUsageMessage 把这条 assistant 消息的 id 放进 ctx，记账时写进
 // token_usage.message_id。
 //
-// 【为什么走 ctx 而不是加参数】记账发生在适配器内部（Recv / Generate），
+// 为什么走 ctx 而不是加参数：记账发生在适配器内部（Recv / Generate），
 // 那里拿不到调用方的消息 id，把消息 id 加进 llm.Message 会让线路类型认识
 // 数据库实体（port.go 明确说过它不是一回事）。ctx 值在这个项目里有先例：
 // platform.RequestIDFrom。

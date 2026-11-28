@@ -2,21 +2,21 @@
 /**
  * 崩溃探针（issue #62）。
  *
- * 制造一次**真实**的崩溃：在一轮 Agent 执行跑到一半时，给 api 进程一记
+ * 制造一次真实的崩溃：在一轮 Agent 执行跑到一半时，给 api 进程一记
  * 不可捕获的 SIGKILL，然后读库，看崩溃现场留下了什么。用途是给 M4-C 的
  * Resume 准备一份"生效之前"的对照基线，没有它，resume 只能用单测构造
  * 状态来验证，而那些单测构造的正是你想要证明的东西。
  *
- * 【为什么不能用 Ctrl-C 冒充崩溃】
+ * Ctrl-C 不能冒充崩溃。
  *   · `docker compose up -d` 下 Ctrl-C 只影响发起它的那个终端，碰不到容器；
  *   · 就算 api 跑在前台，Ctrl-C 走的是 SIGINT，而 v3.0 已经实现了优雅退出
  *     （拒新请求 → 排空 SSE → worker 留收尾时间），那条路径会把它该写的
- *     终态写完再退，**恰好绕开 resume 要处理的所有情况**。
+ *     终态写完再退，恰好绕开 resume 要处理的所有情况。
  * 所以这里只用 SIGKILL（Windows 上是 taskkill /F），它不可捕获、不给进程
  * 任何 run 收尾的机会，进程地址空间直接消失。
  *
- * 【杀谁：两种形态都支持，判据完全相同】
- * 仓库里 api 现在**不在容器里**（deployments/docker/docker-compose.yml 只起
+ * 杀谁：两种形态都支持，判据完全相同。
+ * 仓库里 api 现在不在容器里（deployments/docker/docker-compose.yml 只起
  * PostgreSQL，api 用 `make dev` 跑在宿主机上），而交付形态（启动包）里 api 在
  * 容器里。两种形态都得能制造崩溃，所以这里都实现了：
  *   · `docker:<容器名>` → `docker kill -s KILL <容器名>`
@@ -24,7 +24,7 @@
  * 不指定就自动探测：先看有没有名为 congorag-api 的容器在跑，有就走容器那条，
  * 否则找监听 api 端口的宿主机进程。
  *
- * 【两种形态为什么是等价的】SIGKILL 与 taskkill /F 都不可被捕获、都不会给
+ * 两种形态是等价的，因为 SIGKILL 与 taskkill /F 都不可被捕获、都不会给
  * 目标进程任何清理机会，`docker kill -s KILL` 做的事就是把 SIGKILL 发给容器
  * 里的主进程，和直接对那个 pid 发 SIGKILL 是同一件事，只是多了一步转发。
  * 有差别的地方只有两处，都不影响判据：容器会留下一个 Exited 状态的容器对象
@@ -37,7 +37,7 @@
  *   node scripts/crash-probe.mjs --record backups/crash-baseline.md
  *   node scripts/crash-probe.mjs --help
  *
- * 【它需要什么】api 在跑（`make dev` 或启动包的 api 容器）、PostgreSQL 在跑、
+ * 运行前提是 api 在跑（`make dev` 或启动包的 api 容器）、PostgreSQL 在跑、
  * 库里至少有一个 Agent、以及一个可用的 chat 模型，因为"跑到一半"必须真有一个
  * 在跑的 run。没有 chat 模型时 GET /api/v1/agents 还在，但 POST .../runs 会在
  * 落库之前就被拒（见 internal/agent/usecase.go 的 requireToolCapability：
@@ -135,7 +135,7 @@ async function sleep(ms) {
 
 // ── 数据库（走容器，不走 PATH）───────────────────────────────────
 //
-// 【为什么不直接用 psql】本机没有 psql（`pg_dump`/`psql` 都不在 PATH 里），
+// 不直接用 psql，因为本机没有 psql（`pg_dump`/`psql` 都不在 PATH 里），
 // 能用的那一个是 PostgreSQL 容器里的。这和 scripts/upgrade.mjs 里
 // "pg_dump 走容器"是同一个理由、同一个做法。
 //
@@ -172,7 +172,7 @@ function stepsOf(runId) {
 /**
  * 解析出这次要杀的进程标识。
  *
- * 【自动探测的顺序有意义】先看容器、再看端口。反过来不行：容器形态下
+ * 自动探测的顺序有意义：先看容器、再看端口。反过来不行，容器形态下
  * 宿主机上也有一份监听（Docker Desktop 的端口转发进程在听 3210），
  * 先看端口会杀到那个转发进程，容器里的 api 毫发无损，探针会以为
  * "杀掉了"，然后读到一份根本没崩的现场。
@@ -267,7 +267,7 @@ info(`杀法      ${killedWith}`)
 info(`时机      第 ${step} 步跑到一半（current_step >= ${step - 1} 且 run 仍是 running）`)
 
 // 0. 前置检查：数据库连得上吗
-// 【必须先查这一步】判据全靠读库，库不通的话后面每一条断言都会以
+// 必须先查这一步：判据全靠读库，库不通的话后面每一条断言都会以
 // "命令执行失败"的形式炸出来，而不是以"判据不成立"的形式，两类失败
 // 要能分开看。
 try {
@@ -300,7 +300,7 @@ info(`用 Agent  ${agent.name}（${agent.id}）`)
 const before = latestRun()
 info(`动手前的最后一条 run：${before ? `${before.id} status=${before.status} current_step=${before.currentStep}` : '（一条都没有）'}`)
 
-// 4. 发起 run，**不 await 它跑完**，这正是重点：我们要在它跑到一半时杀掉进程。
+// 4. 发起 run，不 await 它跑完，这正是重点：我们要在它跑到一半时杀掉进程。
 //    SSE 连接被硬杀打断时 fetch 会抛，那是预期内的，单独 catch 掉。
 let sseError = null
 const runRequest = fetch(`${apiBase}/api/v1/agents/${agent.id}/runs`, {
@@ -323,7 +323,7 @@ runRequest
 
 // 5. 轮询库，等第 N 步"已经开始、还没落库"的那一刻。
 //
-// 【为什么要轮询库而不是等 SSE 的某一帧】库才是判据的载体：崩溃之后
+// 轮询库而不是等 SSE 的某一帧，因为库才是判据的载体：崩溃之后
 // SSE 连接已经没了，能回答"run 停在哪一步"的只有 agent_runs /
 // agent_run_steps 两行。用同一个数据源做触发和判据，才不会出现
 // "按 SSE 判它开始了、按库判它没开始"这种自相矛盾。
@@ -366,7 +366,7 @@ await sleep(SETTLE_MS)
 
 // 8. 读崩溃现场。
 //
-// 【为什么查 length(output) 而不是 output 本身】`-tA` 输出是按行的，而
+// 查 length(output) 而不是 output 本身：`-tA` 输出是按行的，而
 // output 是多行文本，直接取它会把一条记录拆成好几行，后面按 '|' 切就全乱了。
 // 长度在这里就够了：它回答的是"崩溃时已经流出去多少内容"，而这段内容
 // 正是 resume 该复用、不该重生成的那部分。
@@ -379,18 +379,18 @@ const inFlightSeq = afterRun.currentStep + 1
 
 // ── 判读 ────────────────────────────────────────────────────────
 //
-// 【判据只描述"崩溃现场必须长什么样"，不描述实现细节】issue #62 的验收原文
+// 判据只描述"崩溃现场必须长什么样"，不描述实现细节。issue #62 的验收原文
 // 写的是「run 停在 running、该 step 没落库」，那是照着当时的实现写的，
-// 当时 InsertStep 只在**一轮结束时**调用（internal/agent/usecase.go 的
+// 当时 InsertStep 只在一轮结束时调用（internal/agent/usecase.go 的
 // closeLLMStep），所以崩溃只可能让某一步整条缺失。
 //
-// 后来 Step 的落库时机变了（改成在一轮**开始**时就写一行 running），同样的
+// 后来 Step 的落库时机变了（改成在一轮开始时就写一行 running），同样的
 // 崩溃于是留下"一条停在 running 的 step"而不是"整条缺失"。两条都不违反
 // "崩溃现场"的定义，所以下面 B 同时接受这两种形态、并把实际观察到的是
-// 哪一种**打印出来**，那正是基线记录要留的东西。
+// 哪一种打印出来，那正是基线记录要留的东西。
 //
 // 这样写还有一层好处：哪天落库时机再变，探针不会开始报假警。真正会变红的
-// 只有"崩在半途的那一步被记成了 completed"这种**语义**上的错误。
+// 只有"崩在半途的那一步被记成了 completed"这种语义上的错误。
 
 const inFlight = steps.find((s) => s.seq === inFlightSeq)
 const inFlightShape = inFlight ? `已落库，停在 ${inFlight.status}` : '整条缺失'
@@ -403,7 +403,7 @@ const checks = [
   },
   {
     name: `B. 在飞的第 ${inFlightSeq} 步没有 completed 记录`,
-    // 【这一条是崩溃的定义】进程在半途消失，那一步就不可能被标记成完成。
+    // 这一条是崩溃的定义：进程在半途消失，那一步就不可能被标记成完成。
     // 它要么整条缺失（落库时机在轮末），要么停在 running（落库时机在轮首）。
     ok: !inFlight || inFlight.status !== 'completed',
     got: inFlightShape,
@@ -445,7 +445,7 @@ if (!allOk && verify) {
 }
 
 console.log('\n这次抓到的就是 resume 要处理的那类现场：run 行停在 running，在飞的那一步没有完成记录。')
-// 【为什么强调"读在重启之前"】崩溃现场是一个**瞬时**状态。探针刻意在杀掉
+// 强调"读在重启之前"，因为崩溃现场是一个瞬时状态。探针刻意在杀掉
 // 进程之后、重启任何东西之前读库，一旦 api 重新起来，恢复入口（如果已经
 // 实现）就会把这些行扫走（实测：上次留下的 running 行在下一次 api 启动时
 // 变成了 interrupted）。晚一步读，拿到的已经是恢复后的结果。
@@ -457,7 +457,7 @@ process.exit(0)
 
 // ── 基线记录 ────────────────────────────────────────────────────
 //
-// 【为什么要有这个渲染】issue #62 要求"在还没写 resume 之前先跑一次并记录
+// 要有这个渲染：issue #62 要求"在还没写 resume 之前先跑一次并记录
 // 输出，作为 resume 生效前后的对照基线"。记录必须自带当时的上下文（哪条
 // 命令、哪个 commit、哪个时机），否则几个月后没人能判断两次记录的差异是
 // 代码变了还是跑法变了。

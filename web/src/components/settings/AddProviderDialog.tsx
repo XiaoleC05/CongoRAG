@@ -35,12 +35,12 @@ const inlineOnly = (err: unknown) =>
 /**
  * 新增一条模型接入（issue #83）。
  *
- * 【为什么叫"接入"而不是"模型"】契约里 `POST /api/v1/providers` 一次要传
+ * 为什么叫"接入"而不是"模型"：契约里 `POST /api/v1/providers` 一次要传
  * 一整个 provider：baseUrl + apiKey + 一个 chat 模型 + 一个 embedding 模型
  * 名。没有"往已有 provider 上挂一个模型"这种端点（见文件末尾的说明），
  * 所以这个表单的粒度就是"一条接入"。
  *
- * 【字段与校验照抄引导页】两端共用同一批端点、同一批字段（issue #83 的
+ * 字段与校验照抄引导页：两端共用同一批端点、同一批字段（issue #83 的
  * 说明里就是这么写的：引导页是"首次配置"，这里是"日常管理"）。差别只在
  * 这里不再负责建索引，探测维度和建向量列是服务端在同一个请求里做的，
  * 前端不需要知道。
@@ -77,7 +77,7 @@ export function AddProviderDialog({ open, onOpenChange }: Props) {
     return null
   })()
 
-  // 【换 embedding 模型是一条确认流程，不是一条报错路径（issue #39）】
+  // 换 embedding 模型是一条确认流程，不是一条报错路径（issue #39）
   const [resetPromptOpen, setResetPromptOpen] = useState(false)
 
   const reset = () => {
@@ -112,7 +112,7 @@ export function AddProviderDialog({ open, onOpenChange }: Props) {
       },
       {
         onSuccess: (provider) => {
-          // 【成功提示不能只是"报喜"】写入结果由 useCreateProvider 里的
+          // 成功提示不能只是"报喜"：写入结果由 useCreateProvider 里的
           // 写穿 + invalidateQueries 落到列表上（§3 / §16），弹窗关掉之后
           // 用户立刻能在下面看到新的一条。toast 只是补一句"刚才那一步成了"。
           //
@@ -284,7 +284,7 @@ export function AddProviderDialog({ open, onOpenChange }: Props) {
               </div>
             </fieldset>
 
-            {/* 【内联只显示"toast 说不清"的那些】判据在 inlineOnly 里。
+            {/* 内联只显示"toast 说不清"的那些：判据在 inlineOnly 里。
                 embedding_change_requires_reindex 属于"需要确认"而不是
                 "失败"，它由上面的确认框解释，这里再渲染一份就是同一个
                 信息说两遍（它本来就落在 toast 那一类，inlineOnly 会滤掉）。 */}

@@ -22,11 +22,11 @@ import { formatDateTime } from '@/lib/format'
 /**
  * Agent 详情页：运行输入框 + 当前这次运行的流式时间线 + 历史运行列表。
  *
- * 【流式时间线和执行轨迹页是两个不同的东西】这个页面展示的是"正在
- * 发生"的过程（本地状态,SSE 事件驱动),历史运行列表里每一项点进去
+ * 流式时间线和执行轨迹页是两个不同的东西：这个页面展示的是"正在
+ * 发生"的过程（本地状态，SSE 事件驱动），历史运行列表里每一项点进去
  * 看到的是 RunTracePage，从数据库读回来的、已经落库的 Step 记录。
- * 两者故意不合并成一个组件：当前运行结束后,历史列表会通过 query
- * 失效自动出现这次运行,用户想回看时走的是同一条"查历史"路径,
+ * 两者故意不合并成一个组件：当前运行结束后，历史列表会通过 query
+ * 失效自动出现这次运行，用户想回看时走的是同一条"查历史"路径，
  * 不需要为"这次刚跑完的" 特殊处理。
  * （工具卡片本身是共用的，同一批步骤在两边都该长成同一张卡。）
  */
@@ -35,9 +35,9 @@ export default function AgentDetailPage() {
   const agentId = id ?? ''
 
   const { data: agent, isPending, error } = useAgent(agentId)
-  // 【三态都要取】只取 data 的话，加载中与请求失败都会落到"runs.length === 0"
+  // 三个状态都要取：只取 data 的话，加载中与请求失败都会落到"runs.length === 0"
   // 那一支，于是历史运行区写的是「还没有运行过」，打开这一页时它几乎必然闪一下
-  // （runs 的响应比 agent 大），而请求失败时这句会**一直留着**：一个跑过 30 次
+  // （runs 的响应比 agent 大），而请求失败时这句会一直留着。一个跑过 30 次
   // 的 Agent，界面断言它从没跑过，页面上也没有任何"读取失败"的迹象。
   const {
     data: runPages,
@@ -55,7 +55,7 @@ export default function AgentDetailPage() {
   const [input, setInput] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  // 排序 / 筛选是**视图状态**，不是服务器状态（issue #92 的另一半）。
+  // 排序与筛选是视图状态，不是服务器状态（issue #92 的另一半）。
   // 它不进 query key：改了排序不该触发重新请求，理由见 useAgents.ts 的
   // sortAndFilterRuns（游标编码的是服务器顺序，和这里的排序无关）。
   const [sort, setSort] = useState<RunSort>('newest')
@@ -171,7 +171,7 @@ export default function AgentDetailPage() {
           </ScrollArea>
 
           <form onSubmit={handleSubmit} className="mt-4 flex gap-2">
-            {/* 【流式期间用 readOnly 而不是 disabled（issue #115）】和对话页同
+            {/* 流式期间用 readOnly 而不用 disabled（issue #115），理由和对话页同
                 一条：运行是"在这个输入框里回车"发起的，焦点本来就在它上面，
                 而 disabled 会把焦点赶走、结束时又没人还回来（autoFocus 只在
                 挂载时生效，RouteFocus 不抢页面自己拿到的焦点）。readOnly 不改
@@ -184,20 +184,20 @@ export default function AgentDetailPage() {
               readOnly={isRunning}
               autoFocus
             />
-            {/* 【取消不是"停止看"，是"别跑了"】一次 run 会串起多步工具调用和
+            {/* 取消不是"停止看"，是"别跑了"：一次 run 会串起多步工具调用和
                 多次模型调用，每一个 token 都在花用户自己配的额度，所以这里
                 接的是后端的 cancel 端点，而不是像对话页那样只掐掉本地连接：
                 本地掐断在服务端留下的是 interrupted（连接没了），用户按的是
                 "我不要了"，那该是 cancelled。两者的区别后端也是显式做的。
 
-                【拿不到 runId 时按钮是禁用的】runId 只来自流的首帧
+                拿不到 runId 时按钮是禁用的：runId 只来自流的首帧
                 run_started。首帧还没到的那一帧里没有 id 可发，禁用比发一个
                 假请求或静默失败都诚实，而这个窗口只有一帧。首帧永远不来
                 只有一种情况：这次运行根本没开始（空输入、Agent 不存在、
                 没有可用模型），那时也没有东西需要取消，页面上给的是错误
                 提示而不是取消按钮。
 
-                【图标按钮要有可访问名】README §14。 */}
+                图标按钮要有可访问名，见 README §14。 */}
             {isRunning ? (
               <Button
                 type="button"
@@ -215,7 +215,7 @@ export default function AgentDetailPage() {
             )}
           </form>
 
-          {/* 历史运行。**三态 + 两种空态**（§2/§13/§19）：
+          {/* 历史运行。三种加载状态加两种空态（§2/§13/§19）：
               - 还在拉 → 骨架（不是"还没有运行过"）
               - 拉失败 → 页内 Alert（这条是持久记录，不是一闪而过的提示）
               - 一条都没跑过 → RunHistoryEmptyState（引导去下面的输入框）
@@ -270,9 +270,9 @@ export default function AgentDetailPage() {
                     ))}
                   </div>
                 )}
-                {/* 【加载更多放在列表下方】默认顺序是 created_at 倒序，更旧的在下面。
+                {/* 加载更多放在列表下方：默认顺序是 created_at 倒序，更旧的在下面。
                     hasNextPage 为假时整个不渲染，禁用会让用户以为等一下就有了。
-                    【筛完没结果时它也要在】没加载到的页不参与客户端的筛选，
+                    筛完没结果时它也要在：没加载到的页不参与客户端的筛选，
                     所以要留一条"继续往后翻"的路，否则用户会以为这个 Agent
                     真的没跑过失败的运行。 */}
                 {hasNextPage && (
@@ -317,10 +317,10 @@ function RunHistoryEmptyState() {
 }
 
 /**
- * 筛完没有结果。**和上面的空态是两件事**（§13/§19）：这里跑过，只是当前条件下
+ * 筛完没有结果。它和上面的空态是两件事（§13/§19）：这里跑过，只是当前条件下
  * 一条都不匹配。所以文案要说清"筛的是什么、在多少条里筛的"，出口是"清除筛选"。
  *
- * 【hasMore 的那句话不能省】筛选只作用于已经加载到客户端的页，更早的记录还没
+ * hasMore 的那句话不能省：筛选只作用于已经加载到客户端的页，更早的记录还没
  * 参与筛选。不说的话，用户会以为"这个 Agent 从没失败过"。
  */
 function RunNoMatchState({
@@ -348,7 +348,7 @@ function RunNoMatchState({
   )
 }
 
-/** 历史运行还在拉。骨架而不是"还没有运行过"，后者是**断言**，而这时还不知道。 */
+/** 历史运行还在拉。骨架而不是"还没有运行过"，后者是一种断言，而这时还不知道。 */
 function RunListSkeleton() {
   return (
     <div className="space-y-2">

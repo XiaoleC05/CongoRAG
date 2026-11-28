@@ -22,7 +22,7 @@ import (
 // fakeRepo 是 KBRepo 的内存实现，用来在不连数据库的情况下测业务逻辑。
 //
 // Usecase 持有的是接口而不是 *PgRepo，所以塞这个进去业务逻辑就能跑，
-// 不需要 PostgreSQL、不需要容器、不需要迁移。整个测试跑完是毫秒级的。
+// 不需要 PostgreSQL 和容器，也不需要跑迁移。整个测试跑完是毫秒级的。
 var _ KBRepo = (*fakeRepo)(nil)
 
 type fakeRepo struct {
@@ -45,13 +45,13 @@ func (f *fakeRepo) Insert(ctx context.Context, q platform.Querier, kb *KB) error
 // `ORDER BY created_at DESC`，契约 contracts/openapi.yaml 承诺的"按创建
 // 时间倒序"）。
 //
-// 【为什么假实现也必须排（issue #103）】它以前直接 `return f.kbs, nil`，
-// 而 f.kbs 是 Insert 按插入顺序 append 的，即**升序，与真实现恰好相反**。
+// 假实现也必须排序（issue #103）：它以前直接 `return f.kbs, nil`，
+// 而 f.kbs 是 Insert 按插入顺序 append 的，即升序，与真实现恰好相反。
 // 那不是"省事的假实现"，是"给出相反答案的假实现"：任何依赖列表顺序的断言
 // 在它身上都会得出与真库相反的结论，真实现里 ORDER BY 写错/写反时全套单测
 // 仍然全绿。
 //
-// 【返回排序后的副本，不原地排 f.kbs】原地排会顺带改掉 Insert 的插入顺序，
+// 返回排序后的副本而不原地排 f.kbs：原地排会顺带改掉 Insert 的插入顺序，
 // 让"插入顺序 ≠ 返回顺序"这件事再也测不出来，而这条测试的价值恰恰在于
 // 先插旧、后插新。
 func (f *fakeRepo) List(ctx context.Context, q platform.Querier) ([]*KB, error) {
@@ -175,7 +175,7 @@ func (f *fakeDocRepo) UpdateStatus(ctx context.Context, q platform.Querier, id u
 	if f.failOn == "UpdateStatus" {
 		return f.err
 	}
-	// 【为什么这里要看 ctx】真实的 PgDocRepo 走 q.Exec(ctx, ...)，ctx 已经
+	// 这里要看 ctx，是因为真实的 PgDocRepo 走 q.Exec(ctx, ...)，ctx 已经
 	// 取消时 pgx 连连接都拿不到，UPDATE 一条也不会执行。这条行为是
 	// "job 超时之后还能不能把文档标成 failed"这个问题的关键，假实现必须
 	// 复刻它，否则返回成功会让测试看不见那个缺陷。
@@ -261,7 +261,7 @@ func (f *fakeDocRepo) ClearDuplicate(ctx context.Context, q platform.Querier, id
 // ListByKnowledgeBase 复刻真实 SQL 的语义：按 (created_at DESC, id DESC) 排，
 // 按游标过滤，多取一条判 hasMore，再切回 limit 条。
 //
-// 【为什么要复刻到这一步】分页测试要钉的正是"两页拼起来不重不漏"，
+// 复刻到这一步，是因为分页测试要钉的正是"两页拼起来不重不漏"，
 // 假实现如果只是 `return f.docs[:limit]`，那条断言就变成在同义反复。
 func (f *fakeDocRepo) ListByKnowledgeBase(ctx context.Context, q platform.Querier, kbID uuid.UUID, cur *platform.ListCursor, limit int) ([]*Document, bool, error) {
 	if f.failOn == "ListByKnowledgeBase" {
@@ -469,7 +469,7 @@ var _ Enqueuer = (*fakeEnqueuer)(nil)
 // markForReindex 复刻真实 SQL 里 WHERE status IN (...) 的语义：只有
 // ready / failed / processing 三种状态的行会被改成 queued。
 //
-// 【为什么要复刻而不是简单粗暴地全改】测试要钉的正是"哪些文档会被重排"
+// 复刻而不是简单粗暴地全改，因为测试要钉的正是"哪些文档会被重排"
 // 这条边界，尤其是 processing 的那一份（跳过它会在换模型时留下一份永久
 // 查不到的残骸，见 document.go 的 transitions 注释）。
 func (f *fakeDocRepo) markForReindex(match func(*Document) bool) []uuid.UUID {
@@ -844,7 +844,7 @@ func TestList(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, kbs)
 
-	// 【为什么直接塞 repo 而不是走 uc.Create】Create 用 time.Now()，两次
+	// 直接塞 repo 而不走 uc.Create，因为 Create 用 time.Now()，两次
 	// 调用可能落在同一时刻，那时"谁该排前面"取决于排序的稳定性，断言会
 	// 随机红。这里要钉的是 created_at 决定顺序，所以直接给可控的时间戳。
 	// 插入顺序故意是"先旧后新"，与期望的返回顺序相反：万一排序被漏掉，
@@ -918,7 +918,7 @@ func TestStatus_CanTransition(t *testing.T) {
 		{StatusProcessing, StatusFailed, true},
 		{StatusProcessing, StatusQueued, true}, // 允许重试
 		{StatusReady, StatusProcessing, true},  // 重新索引（入队后由 worker 推进）
-		// 【#39 之前这一行是 false】重新索引的入口把文档直接 CAS 回 queued
+		// #39 之前这一行是 false：重新索引的入口把文档直接 CAS 回 queued
 		// 再交给 worker，queued 与 processing 在代码里已经有明确分工
 		// （queued = 排队中，processing = worker 正在跑），入队侧写 processing
 		// 会在队列积压时说谎。见 document.go 的 transitions 注释。
@@ -1048,7 +1048,7 @@ func TestUpload_FilenameTooLong(t *testing.T) {
 	assert.ErrorIs(t, err, platform.ErrInvalid)
 }
 
-// 【这条是#23的回归测试】前端选择器上的 accept=".md,.txt,.markdown" 只是
+// #23 的回归测试钉的是：前端选择器上的 accept=".md,.txt,.markdown" 只是
 // 文件对话框的过滤条件，curl -F 能送任何东西进来。服务端不查的话，一张
 // png 会被当纯文本切块、拿去 embedding、最后标成 ready，每一步都不报错。
 func TestUpload_UnsupportedExtensionRejected(t *testing.T) {
@@ -1106,7 +1106,7 @@ func TestUpload_CommitFails_NoDBRecordCreated(t *testing.T) {
 // （删文件的决定权应该完全在对账逻辑里，理由是宽限期，Upload 这一刻
 // 不知道"到底是真失败还是马上要重试成功"）。
 //
-// 【这条测不了"数据库记录被回滚"】fakeTxManager 直接调用 fn，不模拟
+// 这条测不了"数据库记录被回滚"：fakeTxManager 直接调用 fn，不模拟
 // 真正的提交/回滚（见它自己的注释），所以 EnqueueProcessing 失败之前
 // docRepo.Insert 已经"成功"过一次，fakeDocRepo 里会留下这一行，
 // 而真实的 Postgres 事务会把它连同这次失败一起回滚掉。这个差异正是
@@ -1180,7 +1180,7 @@ func TestProcessDocument_Success(t *testing.T) {
 	assert.NotEmpty(t, d.indexer.indexed[docID])
 }
 
-// 【这条钉的是 issue #97】索引一份文档的两半对事务的要求正好相反：
+// 这条钉的是 issue #97。索引一份文档的两半对事务的要求正好相反：
 //
 //   - embedding 含对上游 embedding 服务的 HTTP 调用，耗时完全由上游决定
 //     （单份文档的处理上限是 30 分钟，见 river.go 的 Timeout）。它必须在
@@ -1229,7 +1229,7 @@ func TestProcessDocument_RetryFromProcessing_Succeeds(t *testing.T) {
 	assert.Equal(t, StatusReady, d.docRepo.docs[0].Status)
 }
 
-// 【#39 之前这条断言的是「ready 落进 default 分支报 ErrConflict」】现在 ready
+// #39 之前这条断言的是「ready 落进 default 分支报 ErrConflict」，现在 ready
 // 是合法的重新索引起点：ProcessDocument 会把它 CAS 到 processing 再往下跑。
 // 所以这里钉的变成反向的事实，它不再以冲突收场。
 //
@@ -1251,7 +1251,7 @@ func TestProcessDocument_ReadyIsAcceptedAsReindexStart(t *testing.T) {
 		"状态应该已经被 CAS 推进到 processing")
 }
 
-// 【failed 是终态，重投必须无事收尾】确定性失败会把文档直接推进 failed 并把
+// failed 是终态，重投必须无事收尾：确定性失败会把文档直接推进 failed 并把
 // 错误交给 River，而 River 仍会按 MaxAttempts 重投。那些投递读回的是终态，
 // 既不该重跑、也不该报 ErrConflict，否则每次上传非 UTF-8 文件都会刷出
 // 24 条指向"状态冲突"的日志，把真正的原因（编码）埋掉。
@@ -1268,7 +1268,7 @@ func TestProcessDocument_AlreadyFailed_IsNoOp(t *testing.T) {
 	assert.NotContains(t, d.indexer.indexed, docID, "重投不该再跑一遍 indexing")
 }
 
-// 【这条是#8的回归测试】一次可恢复的失败（上游 embedding 429、DB 抖动）
+// 回归测试#8。一次可恢复的失败（上游 embedding 429、DB 抖动）
 // 不能让文档变成终态 failed：River 还会再投递，重试进来的那一次读到的
 // 必须还是一个能继续往下跑的状态。以前失败分支先把文档 CAS 成 failed
 // 再把错误交给 River，于是第 2 次 attempt 直接落进 default 分支报
@@ -1323,7 +1323,7 @@ func TestProcessDocument_LastAttemptFailure_MarksFailed(t *testing.T) {
 	}
 }
 
-// 【这条是#3的回归测试】job 超时是最需要把文档推进 failed 的时刻，也正是
+// 这条是#3的回归测试。job 超时是最需要把文档推进 failed 的时刻，也正是
 // River 取消 job ctx 的时刻：pgx 拿着已取消的 ctx 连连接都拿不到，
 // UPDATE 一条都不会执行，文档就永远停在 processing，而且没有任何出口。
 // 修法是收尾用自己的、脱开取消信号的 ctx（fakeDocRepo.UpdateStatus 复刻了
@@ -1351,7 +1351,7 @@ func TestProcessDocument_CancelledJobCtx_StillMarksFailed(t *testing.T) {
 		"job ctx 已取消时收尾写状态也必须成功，否则文档永久卡在 processing")
 }
 
-// 【这条是#23的回归测试】非 UTF-8 的内容（GBK 文本、二进制文件）以前会走
+// 回归测试#23：非 UTF-8 的内容（GBK 文本、二进制文件）以前会走
 // 两条静默路径：段落够长时被 []rune 换成 U+FFFD 的块照样入库、标 ready；
 // 段落够短时原始非法字节直达 INSERT 被 PostgreSQL 以 22021 拒绝。
 // 两种结局都不该发生，在解析前就该拒绝，并且落到终态。
@@ -1436,7 +1436,7 @@ func TestStartReconciler_SweepsTempWithSameGracePeriod(t *testing.T) {
 	assert.WithinRange(t, d.files.sweptCutoff, before.Add(-time.Second), after.Add(time.Second))
 }
 
-// 【#3 的另一半：文档处理必须有自己的超时，不能吃 River 的 1 分钟默认值】
+// #3 的另一半是文档处理必须有自己的超时，不吃 River 的 1 分钟默认值。
 // WorkerDefaults.Timeout 返回 0，River 看到 0 就换成 JobTimeoutDefault。
 // 而一次文档处理要读整个文件、切分、再按批调 embedding 接口（上传上限
 // 32 MiB，见 platform.Config.MaxUploadBytes），1 分钟必然不够，超时的表现

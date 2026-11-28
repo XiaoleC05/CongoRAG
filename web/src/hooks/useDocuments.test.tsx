@@ -29,7 +29,7 @@ const deleteMock = api.DELETE as unknown as Mock
 const KB_ID = 'kb-1'
 
 /**
- * 【每条 fixture 必须是终态（ready / failed）】useDocuments.ts:32-39 的
+ * 每条 fixture 必须是终态（ready / failed）：useDocuments.ts:32-39 的
  * refetchInterval 只要看到队列里还有 queued/processing 的行就会每 2 秒重取一次，
  * 计时器会把测试进程一直吊住（`retry: false` 管的是失败重试，管不到轮询）。
  */
@@ -88,7 +88,7 @@ function cachedDocs(queryClient: QueryClient) {
 }
 
 /**
- * 【这些不是回归测试】issue #50 的前提在这里也是错的：useDocuments.ts:52-53 的
+ * 这些不是回归测试：issue #50 的前提在这里也是错的：useDocuments.ts:52-53 的
  * invalidateList 在 upload 与 remove 两处都调了（:80 / :90），今天跑就是绿的。
  *
  * 它们钉住的是缓存 key 契约：queryKey 由 documentsKey(kbId) 生成，失效也走同一个
@@ -147,7 +147,7 @@ describe('useDocumentMutations', () => {
 /**
  * 分页（issue #45）。
  *
- * 【这一组钉的是「能不能继续加载」】分页做错的方式都很安静：nextCursor 永远
+ * 这一组钉的是「能不能继续加载」：分页做错的方式都很安静：nextCursor 永远
  * 非空会让「加载更多」一直亮着、点了重复拿同一页；永远为空则用户再也看不到
  * 更早的文档。两种都不报错。
  */
@@ -181,7 +181,7 @@ describe('useDocuments 分页', () => {
     // 两页拼起来是完整的列表，且第二页确实带着第一页给的游标去请求。
     expect(calls).toEqual(['', 'CURSOR-1'])
 
-    // 【为什么要 waitFor 而不是直接断言】缓存更新和组件重渲染是两步：
+    // 为什么要 waitFor 而不是直接断言：缓存更新和组件重渲染是两步：
     // 缓存里已经是两页了，但 result.current 可能还停在上一帧。
     await waitFor(() =>
       expect(cachedDocs(queryClient).map((d) => d.id)).toEqual([readyDoc.id, failedDoc.id]),
@@ -208,11 +208,11 @@ describe('useDocuments 分页', () => {
 /**
  * 排序与筛选（issue #92）。
  *
- * 【为什么单独测这个纯函数，而不是只从页面上点】它是这个功能的全部逻辑，
+ * 为什么单独测这个纯函数，而不是只从页面上点：它是这个功能的全部逻辑，
  * 页面那一层只是把结果渲染出来。三种排序 × 五种筛选的分支在页面上一条条点
  * 会写成一个很脆的用例；在这里列一遍是穷举，而且失败时直接指到实现。
  *
- * 【这些断言钉的是"不能静默错"的地方】时间排序如果按字符串比（而不是按时间戳），
+ * 这些断言钉的是"不能静默错"的地方：时间排序如果按字符串比（而不是按时间戳），
  * 不同时区偏移的 ISO 串会排出错误顺序，而且不报错；状态排序如果漏掉某一态，
  * tsc 会拦（Record 是穷举的），但排错方向不会有人发现。
  */
@@ -248,7 +248,7 @@ describe('sortAndFilterDocuments', () => {
   it('最早上传在前：按时间戳比，不按字符串比', () => {
     const names = sortAndFilterDocuments(all, 'oldest', 'all').map((d) => d.filename)
     // 按字符串比的话 '2026-09-20T20:00:00+08:00' 会排在最后（'2' > '0' 在
-    // 第 12 位比较时才见分晓），结果就是 [中, 新, 旧]，错误顺序。
+    // 第 12 位比较时才见分晓），结果就是 [中， 新， 旧]，错误顺序。
     expect(names).toEqual(['旧.md', '中.md', '新.md'])
   })
 

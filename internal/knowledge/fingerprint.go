@@ -14,7 +14,7 @@ const fingerprintBits = 64
 
 // duplicateThreshold 是"判为近重复"的最大汉明距离。
 //
-// 【为什么是 14】同一篇论文的 v1/v7、原文/扫描件正文重合度很高，实测
+// 为什么是 14：同一篇论文的 v1/v7、原文/扫描件正文重合度很高，实测
 // 距离明显小于该值；不同论文之间通常远大于它。阈值调低会漏掉扫描件
 // （OCR 错字改变 token），调高会把"同一综述的不同章节"误判成重复。
 // 调这个值时请同步跑 fingerprint_test.go 与官方 v1/v7 用例。
@@ -29,7 +29,7 @@ const duplicateThreshold = 14
 // token 规则复用检索用的 tokenize 包（中文 bigram + 英文小写词），
 // 这样中文论文和英文论文都能得到稳定的指纹。
 func ContentFingerprint(text string) string {
-	// 【不能用 tokenize.Text】那个函数为 tsquery 做了去重（同一 token 只留
+	// 不能用 tokenize.Text：那个函数为 tsquery 做了去重（同一 token 只留
 	// 第一次），而 SimHash 需要词频：短文档里"新增了一个词"若只是改变频率，
 	// 去重版本完全看不出差异。这里用 tokenize.Tokens，同一套切分规则、
 	// 保留重复（v6.2.0 起不再在 knowledge 包里维护一份抄件）。

@@ -111,12 +111,12 @@ func TestChatSystemPrompt_KeepsGroundingContract(t *testing.T) {
 
 // TestValidateRegistry_CatchesBrokenEntries 用表驱动证明每一条校验规则都会真的失败。
 //
-// 【为什么不能只测 Validate()==nil】那只证明"当前注册表是对的"，不证明
+// 为什么不能只测 Validate()==nil：那只证明"当前注册表是对的"，不证明
 // "校验器能抓住错误"。变异体测试让每条规则都有一个会红的反例；将来有人
 // 为了"让测试过"放宽规则时，对应的反例会立刻变绿暴露出来。
 func TestValidateRegistry_CatchesBrokenEntries(t *testing.T) {
 	// 取一条真实条目做底，逐字段造坏。
-	// 【必须深拷贝】registry 的 Versions 是切片；按值返回 Entry 时切片仍与
+	// 必须深拷贝：registry 的 Versions 是切片；按值返回 Entry 时切片仍与
 	// 全局注册表共享底层数组，某个变异用例改了版本号，后面的用例会一起看到
 	// 被改过的全局状态（第一版测试就是这么红的）。
 	base := func() Entry {

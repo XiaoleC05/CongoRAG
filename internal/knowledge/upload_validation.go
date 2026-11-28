@@ -22,7 +22,7 @@ const uploadSniffBytes = 512
 
 // sanitizeUploadFilename 把客户端给的文件名收敛成"可以直接展示与落库"的形式。
 //
-// 【为什么必须做，而不是信浏览器】multipart 的 filename 是客户端写的字符串：
+// 为什么必须做，而不是信浏览器：multipart 的 filename 是客户端写的字符串：
 // 直接 curl 可以传 "../../etc/passwd" 或带控制字符的名字。落库的 storage_key
 // 是 UUID（不会路径穿越），但展示名会进界面、日志、Content-Disposition，
 // 换行符能伪造日志行，路径分隔符会让人误以为文件路径。这里只保留纯文件名：
@@ -50,13 +50,13 @@ func sanitizeUploadFilename(name string) string {
 
 // validateUploadContent 在落盘之前嗅探内容，把"扩展名对但内容不对"的文件挡在门外。
 //
-// 【为什么扩展名白名单不够】白名单只能保证"客户端声称这是 md/txt/pdf"。
+// 为什么扩展名白名单不够：白名单只能保证"客户端声称这是 md/txt/pdf"。
 // 一份改名成 .pdf 的 HTML 会一路流到 PDF sidecar，解析失败后文档落 failed，
 // 用户看到的是"处理失败"，而不是"你传错了文件"；更糟的是这类文件会被原样
 // 落盘、再通过下载端点点开。嗅探把错误暴露在**上传响应**里，符合"配错就在
 // 最早能说的那一层说"这条原则。
 //
-// 【返回的 reader 必须包含已读的前缀】嗅探用了 bufio.Reader 的 Peek（不消费），
+// 返回的 reader 必须包含已读的前缀：嗅探用了 bufio.Reader 的 Peek（不消费），
 // 直接把 bufio.Reader 交回去即可；调用方 WriteTemp 读到的就是完整内容。
 func validateUploadContent(ext string, r io.Reader) (io.Reader, error) {
 	br := bufio.NewReaderSize(r, uploadSniffBytes)
@@ -89,12 +89,12 @@ func validateUploadHead(ext string, head []byte) error {
 
 // validUTF8Prefix 判断前缀是否"可能来自合法的 UTF-8 文本"。
 //
-// 【为什么不能直接 utf8.Valid】Peek 的 512 字节可能恰好切在一个多字节字符
+// 为什么不能直接 utf8.Valid：Peek 的 512 字节可能恰好切在一个多字节字符
 // 中间，一整段中文的 md 文件在第 512 字节处被截断的概率不低。做法是允许
 // 丢掉**一个被截断的 rune**：截掉最多 3 字节后剩余部分是合法 UTF-8，且被截掉
 // 的尾部确实是"某个多字节 rune 的前缀"（首字节声明的长度 > 实际拿到的字节数）。
 //
-// 【为什么不只是"去掉最多 3 字节再验"】那样会把任意坏文件当成截断：
+// 为什么不只是"去掉最多 3 字节再验"：那样会把任意坏文件当成截断：
 // 例如 [a, 0xff, 0xfe, b] 去掉 3 字节后剩 [a]，是合法 UTF-8，但 0xff 不是
 // 任何合法 rune 的起始字节，文件本身是坏的。必须再核一次被截尾部的形状。
 func validUTF8Prefix(head []byte) bool {

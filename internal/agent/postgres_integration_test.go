@@ -1,6 +1,6 @@
 // 连真实 PostgreSQL 的集成测试，v4.0 加的那批 SQL。
 //
-// 【为什么这批 SQL 特别需要真库】它们全部是**新的写路径**，而它们都用假
+// 这批 SQL 特别需要真库。它们全部是**新的写路径**，而它们都用假
 // repo 的单测覆盖着：假实现复刻的是"我以为的语义"。真库才拦得住下面这一类
 // 问题（每一条都至少在本仓库的历史上出现过一次）：
 //
@@ -10,7 +10,7 @@
 //   - `coalesce(max(seq), 0)` 之类的聚合在空表上返回 NULL，Scan 进 int 直接报错；
 //   - 级联删除的方向搞反（删 run 之后它的事件还在）。
 //
-// 【门控】设了 CONGORAG_TEST_DB_URL、或者设 CONGORAG_TESTCONTAINERS=1，
+// 跑不跑由门控决定：设了 CONGORAG_TEST_DB_URL、或者设 CONGORAG_TESTCONTAINERS=1，
 // 由 internal/testdb 决定（见那个包的注释）。
 package agent
 
@@ -49,7 +49,7 @@ func seedRun(t *testing.T, pool *pgxpool.Pool, status RunStatus, stateVersion in
 	return run
 }
 
-// 【MaxStepSeq 在空表上不能炸】`max(seq)` 对空集返回 NULL，直接 Scan 进
+// MaxStepSeq 在空表上不能炸。`max(seq)` 对空集返回 NULL，直接 Scan 进
 // int 会报类型错，而"这条 run 一步都还没跑"是最常见的状态。
 func TestPgRepo_MaxStepSeq_EmptyRunIsZero(t *testing.T) {
 	pool := testdb.Require(t)
@@ -79,7 +79,7 @@ func TestPgRepo_MaxStepSeq_ReturnsLargest(t *testing.T) {
 	assert.Equal(t, 7, got)
 }
 
-// 【UNIQUE (run_id, seq) 真的在挡重复编号】它是恢复路径从 1 重编号那个缺陷
+// UNIQUE (run_id, seq) 真的在挡重复编号。它是恢复路径从 1 重编号那个缺陷
 // 的唯一防线，而那道防线本身是"静默生效"的（失败只被记成日志）。
 func TestPgRepo_InsertStep_DuplicateSeqIsConflict(t *testing.T) {
 	pool := testdb.Require(t)
@@ -97,7 +97,7 @@ func TestPgRepo_InsertStep_DuplicateSeqIsConflict(t *testing.T) {
 	assert.ErrorIs(t, err, platform.ErrDuplicateKey)
 }
 
-// 【tool_effect_log 的判读方向，在真库上跑一遍】
+// tool_effect_log 的判读方向，在真库上跑一遍：
 //
 //	第一次记 = 正常路径
 //	第二次记 = 23505，且必须被分流成 ErrToolEffectApplied（不是 ErrDuplicateKey）
@@ -128,7 +128,7 @@ func TestPgRepo_ToolEffectLog_DuplicateIsDetected(t *testing.T) {
 	assert.NotErrorIs(t, err, platform.ErrDuplicateKey)
 }
 
-// 【级联删除的方向】删掉 run，它的 step 与效果账本都要跟着走。
+// 级联删除的方向是往下走：删掉 run，它的 step 与效果账本都要跟着走。
 // 方向搞反（或者少一条 ON DELETE CASCADE）不会报错，只会让库永远涨。
 func TestPgRepo_DeleteRunCascadesToStepsAndEffects(t *testing.T) {
 	pool := testdb.Require(t)
@@ -153,7 +153,7 @@ func TestPgRepo_DeleteRunCascadesToStepsAndEffects(t *testing.T) {
 
 // ── 状态扫描与 checkpoint 回收 ──────────────────────────────────
 
-// 【启动扫描的两条 UPDATE 必须在同一个事务里】否则会留下"run 已经不是
+// 启动扫描的两条 UPDATE 必须在同一个事务里，否则会留下"run 已经不是
 // running 了、但它的 step 还在 running"的中间态，而那个中间态正是恢复
 // 要判读的现场，读到它会再收尾一遍。
 func TestPgRepo_InterruptRunningRuns_MarksBothRunAndSteps(t *testing.T) {
@@ -200,7 +200,7 @@ func TestPgRepo_InterruptRunningRuns_MarksBothRunAndSteps(t *testing.T) {
 	assert.Equal(t, RunCompleted, stillDone.Status, "终态的 run 不该被这次扫描碰到")
 }
 
-// 【回收只动 state_snapshot 那一列】把整个 run 删掉也能"通过"一条只查
+// 回收只动 state_snapshot 那一列。把整个 run 删掉也能"通过"一条只查
 // snapshot 的断言，所以这里连着断言 input/status 还在。
 func TestPgRepo_ClearTerminalRunCheckpoints_OnlyClearsSnapshot(t *testing.T) {
 	pool := testdb.Require(t)
@@ -343,7 +343,7 @@ func TestPgIdempotencyStore_ReserveAndHit(t *testing.T) {
 // 效果判据必须扛得住 jsonb 往返（对抗性审查查出的致命缺陷）
 // ════════════════════════════════════════════════════════════════
 
-// 【这条测试的形状就是当初漏掉它的原因】同一个效果会被算两次：
+// 这条测试的形状就是当初漏掉它的原因。同一个效果会被算两次：
 //
 //	执行工具时，参数来自 Eino 的事件，是**原始字节**
 //	恢复时，参数从 `agent_run_steps.tool_args` 读回来，而那是 **jsonb**
@@ -360,7 +360,7 @@ func TestPgRepo_EffectJudgementSurvivesJSONBRoundTrip(t *testing.T) {
 	run := seedRun(t, pool, RunRunning, CurrentStateSchemaVersion)
 	repo := NewPgRepo()
 
-	// 【故意用紧凑、键序 "a","b","operator" 的原始字节】jsonb 读回来会变成
+	// 这里故意用紧凑、键序 "a","b","operator" 的原始字节，因为 jsonb 读回来会变成
 	// `{"a": 1, "b": 2, "operator": "+"}`（加了空格、键序也可能变），
 	// 两者逐字节不同，这正是当初判据失效的地方。
 	rawArgs := json.RawMessage(`{"a":1,"b":2,"operator":"+"}`)
@@ -396,7 +396,7 @@ func TestPgRepo_EffectJudgementSurvivesJSONBRoundTrip(t *testing.T) {
 // run_events 的剪枝只按 created_at 一条线删：窗口内的（另一条 run 的）
 // 事件一行都不能少。
 //
-// 【为什么必须真库】判据全压在一句 `DELETE ... WHERE created_at < $1` 上，
+// 这条测试必须真库，因为判据全压在一句 `DELETE ... WHERE created_at < $1` 上，
 // 而真表的 created_at 是数据库默认值，只能靠一条 UPDATE 把被测的那几条
 // 挪到窗口之外（生产代码里没有改这一列的入口，这是刻意的）。假 repo 那边
 // 是把同一个判据抄了一遍，抄错方向（比如写成 >）它照样绿。
@@ -438,7 +438,7 @@ func TestPgRepo_PruneRunEvents_OnlyDeletesOutsideTheWindow(t *testing.T) {
 	assert.Len(t, kept, 1, "窗口内的、另一条 run 的事件一行都不能少")
 }
 
-// 【账本的回收判据是 run 已终态，不是 age】这句是三表 JOIN + DELETE USING，
+// 账本的回收判据是 run 已终态，跟 age 无关。这句是三表 JOIN + DELETE USING，
 // 纸面上看不出对错：写成按 tool_effect_log.created_at 删的话，一条三天前
 // 被中断、今天才被恢复的 run 会读不到自己的账本，gateToolReplay 判成
 // "这一步没执行过" → 重放 → 副作用第二次生效，而且全程无错误无日志。

@@ -16,7 +16,7 @@ var _ Compressor = (*LLMCompressor)(nil)
 // LLMCompressor 用当前配置的 chat 模型把可压缩区（Summary + 较早的
 // Recent Messages）压成一段更短的摘要。
 //
-// 【modelID 每次调用时才解析，不在构造时解析】这个类型在装配根只 new
+// modelID 每次调用时才解析，不在构造时解析：这个类型在装配根只 new
 // 一次、长期存活（技术方案 §6 的单例装配模式）；但 BYOK 引导页是进程
 // 启动之后用户才走的流程，如果构造函数就去解析"当前 chat 模型"，
 // 进程刚启动、用户还没配置任何 provider 时这里会直接失败，
@@ -33,7 +33,7 @@ func NewLLMCompressor(registry llm.Registry) *LLMCompressor {
 
 // compressPrompt 是压缩请求的系统提示词。
 //
-// 【故意不做成可配置项】开发文档 §6.4 说"ContextCompressor 要定死三件事：
+// 故意不做成可配置项：开发文档 §6.4 说"ContextCompressor 要定死三件事：
 // 每级释放多少 token、用什么提示词、同步还是异步"，这里定的是提示词
 // 那一件事：一次性把攒起来的历史压成摘要，不分级。M1.0 先用一个提示词，
 // 如果将来需要"分级压缩"（比如先压最旧的一半，不够再压更多），
@@ -62,12 +62,12 @@ func compressBudgetPrompt(targetTokens int) string {
 // Compress 把 items 的内容拼起来发给 chat 模型，请求一段不超过
 // targetTokens 的摘要，包成一个新的 Item 返回。
 //
-// 【返回值只有一个 Item，不是压缩后的多个 Item】压缩的产出物本质上就是
+// 返回值只有一个 Item，不是压缩后的多个 Item：压缩的产出物本质上就是
 // "一段摘要"，用一个 Item（Source: domain.SourceSummary）表示最自然，
 // 调用方（Usecase.Build）不关心压缩前是几条消息，只关心压缩后占多少
 // token、内容是什么。
 //
-// 【压缩结果不保证严格不超过 targetTokens】LLM 不是精确的 token 计数器，
+// 压缩结果不保证严格不超过 targetTokens：LLM 不是精确的 token 计数器，
 // 只能"尽量压到目标附近"。Build 那边压缩完之后还会重新算一次总量，
 // 压过头或压不够都会在那一步被发现（压过头的结果会被整条丢掉），
 // 这里不需要重试到精确为止。
@@ -104,7 +104,7 @@ func (c *LLMCompressor) Compress(ctx context.Context, items []Item, targetTokens
 
 // formatCompressibleItems 把待压缩的条目拼成一段带说话人标签的文本。
 //
-// 【Recent 条目必须用真角色做标签，不能用 Source】可压缩区里混着两个
+// Recent 条目必须用真角色做标签，不能用 Source：可压缩区里混着两个
 // 说话人：user 和 assistant。如果两类都用 Source（"recent:"）标，
 // 模型看到的是两段无主的文本，压出来的摘要会把助手自己的话记成
 // "用户说……"，这个错误归属会写进持久化的 summary，跨摘要边界

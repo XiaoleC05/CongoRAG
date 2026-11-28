@@ -35,7 +35,7 @@ import {
 
 // ── fixture 装载 ────────────────────────────────────────────────
 
-// 【读进来先统一行结束符】fixture 是文本文件，而 git 在不同平台上把它们检出成
+// 读进来先统一行结束符：fixture 是文本文件，而 git 在不同平台上把它们检出成
 // LF 或 CRLF（取决于 autocrlf）。不统一的话，"在文本里找帧边界"这类断言会
 // 依赖平台：按两个换行找分隔符在 CRLF 检出上会返回 -1，测试于是在一个平台上
 // 绿、在另一个平台上红（真的这样红过一整轮 14 条）。
@@ -97,7 +97,7 @@ test("整段读一次：citation/token/done 各自解析出来", () => {
     run.frames.map((f) => f.event),
     ["citation", "token", "token", "token", "done"],
   );
-  // 【线路上的 payload 是包了一层的】conversation.emitEvent 写的是
+  // 线路上的 payload 是包了一层的：conversation.emitEvent 写的是
   // {type, data}，真正的内容在 .data 里。这条断言就是钉住这个形状的：
   // 如果哪天包装层被去掉，这个测试必须跟着改，而不是悄悄解析出 undefined。
   assert.equal(run.frames[0].json.type, "citation");
@@ -128,7 +128,7 @@ test("心跳注释行不产生事件", () => {
 });
 
 test("一帧跨两次 read 与一次读完结果完全相同", () => {
-  // 【为什么每个切点都试一遍】只挑一个切点的话，恰好切在帧边界上就会
+  // 为什么每个切点都试一遍：只挑一个切点的话，恰好切在帧边界上就会
   // 假绿，而"切在边界上"不是这个测试想证明的性质。逐字节穷举能保证
   // 中间的那一小段（有 id 没 event、有 event 没 data…）也被覆盖到。
   for (const name of ["partial-hit.sse", "error-no-id.sse", "heartbeat.sse"]) {

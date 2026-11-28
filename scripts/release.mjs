@@ -5,10 +5,10 @@
  * 一条命令做完：打 annotated tag（消息 = CHANGELOG 对应小节）→ 推 tag →
  * 建或更新 GitHub Release（正文 = 同一段 + compare 链接）。
  *
- * 【为什么是 .mjs】仓库根没有 package.json，`.js` 会被当成 CommonJS 而顶层
+ * 脚本扩展名用 .mjs，因为仓库根没有 package.json，`.js` 会被当成 CommonJS 而顶层
  * await 不可用。
  *
- * 【为什么不依赖 gh】本机没有装 gh。git remote 走 SSH（推 tag 用 SSH key），
+ * 不依赖 gh，因为本机没有装 gh。git remote 走 SSH（推 tag 用 SSH key），
  * 而建 Release 要 PAT，两个凭据来源不同，这个脚本只负责后者。
  *
  * 用法：
@@ -52,7 +52,7 @@ function gitQuiet(...args) {
 /**
  * 抽出某个版本的小节正文。
  *
- * 【终止条件必须是两个】只看 `^## ` 的话，最后一个版本的小节会把文件底部的
+ * 终止条件必须是两个。只看 `^## ` 的话，最后一个版本的小节会把文件底部的
  * compare 链接定义一起吞进 Release 正文（它们长成 `[1.0]: https://...`，
  * 不是 `## ` 开头）。所以同时把 `^[...]:` 当终止符。
  */
@@ -112,7 +112,7 @@ function contractVersion(text) {
 /**
  * 按 GITHUB_TOKEN → GH_TOKEN → 仓库根的 .env 顺序找 token。
  *
- * 【任何路径下都不打印 token】连长度都不打，错误信息里只提变量名。
+ * 任何路径下都不打印 token，连长度都不打，错误信息里只提变量名。
  */
 function readToken() {
   for (const name of ['GITHUB_TOKEN', 'GH_TOKEN']) {
@@ -188,7 +188,7 @@ if (!body) {
 
 // 2. 契约版本必须跟产品版本一致（ADR-002）
 //
-// 【--allow-existing-tag 时跳过】那个开关的用途是「补建历史版本的 Release」
+// --allow-existing-tag 时跳过这条检查。那个开关的用途是「补建历史版本的 Release」
 // （v1.0 当时只推了 tag、没建 Release）。契约版本跟的是**当前**产品版本，
 // 补建一个旧版本时它当然不等于那个旧号，拿它去挡补建是错的。
 // 断言管的是"新发布一个版本"，不是"给旧 tag 补一个 Release 对象"。
@@ -212,7 +212,7 @@ if (status) {
 const branch = git('rev-parse', '--abbrev-ref', 'HEAD')
 if (branch !== 'main') fail(`当前在 "${branch}" 上，发布必须在 main 上。`)
 
-// 【dry-run 不 fetch】`git fetch` 会联网，而 --dry-run 的承诺是"不碰 git、不联网"
+// dry-run 不 fetch。`git fetch` 会联网，而 --dry-run 的承诺是"不碰 git、不联网"
 // （脚本头、`make help`、docs/releasing.md 三处都这么写）。这一条检查挪到
 // dry-run 分支之后，真发布时它必须在，dry-run 时跳过并如实说明。
 if (!dryRun) {
@@ -224,8 +224,8 @@ if (!dryRun) {
 
 // 4. tag 不能已经存在（--allow-existing-tag 用于补建历史版本的 Release）
 //
-// 【dry-run 不查远端】`git ls-remote` 要走 SSH 到 origin，而 --dry-run 的承诺是
-// "不碰 git、不联网"（脚本头、`make help`、docs/releasing.md 三处都这么写）。
+// dry-run 不查远端。`git ls-remote` 要走 SSH 到 origin，而 --dry-run 的承诺是
+// "不碰 git，也不联网"（脚本头、`make help` 和 docs/releasing.md 都这么写）。
 // 和上面 `git fetch` 那条同样的处理：真发布时必须查，dry-run 时只查本地 tag，
 // 并在输出里把"远端没查"这件事写出来，承诺被破坏的地方，正是它最该成立的地方。
 // 代价是 dry-run 的"新建还是补建"只按本地判断，所以输出里必须说明这一点，
@@ -273,7 +273,7 @@ if (!cred) {
 
 // 6. 打 tag（消息 = CHANGELOG 小节）
 //
-// 【必须用 -F 传文件】`git tag -a -m "<多行正文>"` 在 Windows 上有 argv 长度
+// 这里必须用 -F 传文件。`git tag -a -m "<多行正文>"` 在 Windows 上有 argv 长度
 // 与换行转义的风险，而这个正文是几千字。
 if (!tagExists) {
   const tmp = join(tmpdir(), `congorag-release-${tag}-${process.pid}.md`)
@@ -291,7 +291,7 @@ if (!tagExists) {
 
 // 7. 建或更新 Release
 //
-// 【先 GET 再决定 POST 还是 PATCH】脚本先推 tag 再调 API，而 API 可能失败
+// 先 GET 再决定 POST 还是 PATCH。脚本先推 tag 再调 API，而 API 可能失败
 // （网络、权限、限流），那时留下的是"有 tag 没 Release"的状态，正是 v1.0
 // 的现状。幂等让重跑能补齐，而不是要求人去手工收拾。
 const compareUrl = `https://github.com/${REPO}/compare/${tag}...HEAD`
@@ -322,7 +322,7 @@ if (existing.ok) {
 console.log('\n发布后请核对四件事（清单在 docs/releasing.md）：')
 console.log('  1. Release 正文 == CHANGELOG 小节 + compare 链接')
 console.log(`  2. tag ${tag} 指向的 commit 就是 main 顶端`)
-// 【不写死 job 数量】这里从前写的是「四个 job」，后来 CI 加了 spec 和 docker
+// 不写死 job 数量。这里从前写的是「四个 job」，后来 CI 加了 spec 和 docker
 // 两条就成了假话，而没人会回来改这一行。清单的唯一真相是 ci.yml。
 console.log('  3. CI 全绿（job 清单见 .github/workflows/ci.yml）')
 console.log(`  4. 契约 info.version == ${version}`)

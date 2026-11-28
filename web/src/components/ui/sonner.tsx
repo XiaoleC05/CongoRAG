@@ -3,7 +3,7 @@ import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon
 
 import { useTheme } from "@/hooks/useTheme"
 
-// ⚠️ 【本项目对 shadcn 生成代码的偏离，重新生成时会被覆盖】
+// ⚠️ 本项目对 shadcn 生成代码的偏离，重新生成时会被覆盖
 // 生成出来的原始版本是 `import { useTheme } from "next-themes"`，
 // 但本项目没有装 next-themes，主题也不是那个方案管的：
 // 深色是写死在 index.html 的 <html class="dark"> 上的，切换由

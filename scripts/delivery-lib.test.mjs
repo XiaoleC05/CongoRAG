@@ -1,6 +1,6 @@
 // delivery-lib.test.mjs，交付形态共用工具的单元测试（issue #104）。
 //
-// 【为什么这一层值得单独测】upgrade.mjs 与 rollback.mjs 是仓库里代价最高的
+// 为什么这一层值得单独测：upgrade.mjs 与 rollback.mjs 是仓库里代价最高的
 // 两条路径（回滚会 DROP DATABASE + 清空 /data），而它们的执行机会**只有用户
 // 的机器**：脚本被原样拷进启动包，跑错了没有第二次机会。这个文件只测
 // delivery-lib 里"不碰 docker、不碰网络"的那部分，纯函数与读写文件的边界，
@@ -34,7 +34,7 @@ const CRC32_HELLO = 0x3610a686
 const CRC32_WORLD = 0x30cb1101
 const SHA256_HELLO = '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'
 
-// 【用完就删】这个文件会铺几十个临时目录，跑一次全留在别人的 Temp 里不合适。
+// 用完就删：这个文件会铺几十个临时目录，跑一次全留在别人的 Temp 里不合适。
 // 每个用例一个目录，注册到 after 里统一清理；删不掉也不影响结论。
 const created = []
 after(() => {
@@ -52,7 +52,7 @@ function scratch() {
 /**
  * 把 writeZip 产出的包读回来。
  *
- * 【为什么要自己写一个读的】"写进去的字节能读回原来的内容"才是这个函数唯一
+ * 为什么要自己写一个读的："写进去的字节能读回原来的内容"才是这个函数唯一
  * 的验收标准，而只断言"文件非空"或"魔数对"都放得过一个偏移量写错的包。
  * 这里按真正的解压器那样走：从 EOCD 拿中央目录 → 从中央目录的偏移找本地头
  * → 按本地头的长度字段取数据。偏移量算错一步就取不到数据。
@@ -98,7 +98,7 @@ test('writeZip：字节能按 zip 格式读回来，内容和输入一致', () =
     { name: 'b.txt', path: join(dir, 'b.txt') },
   ])
 
-  // 【返回的字节数必须就是落地文件的大小】清单里记的是这个数，算错了没人会发现。
+  // 返回的字节数必须就是落地文件的大小：清单里记的是这个数，算错了没人会发现。
   const buf = readFileSync(out)
   assert.equal(result.bytes, buf.length)
   assert.equal(result.count, 2)
@@ -202,7 +202,7 @@ test('setEnvVar：就地改那一行，文件里其它内容一字不动', () =>
 
   setEnvVar(p, 'CONGORAG_VERSION', '4.0')
 
-  // 【就地改的理由就在这里】用户会在 .env 里写注释和笔记，重写整个文件会把
+  // 就地改的理由就在这里：用户会在 .env 里写注释和笔记，重写整个文件会把
   // 它们抹掉，那是一次升级里最不该发生的事。
   assert.equal(readEnvFile(p).CONGORAG_VERSION, '4.0')
   assert.equal(readEnvFile(p).KEEP, '1')

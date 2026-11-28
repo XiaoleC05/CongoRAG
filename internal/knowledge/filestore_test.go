@@ -32,16 +32,16 @@ func (r *failAfterFirstRead) Read(p []byte) (int, error) {
 	return copy(p, "写了一半的内容"), nil
 }
 
-// 【这条是#22的回归测试】WriteTemp 写失败时要把半成品删掉。原来的顺序是
+// 这条是#22的回归测试：WriteTemp 写失败时要把半成品删掉。原来的顺序是
 // 先 os.Remove 再由 defer 关句柄，而 Windows 上文件在打开状态下删不掉
 // （没有 FILE_SHARE_DELETE），删除错误又被 `_ =` 吞掉，半成品会永久留在
 // tmp/ 里，且对 FileStore.List 不可见（它只扫 rootDir 顶层）。
 //
-// 【这条测试只有在 Windows 上才会在修复前变红】POSIX 允许 unlink 一个仍被
+// 这条测试只有在 Windows 上才会在修复前变红：POSIX 允许 unlink 一个仍被
 // 打开的文件，Linux/macOS 上旧代码也能删掉它。但"先关句柄再删"在两个平台上
 // 都是对的，只有错的那半边是平台相关的。
 //
-// 【所以它不是那条顺序的门禁】CI 跑在 ubuntu-latest 上，这条用例在那里
+// 所以它不是那条顺序的门禁：CI 跑在 ubuntu-latest 上，这条用例在那里
 // 改前改后都绿。真正钉住顺序的是下面与平台无关的
 // TestCloseAndRemoveTempFile_ClosesBeforeRemoving；这条继续留着，作为
 // "接缝没有和真实文件系统脱节"的锚。
@@ -75,7 +75,7 @@ func (f *fakeTempFile) Close() error {
 
 func (f *fakeTempFile) Name() string { return f.name }
 
-// 【这条是与平台无关的回归测试，钉住「先关句柄再删」这个顺序】
+// 这条是与平台无关的回归测试，钉住「先关句柄再删」这个顺序
 //
 // 为什么必须有它：上面那条 TestWriteTemp_WriteFails_LeavesNoTempFile 只在
 // Windows 上才会在修复前变红，而 CI 跑的是 ubuntu-latest，那段顺序在 CI 上
@@ -134,7 +134,7 @@ func TestWriteTemp_Success_ReturnsPathAndSizeAndKeepsFile(t *testing.T) {
 	assert.FileExists(t, tmpPath)
 }
 
-// 【这条是#22的另一半】tmp/ 里的陈旧半成品要有人扫。只删自己造的文件
+// 这条是#22的另一半：tmp/ 里的陈旧半成品要有人扫。只删自己造的文件
 // （tmpFilePrefix），且只删够旧的，太新的可能正属于一次进行中的上传。
 func TestSweepTemp_RemovesOnlyOldUploadFiles(t *testing.T) {
 	fs := NewLocalFileStore(t.TempDir())

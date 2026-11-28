@@ -7,7 +7,7 @@ import "testing"
 // （pip install tiktoken，tiktoken.get_encoding(...).encode(...)）跑出来的
 // token 数，逐条人工核对过，不是估出来的。
 //
-// 【需要网络】weaviate/tiktoken-go 首次加载某个 encoding 要从
+// 需要网络：weaviate/tiktoken-go 首次加载某个 encoding 要从
 // openaipublic.blob.core.windows.net 下载词表；本机之前跑过一次后
 // 会缓存到 TIKTOKEN_CACHE_DIR（测试没设这个环境变量时用它的默认值），
 // 之后的运行不再依赖网络。

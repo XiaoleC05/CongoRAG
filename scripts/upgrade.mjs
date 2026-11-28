@@ -2,25 +2,25 @@
 /**
  * 升级脚本（issue #74）。
  *
- * 做的事，按顺序，**顺序本身就是这个脚本存在的理由**：
+ * 做的事按顺序来，这个顺序本身就是脚本存在的理由：
  *
  *   1. 备份数据库（pg_dump 走容器，宿主机上没有这个命令）
  *   2. 备份数据卷（原始文件 + 主密钥 + tiktoken 缓存）
- *   3. **校验备份真的可用**（文件在、是 pg_dump 格式、哈希对得上）
+ *   3. 校验备份真的可用（文件在、是 pg_dump 格式、哈希对得上）
  *   4. 只有 1–3 全部成功，才跑迁移
  *   5. 拉/起新镜像
  *
  * 任一步失败即以非零退出并说明"已经做到哪一步、还没做什么"。
  *
- * 【为什么顺序必须由东西保证，而不是靠文档】这个项目里升级不是可选动作：
+ * 顺序必须由脚本本身保证，不能只写在文档里：这个项目里升级不是可选动作，
  * v3.0 的 CHANGELOG 写明「升级前必须先跑 make migrate-up」，漏跑 0006 的
  * 直接后果是聊天整条路径 500。而迁移恰恰是最容易丢数据的时刻，所以
  * "备份成功才迁移"不能是一条写给人看的注意事项：人会累、会跳步骤，
  * 而脚本不会。§11 的陷阱表第一条就是「备份失败仍继续迁移 | 升级失败没退路」。
  *
- * 【为什么要备份数据卷，而不是只备份 data/documents】issue #74 的原文写的是
+ * 备份范围是整个 /data 卷，不只是 data/documents：issue #74 的原文写的是
  * "另加 data/documents 打包"，这里扩展到整个 /data 卷，理由是那个卷里还有
- * **主密钥**（/data/master.key）。库里所有 provider 的 api key 都是用主密钥
+ * 主密钥（/data/master.key）。库里所有 provider 的 api key 都是用主密钥
  * 加密的，主密钥丢了的话，恢复出来的数据库里那些 key 全部解不开，
  * 表现为"数据都在，但每个模型都报认证失败"。tiktoken 缓存也在这个卷里，
  * 它是可再生的，但一并带走不花什么代价。见 docs/upgrading.md。
@@ -112,7 +112,7 @@ if (!toVersion) {
   fail(`${envPath} 里没有 CONGORAG_VERSION，也没有用 --to 指定目标版本。`)
 }
 
-// 【"当前版本"必须从正在跑的容器读，不能从 .env 读】用户升级时**已经**
+// "当前版本"必须从正在跑的容器读，不能从 .env 读：用户升级时已经
 // 把 .env 改成新版本号了，.env 描述的是"将要是什么"，不是"现在是什么"。
 // 备份清单里记的必须是后者，回滚时要回到的就是它。
 const runningImage = imageOf(apiContainer)
@@ -127,7 +127,7 @@ const fromVersion = runningImage.includes(':') ? runningImage.split(':').pop() :
 info(`当前在跑：${runningImage}`)
 info(`目标版本：congorag-api:${toVersion}`)
 if (fromVersion === toVersion) {
-  info('【注意】两者相同，这会把迁移与备份重跑一遍，但不会换镜像。')
+  info('注意：两者相同，这会把迁移与备份重跑一遍，但不会换镜像。')
   info('        真要升级的话，先把 .env 里的 CONGORAG_VERSION 改成新版本号。')
 }
 
@@ -180,14 +180,14 @@ if (dryRun) {
 
 // ── 1. 备份数据库 ───────────────────────────────────────────────
 //
-// 【为什么走容器】宿主机上没有 psql / pg_dump（项目的部署边界就是"只装
+// 备份走容器，因为宿主机上没有 psql / pg_dump（项目的部署边界就是"只装
 // Docker"）。issue #74 的原文在这条上专门加了括号："pg_dump 不在 PATH，走容器"。
 //
-// 【为什么用 -Fc（自定义格式）而不是纯 SQL】自定义格式带完整性校验、支持
-// pg_restore 的选择性恢复，而且**压缩过**，纯 SQL 的 dump 里那几张向量表
+// 格式选 -Fc（自定义格式），不用纯 SQL：自定义格式带完整性校验、支持
+// pg_restore 的选择性恢复，而且压缩过，纯 SQL 的 dump 里那几张向量表
 // 会把体积撑得很大。代价是它不能直接拿文本编辑器看，需要 pg_restore -l。
 //
-// 【为什么要缓存整个 Buffer 而不是流式写文件】-Fc 的输出必须完整才能校验
+// 整个 Buffer 先在内存里攒着，不流式写文件：-Fc 的输出必须完整才能校验
 // 魔数与哈希；流到一半失败的话，落盘的会是一个看起来正常、实际截断的文件，
 // 那比没有备份更危险，因为它会让人以为有退路。缓存的代价是一个几百 MB 的
 // Buffer，对本项目面向的个人知识库规模是可接受的。
@@ -211,7 +211,7 @@ try {
 }
 
 // 校验 1：pg_dump 的自定义格式以 "PGDMP" 开头。空文件、HTML 错误页、
-// 半截输出都过不了这一关，**而且这一关是在写盘之前过的**。
+// 半截输出都过不了这一关，而且这一关是在写盘之前过的。
 if (dumpBytes.length < 5 || dumpBytes.subarray(0, 5).toString('latin1') !== 'PGDMP') {
   fail(
     `pg_dump 的输出不是自定义格式（前 5 字节不是 PGDMP，长度 ${dumpBytes.length}）。\n` +
@@ -238,7 +238,7 @@ ok(`库里 ${tableCount} 张表`)
 step('备份数据卷（原始文件 + 主密钥 + tiktoken 缓存）')
 
 const volumeTar = join(backupDir, 'data-volume.tar.gz')
-// 【挂 :ro】源卷只读。这个脚本没有理由写它，只读挂载让"写坏源数据"
+// 源卷挂成 :ro 只读：这个脚本没有理由写它，只读挂载让"写坏源数据"
 // 从"可能"变成"不可能"，而这一步的全部意义就是留退路。
 try {
   run('docker', [
@@ -274,7 +274,7 @@ const manifest = {
   volumeName,
   database: { file: 'database.dump', bytes: dumpBytes.length, sha256: sha256File(dumpPath), tables: tableCount },
   dataVolume: { file: 'data-volume.tar.gz', bytes: volumeBytes, sha256: sha256File(volumeTar) },
-  // 【迁移有没有跑过，必须记在清单里】回滚脚本要据此判断"这份备份
+  // 迁移有没有跑过必须记在清单里：回滚脚本要据此判断"这份备份
   // 对应的是迁移前还是迁移后的库"。备份一定是迁移前做的，但清单写下来
   // 之后才有东西可断言，不然这个事实只活在脚本的执行顺序里。
   migrated: false,

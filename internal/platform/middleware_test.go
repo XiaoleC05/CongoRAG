@@ -133,7 +133,7 @@ func TestOriginCheck_MissingOriginIsAllowed(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 }
 
-// Host 不合法时【不该再看 Origin】，先拒绝，理由是 forbidden_host。
+// Host 不合法时不该再看 Origin，先拒绝，理由是 forbidden_host。
 // 两个检查的顺序决定了报错信息指向哪个原因。
 func TestOriginCheck_HostCheckedBeforeOrigin(t *testing.T) {
 	r := newMiddlewareRouter(OriginCheck(&Config{}))
@@ -227,8 +227,8 @@ func TestRecovery_ResponseNotStarted_WritesProblem(t *testing.T) {
 
 // SSE 已经开始时，panic 只能补一条 error 帧。
 //
-// 【为什么这条必须存在】老实现无条件 AbortWithStatusJSON：那段 JSON 会被
-// 【追加进 text/event-stream 的正文】，它没有 \n\n 收尾，不是合法 SSE 帧，
+// 为什么这条必须存在：老实现无条件 AbortWithStatusJSON：那段 JSON 会被
+// 追加进 text/event-stream 的正文，它没有 \n\n 收尾，不是合法 SSE 帧，
 // 客户端解析器会把残帧丢掉；也没有 error / done 帧收场。客户端的表现是
 // 流静默结束、onError 不触发（它只在抛异常时报错），用户永远等不到回复
 // 也不知道出了什么事。

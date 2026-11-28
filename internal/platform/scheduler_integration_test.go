@@ -4,9 +4,9 @@
 // CONGORAG_TEST_DB_URL 就用它，没设就自己起一个容器。
 //
 // 这条测的是 scheduler_test.go 那几条单元测试测不到的部分：
-// RegisterPeriodic 真的调用 river.Client.PeriodicJobs().Add() 时,
+// RegisterPeriodic 真的调用 river.Client.PeriodicJobs().Add() 时，
 // 参数（尤其是 PeriodicJobOpts.ID）真的能被 River 接受、不报错，
-// 单元测试里 sched.tasks 是手动摆放的,从没真正调用过这一行。
+// 单元测试里 sched.tasks 是手动摆放的，从没真正调用过这一行。
 package platform
 
 import (

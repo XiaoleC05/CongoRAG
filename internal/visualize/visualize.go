@@ -1,6 +1,6 @@
 // Package visualize 把用户上传的 CSV 变成"可直接用于论文的图表描述"（科研助手 M6）。
 //
-// 【为什么在 Go 里做而不用 Python/pandas】图表需求只有三类（折线/柱状/雷达）、
+// 为什么在 Go 里做而不用 Python/pandas：图表需求只有三类（折线/柱状/雷达）、
 // 数据规模是论文表格级（几十行），解析 + 选列 + 生成 Mermaid/TikZ 代码
 // 用标准库 encoding/csv 就够；再起一个 Python 服务只为画图不值得。
 // 真正的"画图"交给前端 SVG（无需图表库）和学术工具（Mermaid/TikZ 代码）。

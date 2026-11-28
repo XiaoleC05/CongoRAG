@@ -33,12 +33,12 @@ func (r *PgUsageRepo) InsertUsage(ctx context.Context, q platform.Querier, u *Us
 }
 
 func (r *PgUsageRepo) UsageSummary(ctx context.Context, q platform.Querier, since, until *time.Time) ([]*UsageByModel, error) {
-	// 【为什么 JOIN llm_models】原始设计就是按模型聚合（索引建在 provider_id
+	// 为什么 JOIN llm_models：原始设计就是按模型聚合（索引建在 provider_id
 	// 上，迁移注释里写着"GET /api/v1/usage 按它们聚合"）。模型名要取
 	// llm_models.model_id，那是用户在引导页里敲进去、认得出来的那个名字，
 	// 而不是 llm_models.id 那个 uuid。
 	//
-	// 【左闭右开】`>= since AND < until`：这样相邻两个区间拼起来不重不漏。
+	// 左闭右开：`>= since AND < until`：这样相邻两个区间拼起来不重不漏。
 	// 两边都可以为 NULL（不限），用 ($1::timestamptz IS NULL OR ...) 表达。
 	//
 	// 本查询按 created_at 过滤但没有对应索引，见 UsageRepo 接口上的注释，
@@ -58,7 +58,7 @@ func (r *PgUsageRepo) UsageSummary(ctx context.Context, q platform.Querier, sinc
 	}
 	defer rows.Close()
 
-	// 【必须是空切片而不是 nil】响应体里的 byModel 会序列化成 null，
+	// 必须是空切片而不是 nil：响应体里的 byModel 会序列化成 null，
 	// 而前端拿到 null 去做 .map() 会直接崩，和 toAPIKBList 那条
 	// "空切片不能是 null"是同一个约定。
 	out := make([]*UsageByModel, 0)

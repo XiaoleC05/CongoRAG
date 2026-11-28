@@ -59,7 +59,7 @@ func TestUpdateModel_UpdatesEditableFields(t *testing.T) {
 	assert.Same(t, updated, repo.models[m.ID], "要真的写回存取层，不是只改了内存里那份副本")
 }
 
-// 【tokenizerType 必须在引导时那一批里被挡住】理由与 Bootstrap 那条相同：
+// tokenizerType 必须在引导时那一批里被挡住：理由与 Bootstrap 那条相同：
 // 这一个点不挡，非法值会先落库、之后每条消息才在聊天路径上失败，
 // 而错误还会被归因到 provider 身上（见 tokenizer.go 的注释）。
 func TestUpdateModel_RejectsUnknownTokenizer(t *testing.T) {
@@ -99,7 +99,7 @@ func TestUpdateModel_RejectsNonPositiveNumbers(t *testing.T) {
 	}
 }
 
-// 【embedding 模型不能改名】向量列的维度是引导时按那个模型探测出来并
+// embedding 模型不能改名：向量列的维度是引导时按那个模型探测出来并
 // ALTER 到表上的，改名字会让列里那些向量和配置对不上，那是 409 而不是
 // 400：请求本身合法，只是和已有状态冲突。
 func TestUpdateModel_EmbeddingRenameIsConflict(t *testing.T) {
@@ -139,7 +139,7 @@ func TestUpdateModel_NotFound(t *testing.T) {
 
 // ── 删除 ────────────────────────────────────────────────────────
 
-// 【当前生效的那个删不掉】判据用的是 LatestByKind，和"哪个模型在生效"
+// 当前生效的那个删不掉：判据用的是 LatestByKind，和"哪个模型在生效"
 // 是同一套规则。删掉它之后失败点离用户的操作很远（发下一条消息才炸）。
 func TestDeleteModel_ActiveModelIsConflict(t *testing.T) {
 	uc, repo := newAdminFixture()

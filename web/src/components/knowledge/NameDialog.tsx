@@ -32,7 +32,7 @@ type Props = {
  * 抽出来是因为两者的差别只有标题、按钮文案和初始值，
  * 写两份的话，将来加校验或改交互要改两处，而且容易漏一处。
  *
- * 【待补】客户端的空值校验没做：留空提交时由后端返回 400，
+ * 待补：客户端的空值校验没做：留空提交时由后端返回 400，
  * 前端把错误显示出来。对本地工具够用，但网络往返是白费的。
  */
 export function NameDialog({
@@ -46,7 +46,7 @@ export function NameDialog({
   error,
   onSubmit,
 }: Props) {
-  // 输入框的初始值由【调用方换 key 触发重新挂载】来重置，不在这里用 effect 监听 open。
+  // 输入框的初始值由调用方换 key 触发重新挂载：来重置，不在这里用 effect 监听 open。
   // effect 里 setState 会多渲染一次，oxlint 的 react(set-state-in-effect) 也会报。
   // 见 KnowledgeBasesPage 里给这个组件传的 key。
   const [name, setName] = useState(initialValue)

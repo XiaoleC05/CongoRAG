@@ -66,11 +66,11 @@ type RateLimitConfig struct {
 
 // RateLimiter 是两档令牌桶的持有者。
 //
-// 【两档是独立的桶，不是同一桶的两把尺】expensive 请求只看 expensive 桶，
+// 两档是独立的桶，不是同一桶的两把尺。expensive 请求只看 expensive 桶，
 // 不额外消耗 general 令牌，否则一次对话会同时扣两档，limits 之间会
 // 互相污染，"general 240、expensive 30"就不再是各自承诺的数字。
 //
-// 【为什么 general 档关闭时 expensive 请求回落 general】两档都关=不限流；
+// general 档关闭时，expensive 请求回落 general。两档都关=不限流；
 // 只开 general 时，expensive 端点仍然应该受 general 保护，那是它唯一
 // 剩下的防线。反过来 general 开着、expensive 关着，是最容易出现的配置
 // （只调 LLM 额度），这时昂贵端点不该变成完全裸奔。
@@ -100,17 +100,17 @@ func newRateLimiter(cfg RateLimitConfig, now func() time.Time) (*RateLimiter, er
 
 // RateLimit 返回限流中间件；rl 为 nil（两档都关闭）时是纯透传。
 //
-// 【只限 /api/ 前缀】页面资源（/assets/*.js、index.html）与前端路由的
+// 只限 /api/ 前缀。页面资源（/assets/*.js、index.html）与前端路由的
 // 请求不算：一次页面加载会并发取几十个静态文件，而 /readyz 这类探针
 // 每几秒一次，把它们算进 general 会让"打开页面"本身就把额度打满，
 // 真正的防线（接口滥用）反而失去意义。静态资源的成本是磁盘读，
 // 本地单机场景没有保护价值。
 //
-// 【为什么按 client key 而不是全局】本地单机应用的使用者通常就一个，
+// 桶按 client key 分，不做全局桶。本地单机应用的使用者通常就一个，
 // 全局桶会让"浏览器开两个标签页"互相挤占；按来源分桶才能表达"谁在被
 // 限制"。来源识别见 clientKey 的注释。
 //
-// 【Retry-After 与 detail 里的秒数取同一份计算】客户端按 header 退避时
+// Retry-After 与 detail 里的秒数取同一份计算。客户端按 header 退避时
 // 不需要再解析正文；正文里的秒数是给人看的（curl / 日志），两处必须
 // 一致，否则按 header 重试的人永远等不到恢复。
 func RateLimit(rl *RateLimiter) gin.HandlerFunc {
@@ -159,7 +159,7 @@ func RateLimit(rl *RateLimiter) gin.HandlerFunc {
 // 对应，含 :id / :runId 这类参数名）。用模板而不是实际 URL 是因为参数值
 // 不该影响"这是不是昂贵端点"的判定。
 //
-// 【清单怎么来的】判据是"一次请求最终会不会花掉模型/embedding 调用，
+// 清单的判据是"一次请求最终会不会花掉模型/embedding 调用，
 // 或者把大量后台工作排进队列"：
 //   - 对话/Agent：SSE 里跑完整轮生成（一次 run 最多 20 轮模型调用）；
 //   - translate / visualize / writing / compare / citation-survey：
@@ -171,7 +171,7 @@ func RateLimit(rl *RateLimiter) gin.HandlerFunc {
 //     后续会打满 worker 与模型额度；
 //   - providers：新建 provider 可能触发全库重新 embedding。
 //
-// 【不包含什么】普通 CRUD、上传（有字节上限）、反馈、取消：它们要么是
+// 清单不包含普通 CRUD、上传（有字节上限）、反馈、取消：它们要么是
 // 本地 SQL 写，要么已有别的上限，混进来会把"昂贵"这个词稀释掉。
 var expensiveRoutes = map[string]struct{}{
 	"/api/v1/conversations/:id/messages":          {},
@@ -192,7 +192,7 @@ var expensiveRoutes = map[string]struct{}{
 
 // isExpensiveRequest 判断一个已经匹配到路由的请求是否走 expensive 档。
 //
-// 【为什么要看 FullPath 而不是 URL.Path】实际 URL 里 id 是具体的 uuid，
+// 判据用 FullPath 而不是 URL.Path，因为实际 URL 里 id 是具体的 uuid，
 // 模板匹配表不能按实际路径查；gin 在进入中间件之前已经完成路由匹配，
 // c.FullPath() 拿到的就是路由模板。对 404（NoRoute）它返回空串，落回
 // general 档，不存在的端点没有"昂贵"属性。
@@ -206,19 +206,19 @@ func isExpensiveRequest(method, fullPath string) bool {
 
 // clientKey 提取限流的分桶键。
 //
-// 【为什么不能无脑信 X-Forwarded-For】它是请求头，任何客户端都能自己写；
+// X-Forwarded-For 不能无条件相信。它是请求头，任何客户端都能自己写；
 // 如果无条件采用，攻击者每次换一个 XFF 值就得到无限个新桶，限流形同虚设。
 // 只有"直连对端是回环地址"时才可能是本机的反向代理（生产 nginx 反代
 // 场景），这时才看 XFF 的第一跳。
 //
-// 【第一跳指的是最左边那个】按 RFC 7239/事实标准，代理把原始客户端 IP
-// 追加在最左边？，不，事实标准是追加在右边、原始客户端在最左边。
+// "第一跳"指的是最左边那个。按 RFC 7239 与事实标准，代理把原始客户端 IP
+// 追加在右边、原始客户端在最左边。
 // 因此 nginx 必须用覆盖式配置（proxy_set_header X-Forwarded-For
 // $remote_addr）而不是追加式（$proxy_add_x_forwarded_for）：追加式下
 // 最左边是客户端自己可以伪造的值，攻击者轮换伪造值即可绕过限流。
 // 这条部署要求由 R6 的部署文档承接。
 //
-// 【非回环对端一律用 RemoteAddr】直连的客户端伪造 XFF 也没有意义，
+// 非回环对端一律用 RemoteAddr。直连的客户端伪造 XFF 也没有意义，
 // 因为我们根本不看它。
 func clientKey(r *http.Request) string {
 	host := remoteHost(r.RemoteAddr)
@@ -305,7 +305,7 @@ func newTokenBuckets(name string, perMinute, burst int, now func() time.Time) (*
 
 // allow 尝试从 key 的桶里取一个令牌。
 //
-// 返回 (是否放行, 建议等待时长)。被拒绝时不扣令牌，拒绝本身不是一次
+// 返回 (是否放行， 建议等待时长)。被拒绝时不扣令牌，拒绝本身不是一次
 // 额度消耗；等待时长按"还差多少令牌 / 每秒恢复几个"算出来。
 func (t *tokenBuckets) allow(key string) (bool, time.Duration) {
 	now := t.now()

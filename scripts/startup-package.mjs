@@ -16,12 +16,12 @@
  *   delivery-lib.mjs     上面两个共用的工具
  *   docs/upgrading.md    用户视角的升级/回滚步骤
  *
- * 【为什么升级脚本要放进包里，而不是只留在仓库】升级是"一直用"的事，
+ * 为什么升级脚本要放进包里，而不是只留在仓库：升级是"一直用"的事，
  * 而用户手里只有这个包。让他为了升级再去 clone 仓库，等于把"升级"变成了
  * "重新学一遍这个项目"。代价是包里多了一个 node 依赖：升级脚本是 .mjs，
  * 需要宿主机有 node ≥ 22。这一点写在 README 的"升级"一节里，不含糊。
  *
- * 【和 release.yml 的分工】镜像由 CI 的 matrix 按架构构建好、上传成
+ * 和 release.yml 的分工：镜像由 CI 的 matrix 按架构构建好、上传成
  * artifact；这个脚本在 CI 里只做"装配"（--images-archive 指向那个
  * artifact）。本地跑的时候（不带那个参数）它会自己 docker build 一遍。
  * 两条路都走同一个装配逻辑，所以本地验过的包和 CI 出来的包结构一致。
@@ -155,7 +155,7 @@ if (imagesArchive) {
     ok(`构建完成 ${tag}`)
   }
 
-  // 【save 直接接 gzip 流，不落一个中间 tar】未压缩的 docker save 有几个
+  // save 直接接 gzip 流，不落一个中间 tar：未压缩的 docker save 有几个
   // 百 MB，先写盘再压会白占一份磁盘、还让失败时的清理多一种情况。
   info('docker save | gzip …')
   const gz = createGzip({ level: 6 })
@@ -165,11 +165,11 @@ if (imagesArchive) {
   save.stderr.on('data', (d) => {
     saveErr += d.toString()
   })
-  // 【pipeline 而不是 .pipe()】pipeline 会把三条流串起来并在任何一条出错时
+  // pipeline 而不是 .pipe()：pipeline 会把三条流串起来并在任何一条出错时
   // 一起收掉，.pipe() 不会，一旦 gz 出错，docker save 会继续往一个死掉的
   // 管道里写，进程卡在那儿不退出。
   //
-  // 【为什么要单独等 close，不能读 save.exitCode】pipeline 在**最后一条流**
+  // 为什么要单独等 close，不能读 save.exitCode：pipeline 在**最后一条流**
   // （文件）写完时就 resolve，那一刻子进程可能还没被回收，`save.exitCode`
   // 还是 null，拿它去判 `!== 0` 会把一次成功当成失败（实测踩到：报
   // "docker save 退出码 null"，而镜像包其实已经写好了）。等到 'close'
@@ -210,7 +210,7 @@ for (const [src, dest] of files) {
 }
 
 // .env.example 要单独处理：把 CONGORAG_VERSION 写成**这个包的版本**。
-// 【为什么值得破一次"原样拷贝"的规矩】用户拿到包之后第一件事是 cp .env.example .env，
+// 为什么值得破一次"原样拷贝"的规矩：用户拿到包之后第一件事是 cp .env.example .env，
 // 而 .env.example 里那个版本号是仓库里写死的 3.0，下一个版本发布时它会漂移，
 // 表现是包里的镜像 tag 和 .env 里的对不上（"image congorag-api:3.1 not found"）。
 // 在装配时写进去，这个坑就不存在了。
@@ -243,7 +243,7 @@ const entries = [
 const { bytes, count } = writeZip(zipPath, entries)
 ok(`${count} 个条目，${(bytes / 1024 / 1024).toFixed(1)} MiB`)
 
-// 【打完就删暂存目录】它和 zip 内容一样大（那 99% 是镜像包），留着就是
+// 打完就删暂存目录：它和 zip 内容一样大（那 99% 是镜像包），留着就是
 // 白占一份磁盘。zip 才是产物。
 rmSync(stageDir, { recursive: true, force: true })
 
@@ -251,7 +251,7 @@ rmSync(stageDir, { recursive: true, force: true })
 
 step('校验产物')
 
-// 【为什么要读回来验一遍】这个 zip 是自己拼字节拼出来的（见 delivery-lib.mjs
+// 为什么要读回来验一遍：这个 zip 是自己拼字节拼出来的（见 delivery-lib.mjs
 // 的 writeZip）：头部字段写错的话，本地"生成成功"什么也不会报，失败发生在
 // 用户解压的那一刻。所以用解压工具**读一遍**，读得出来才算数。
 // Windows 自带 tar（bsdtar）能读 zip；Linux 上优先 unzip。

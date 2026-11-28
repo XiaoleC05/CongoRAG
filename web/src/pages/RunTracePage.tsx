@@ -11,15 +11,15 @@ import { useRunSteps } from '@/hooks/useAgents'
 import { formatDateTime } from '@/lib/format'
 
 /**
- * 执行轨迹页，从数据库读回的 Step 记录,按 seq 升序,一步一卡。
+ * 执行轨迹页，从数据库读回的 Step 记录，按 seq 升序，一步一卡。
  *
- * 【和 AgentDetailPage 的流式时间线是两个组件,故意不共用】那边是
- * SSE 事件驱动的本地状态（正在发生),这里是 GET /runs/{runId}/steps
+ * 和 AgentDetailPage 的流式时间线是两个组件，故意不共用：那边是
+ * SSE 事件驱动的本地状态（正在发生)，这里是 GET /runs/{runId}/steps
  * 的查询结果（已经发生、落库的事实)，即使这次运行刚结束、内容看起来
- * 一样,数据来源不同,合并成一个组件会让"这个组件到底订阅的是什么"
+ * 一样，数据来源不同，合并成一个组件会让"这个组件到底订阅的是什么"
  * 变得含糊。
  *
- * 【但工具卡片是同一张】工具名、参数、结果这三样在两个数据源里是同一批
+ * 但工具卡片是同一张：工具名、参数、结果这三样在两个数据源里是同一批
  * 东西（agent_run_steps 的每一行都对应流里的一对 tool_call/tool_result），
  * 卡片长成两副样子只会让人以为是两种不同的记录。所以这里复用
  * ToolCallCard，只是把"跑完了没有"的判据从"有没有收到事件"换成 step.status
@@ -32,8 +32,8 @@ export default function RunTracePage() {
   return (
     <div className="mx-auto max-w-3xl p-6">
       <div className="mb-4">
-        {/* 绝对路径,不用相对的 ".."，agents/:id 和 agents/:agentId/runs/:runId
-            在路由树里是同级（都直接挂在 AppLayout 下),不是父子嵌套关系,
+        {/* 绝对路径，不用相对的 ".."，agents/:id 和 agents/:agentId/runs/:runId
+            在路由树里是同级（都直接挂在 AppLayout 下)，不是父子嵌套关系，
             相对路径在这里解析出来的不是想要的目标。 */}
         <Button variant="ghost" size="sm" asChild className="-ml-2">
           <Link to={`/agents/${agentId ?? ''}`}>

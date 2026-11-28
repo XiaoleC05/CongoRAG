@@ -30,7 +30,7 @@ type Props = {
 /**
  * 一个厂商分组：分组标题 + 它下面每一条接入。
  *
- * 【"厂商"是从 baseUrl 推出来的，不是契约里的字段】`ProviderWithModels`
+ * "厂商"是从 baseUrl 推出来的，契约里没有这个字段。`ProviderWithModels`
  * 只有 `{ id, baseUrl, createdAt, models }`，没有 name / vendor。界面上要
  * "厂商分组"（界面引用方案 §2.1），只能拿 URL 的主机名当这个标签。
  * 这是**推断，不是事实**：同一个厂商的多个端点（比如自建的网关和官方域名）
@@ -66,7 +66,7 @@ export function ProviderGroup({
 /**
  * 一条模型接入：端点信息 + 它挂着的模型条目。
  *
- * 【这一层没有编辑 / 删除按钮，这是端点决定的】契约里 `/api/v1/providers`
+ * 这一层没有编辑 / 删除按钮，这是端点决定的。契约里 `/api/v1/providers`
  * 下只有 `listProviders`（get）和 `createProvider`（post），没有 PATCH、
  * 没有 DELETE。**没有端点就不放入口**：一个点了没反应的按钮比没有按钮更糟，
  * 用户会以为是自己点错了，反复点。
@@ -98,22 +98,22 @@ function ProviderBlock({
         </span>
       </div>
 
-      {/* 【空模型列表也要说一句】models 是 required 但是数组，理论上可以为空
+      {/* 空模型列表也要说一句。models 是 required 但是数组，理论上可以为空
           （后端建 provider 时会同时建三行，实际不会空），渲染成一张空表格
           看起来像坏了。 */}
       {(provider.models ?? []).length === 0 ? (
         <p className="text-muted-foreground px-4 py-3 text-sm">这条接入下没有模型。</p>
       ) : (
         <>
-          {/* 【窄屏降级：表格转卡片（issue #86 / §15、§19）】这张表有六列
+          {/* 窄屏下降级成卡片（issue #86 / §15、§19）。这张表有六列
               （模型/类型/上下文窗口/最大输出/Tokenizer/操作），min-content 宽度
               581px，390px 上被外层 `overflow-hidden` 裁掉，"最大输出"
               "Tokenizer"和行尾菜单整块看不见，而 documentElement 的
               scrollWidth 也看不出来，因为裁掉的部分不参与滚动。
-              【阈值为什么是 lg（1024）】581px 之上还要加侧栏（768px 以上展开
+              阈值取 lg（1024）：581px 之上还要加侧栏（768px 以上展开
               占 256px）和页面 p-6 的 48px，差不多要 885px 的视口才排得下。
               640（sm）与 768（md）都不够，768 上实测仍溢出 119px。
-              【为什么成对渲染、不由 JS 判断断点】JS 判断要等 matchMedia 或
+              成对渲染而不由 JS 判断断点，因为 JS 判断要等 matchMedia 或
               effect 跑完才能换，窄屏上会先闪一下六列表格。两套都由 CSS 决定
               谁出现，没有这一帧。重复的内容抽到 ModelCell / ModelRowActions。 */}
           <ul className="divide-border divide-y lg:hidden">
@@ -132,7 +132,7 @@ function ProviderBlock({
                 </div>
                 {/* 表格有表头，卡片没有，所以每个数字要自己带名字。
                     顺序与表格的列一致，来回切换时不用重新找。
-                    【"类型"这两个字不能省】chat 模型的能力徽标里本来就有一个
+                    "类型"这两个字不能省。chat 模型的能力徽标里本来就有一个
                     "对话"（那是 capabilities.chat），类型徽标又是"对话"，
                     不带标签地并排，读起来像一个词写了两遍。 */}
                 <div className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -201,7 +201,7 @@ function ProviderBlock({
 /**
  * 表格与卡片共用的两块内容（issue #86）。
  *
- * 【为什么抽到这一层】同一个模型在窄屏是卡片、`lg:` 以上是表格的一行，
+ * 抽到这一层，是因为同一个模型在窄屏是卡片、`lg:` 以上是表格的一行，
  * 两套外壳里的内容必须是同一份。整段复制的话，改一处忘一处的那一半会
  * 安静地长歪，两个分支不会同时出现在屏幕上，肉眼看不出来。
  */
@@ -224,9 +224,9 @@ function ModelCell({ model }: { model: ModelSummary }) {
 /**
  * 行尾的溢出菜单：编辑（主操作）与删除（破坏性）。
  *
- * 【每行最多一个主操作，其余进溢出菜单（§19）】形态照 DocumentRowActions，
+ * 每行最多一个主操作，其余进溢出菜单（§19）。形态照 DocumentRowActions，
  * 删除用 destructive 样式加分隔线隔开。
- * 【可访问名带上模型名（§14）】一屏一串 `···`，读屏用户听到一片"操作"等于没读。
+ * 可访问名带上模型名（§14）。一屏一串 `···`，读屏用户听到一片"操作"等于没读。
  */
 function ModelRowActions({
   model,
@@ -264,7 +264,7 @@ function ModelRowActions({
 /**
  * 类型徽标。embedding 行额外把维度写在徽标里。
  *
- * 【维度为什么写在这里、而不是单独一列】契约里 `embeddingDim` 对 chat 模型
+ * 维度写在徽标里而不单独占一列。契约里 `embeddingDim` 对 chat 模型
  * 恒为 0（注释写明）。单独一列的话，chat 行会显示一个毫无意义的 0，
  * 而 0 和"探测出来的维度是 0"不可区分。写在 embedding 的徽标里，
  * 这一格就是"向量化 · 1024 维"，chat 行则是干净的一个"对话"。

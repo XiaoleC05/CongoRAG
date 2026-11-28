@@ -13,7 +13,7 @@ import (
 var _ Tool = (*ConversationSearch)(nil)
 
 // ConversationSearch 包一层 ConversationSearcher（由
-// conversation.Usecase.SearchMessages 实现),让模型能在指定会话的
+// conversation.Usecase.SearchMessages 实现)，让模型能在指定会话的
 // 历史消息里按关键词找相关内容。
 type ConversationSearch struct {
 	search ConversationSearcher

@@ -22,7 +22,7 @@ type KnowledgeBase = Schemas['KnowledgeBase']
 /**
  * 卡片网格的列宽。和 Dify 数据集列表同一个思路：自适应列数，最小 280px。
  *
- * 【为什么写成 minmax(min(280px,100%),1fr)（issue #86）】裸的 `280px` 是一条
+ * 为什么写成 minmax(min(280px,100%),1fr)（issue #86）：裸的 `280px` 是一条
  * 硬下界：容器比它窄时那一列仍然按 280px 撑出去。320px 宽上实测过，正文只有
  * 272px，旧写法的轨道是 280px，卡片比容器宽 8px。它**不会**把整个文档撑出横向
  * 滚动条（主区域自己会滚），所以是一条静默的错位，只有量才知道。
@@ -33,7 +33,7 @@ const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap
 /**
  * 交给弹窗内联显示的那部分错误。
  *
- * 【为什么要把一部分拦下来】三个写操作失败后有两个去处：能 toast 的
+ * 为什么要把一部分拦下来：三个写操作失败后有两个去处：能 toast 的
  *（internal_error 之类，内容都还在、重试就行）由 useErrorToast 说；
  * 要用户改东西的（invalid_argument / 重名）必须贴在输入框旁边。
  * 两份判据方向相反，所以同一条错误永远只出现在一个地方，

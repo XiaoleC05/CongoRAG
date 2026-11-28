@@ -13,7 +13,7 @@ var _ Manager = (*Usecase)(nil)
 
 // Usecase 是 ctxmgr 唯一的实现。
 //
-// 【没有 tokenizer 字段】理由写在 Budget 类型定义那里：tokenizer 要按
+// 没有 tokenizer 字段：理由写在 Budget 类型定义那里：tokenizer 要按
 // 每次请求实际用的模型解析，不能在构造时定死成一个单例共享的实例。
 type Usecase struct {
 	compressor Compressor
@@ -31,7 +31,7 @@ func NewUsecase(compressor Compressor) *Usecase {
 //	3  还超                       → 减 RAG Top-K / Memory Top-K
 //	4  还超                       → 返回 ErrOverflow
 //
-// 【第 3 步先减 Memory 再减 Chunk】方案没有明确这个顺序，这是本实现的
+// 第 3 步先减 Memory 再减 Chunk：方案没有明确这个顺序，这是本实现的
 // 选择：Chunk 是回答用户这次提问的直接证据，Memory 是"记得用户长期
 // 偏好"这类锦上添花的个性化信息，预算紧张时，优先保住能不能把问题
 // 答对，个性化可以先让路。这个顺序本身不是外部承诺，只是没有更高层

@@ -1,6 +1,6 @@
 // Package retrieval 拥有向量检索 + document_chunks 的读写。
 //
-// 【embed 在这里做，不在 knowledge 做】代码架构设计 §2.1 的依赖表：
+// embed 放在这个包做，不放 knowledge 做。代码架构设计 §2.1 的依赖表：
 // `retrieval -> domain llm platform`，它是唯一同时持有 llm.Registry
 // 和 document_chunks 写权限的包，所以"文本变向量再落库"这件事天然属于它。
 // knowledge 只交出切好的 []domain.Chunk（只有 Content，没有向量），
@@ -26,7 +26,7 @@ const defaultTopK = 5
 
 // embedBatchSize 是一次 embedding 请求里最多送多少条文本。
 //
-// 【为什么必须分批】OpenAI 的 /v1/embeddings 对 input 数组有条数上限
+// 必须分批，因为 OpenAI 的 /v1/embeddings 对 input 数组有条数上限
 // （2048），而 eino 的 embedder 是直通，调用方给多少条它就一次发多少条，
 // 整条链上没有别人会替你切。一份切出几千个分块的文档因此会稳定地 400：
 // 事务回滚、文档标 failed，重传还是同样的块数、同样失败。
@@ -39,7 +39,7 @@ const embedBatchSize = 256
 // 和 conversation.ChunkSearcher（Search），这就是代码架构设计 §1.2
 // 规则 B 说的"一个实现自动满足多个消费者的 port，不需要写适配器"。
 //
-// 【db 字段只给 Search 用】EmbedChunks/ReplaceChunks/DeleteByDocument 的 q
+// db 字段只给 Search 用。EmbedChunks/ReplaceChunks/DeleteByDocument 的 q
 // 由调用方传入，三个方法都作用在调用方指定的那个库/连接上。按
 // knowledge.ChunkIndexer 的约定，q 的语义随方法而异（issue #97）：
 //   - EmbedChunks 传进来的必须是**连接池而不是事务**（它内部要发 embed
@@ -76,7 +76,7 @@ func WithTopK(k int) Option {
 
 // WithNearDedupe 控制是否做近重复抑制（默认开启）。
 //
-// 【为什么做成 Option 而不是配置项】它只服务离线评测的 A/B 对比；
+// 做成 Option 而不做成配置项，因为它只服务离线评测的 A/B 对比；
 // 生产行为应该是确定的，不该让部署环境把它关掉。评测脚本通过
 // CONGORAG_RETRIEVAL_DEDUP=off 由装配根显式传入。
 func WithNearDedupe(enabled bool) Option {
@@ -100,7 +100,7 @@ var _ interface {
 	DeleteByDocument(ctx context.Context, q platform.Querier, docID uuid.UUID) error
 } = (*Usecase)(nil)
 
-// 【规则 B 的落地】conversation.ChunkSearcher 只有一个方法
+// 规则 B 的落地方式很直接。conversation.ChunkSearcher 只有一个方法
 // Search(ctx, req domain.SearchRequest) ([]domain.Chunk, error)——
 // 签名直接用 domain 类型，所以 *Usecase 自动满足它，不需要适配器。
 var _ interface {
@@ -139,7 +139,7 @@ func (u *Usecase) Search(ctx context.Context, req domain.SearchRequest) ([]domai
 
 	// ── 混合检索（科研助手 M2）：向量 + 词法两路召回，RRF 融合 ────────
 	//
-	// 为什么不是"向量不够、加个词法兜底"：科研问答的高频查询是精确锚点型
+	// 它也不是"向量不够、加个词法兜底"那种做法：科研问答的高频查询是精确锚点型
 	// （"式 (3) 的 α 取值"、"Table 2 的 BLEU"、"引用 [11] 是谁"），BM25/FTS
 	// 对编号、符号、术语的召回远好于 dense；而"换个说法也能找到"是向量的
 	// 强项，两者互补，融合是标准做法，也是评分里"混合检索策略是否合理"
@@ -182,7 +182,7 @@ func (u *Usecase) Search(ctx context.Context, req domain.SearchRequest) ([]domai
 //
 // rrfK=60 是 RRF（Reciprocal Rank Fusion）的常用常数：它把"第 1 名"
 // 和"第 2 名"的分数差压得比较平滑，避免某一路的绝对分数主导融合结果。
-// 召回倍数 4、下限 20、上限 50：上限防止大 topK 查询把两路都拉成全表扫描。
+// 召回倍数取 4，结果下限 20 条、上限 50 条。上限的作用是防止大 topK 查询把两路都拉成全表扫描。
 const (
 	rrfK                   = 60
 	hybridRecallMultiplier = 4
@@ -196,7 +196,7 @@ const (
 // 两路原始分数（余弦、ts_rank_cd）量纲不同、不能直接相加，RRF 只用排名，
 // 所以不需要归一化，这是它比"加权求和"更适合混合检索的原因。
 //
-// 【两路的原始分数保留在 Chunk.VectorScore / LexicalScore】检索调试面板
+// 两路的原始分数保留在 Chunk.VectorScore / LexicalScore 里。检索调试面板
 // 要分别显示：答错时才能判断是"词法没召回"还是"向量排序不对"。
 func fuseRRF(vectorHits, lexicalHits []domain.Chunk, topK int) []domain.Chunk {
 	type fused struct {
@@ -251,7 +251,7 @@ func fuseRRF(vectorHits, lexicalHits []domain.Chunk, topK int) []domain.Chunk {
 // 那一半：解析出当前生效的 embedding 模型，把分块按 embedBatchSize 分批
 // 送出去，再按原顺序拼回一整份。
 //
-// 【为什么它不是"索引一份文档"的全部】索引一份文档是性质相反的两半，
+// 它只是"索引一份文档"的一半。索引一份文档是性质相反的两半，
 // 合在一个方法里就必然有一半做错（issue #97）：
 //   - 这一半是对上游 HTTP 服务的调用，单份文档的处理上限是 30 分钟
 //     （见 knowledge/river.go 的 Timeout）。调用方如果把它包进 InTx，这段
@@ -270,7 +270,7 @@ func fuseRRF(vectorHits, lexicalHits []domain.Chunk, topK int) []domain.Chunk {
 // 返回的 model 是落库时要写进 embedding_model 的人类可读模型名，不是内部
 // 那行配置的 uuid，检索过滤用的是它。
 func (u *Usecase) EmbedChunks(ctx context.Context, q platform.Querier, docID uuid.UUID, chunks []domain.Chunk) ([][]float32, string, error) {
-	// 【零分块直接返回，不解析模型也不发请求】空文档（空文件、只有空白的
+	// 零分块直接返回，不解析模型也不发请求。空文档（空文件、只有空白的
 	// 文件）不需要向量，也不该因为"还没有配置 embedding 模型"而失败，
 	// 它根本没有要 embed 的东西。调用方那边仍然会清掉旧分块。
 	if len(chunks) == 0 {
@@ -318,7 +318,7 @@ func (u *Usecase) EmbedChunks(ctx context.Context, q platform.Querier, docID uui
 // ReplaceChunks 实现 knowledge.ChunkIndexer 的另一半：在同一份 q 上先删
 // 后插，把文档上一次的分块换成本次的。
 //
-// 【为什么这一半必须能在事务里跑】调用方（knowledge.ProcessDocument）把
+// 这一半必须能在事务里跑，因为调用方（knowledge.ProcessDocument）把
 // 它连同一个"状态置 processing→ready"包进同一个事务（issue #97）。不然
 // DELETE 与 INSERT 之间失败，连接断了、进程被杀、上游撤单，库里就只剩
 // "旧分块删了、新的没插上"，而文档还停在 processing：检索一条都命中不到
@@ -326,7 +326,7 @@ func (u *Usecase) EmbedChunks(ctx context.Context, q platform.Querier, docID uui
 // 整体回滚"。所以这里的 q 允许是事务，repo 自己不 Committer 任何东西
 // （见 knowledge/port.go 里 ChunkIndexer 的注释）。
 //
-// 【零分块也要删】一份内容变成空的文档（被清空的文件、只剩空白字符）
+// 零分块也要删。一份内容变成空的文档（被清空的文件、只剩空白字符）
 // 必须把上一版的分块清掉，否则检索还会命中已经不存在的文本。这时只删
 // 不插，同样落在调用方的事务里。
 func (u *Usecase) ReplaceChunks(ctx context.Context, q platform.Querier, docID uuid.UUID, chunks []domain.Chunk, vecs [][]float32, model string) error {
@@ -354,7 +354,7 @@ func (u *Usecase) DeleteByDocument(ctx context.Context, q platform.Querier, docI
 
 // activeEmbeddingModel 找出当前配置的 embedding 模型。
 //
-// "当前"的定义、为什么选"最近创建的"，见 llm.LatestByKind 的注释，
+// "当前"的定义、以及选"最近创建的"的理由，见 llm.LatestByKind 的注释，
 // 那才是这条判据唯一的定义处，这里不重复。
 func (u *Usecase) activeEmbeddingModel(ctx context.Context, q platform.Querier) (*llm.Model, error) {
 	models, err := u.llmRepo.ListModels(ctx, q)

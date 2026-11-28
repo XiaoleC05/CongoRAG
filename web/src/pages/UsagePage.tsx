@@ -15,19 +15,19 @@ import { dayToRFC3339, useUsage } from '@/hooks/useUsage'
 /**
  * 用量页（issue #76）。
  *
- * 【为什么不引图表库】前端引用方案 §2.5 明确写了"按模型聚合的 token_usage
+ * 这里不引图表库，前端引用方案 §2.5 明确写了"按模型聚合的 token_usage
  * 数字卡片即可，**不引入图表库**"。这条不是审美偏好：这个项目是本地优先的
  * 单机工具，一张表 + 三个数字已经能回答"我用掉了多少"，为此拉进一个
  * 图表库（以及它自己的主题、动画、可访问性补丁）是净亏，而且图表对读屏
  * 用户比表格更难用，表格是浏览器原生可访问的。
  *
- * 【它只有按模型这一维】`GET /api/v1/usage` 只做按模型聚合，不做按会话
+ * 这个端点只有按模型这一维。`GET /api/v1/usage` 只做按模型聚合，不做按会话
  * 聚合，后者被明确判定过不做（要 JOIN `messages`，而只有聊天主路径有
  * `message_id`，按会话加起来会天然少于总量）。**不要顺手把按会话那一列
  * 补上**：补不出来，硬凑的数字是错的。
  */
 export default function UsagePage() {
-  // 【为什么存的是日期字符串，而不是 Date 对象】`<input type="date">` 的
+  // 存的是日期字符串而不是 Date 对象。`<input type="date">` 的
   // value 天生就是 `YYYY-MM-DD`。先转成 Date 再存，就得在每次 onChange 时
   // 把用户还没打完的中间态（"2026-0"）丢掉，那会让输入框变得没法用。
   // 转换只发生在这两个字符串变成请求参数的那一刻（dayToRFC3339）。
@@ -104,7 +104,7 @@ export default function UsagePage() {
           </AlertDescription>
         </Alert>
       ) : data.byModel.length === 0 ? (
-        // 【两种空态，不是一种（§19）】"这段时间里没有"和"从来就没有"对用户
+        // 空态有两种，不是一种（§19）。"这段时间里没有"和"从来就没有"对用户
         // 意味着完全不同的下一步：前者要放宽时间窗，后者要先去对话几次。
         // 合并成一句"暂无数据"等于把出口也一起藏了。
         <EmptyState filtered={filtered} onClear={() => {
@@ -125,18 +125,18 @@ export default function UsagePage() {
           <section>
             <h2 className="mb-3 text-base font-semibold">按模型</h2>
             <div className="border-border overflow-hidden rounded-xl border">
-              {/* 【窄屏降级：表格转卡片（issue #86 / §15、§19）】这五列在
+              {/* 窄屏下降级成卡片（issue #86 / §15、§19）。这五列在
                   390px 上装不下：表格的 min-content 宽度超过容器，最后那一列
                   "输出 token" 被外层 `overflow-hidden` 整列裁掉，而且
                   documentElement 的 scrollWidth 看不出来（裁掉的部分不参与
                   滚动），所以它是一条静默的缺陷：用户以为这一页只有四列。
-                  【阈值与另外两张表一致用 lg（1024）】这张表比它们窄（五列、
+                  阈值与另外两张表一致用 lg（1024）。这张表比它们窄（五列、
                   数字短），但它和文档列表、模型表是同一类东西，三张表在同一个
                   宽度上切换比各自算一个阈值更好记；两个档位（卡片 / 表格）也就
                   不会有"某一张提前变了"的空档。
-                  【为什么成对渲染】理由同知识库详情页：JS 判断断点会在窄屏上
+                  成对渲染的理由同知识库详情页：JS 判断断点会在窄屏上
                   先闪一下宽表格，CSS 判断不会。
-                  【重复的部分是"一行里的数字"】两套外壳（<td> / 卡片里的一行）
+                  重复的部分是"一行里的数字"。两套外壳（<td> / 卡片里的一行）
                   不同，能共用的只有类型徽标那一个词。 */}
               <ul className="divide-border divide-y lg:hidden">
                 {data.byModel.map((row) => (
@@ -168,7 +168,7 @@ export default function UsagePage() {
                 </thead>
                 <tbody>
                   {data.byModel.map((row) => (
-                    // 【key 用 modelId（uuid）而不是 modelName】两个 provider
+                    // key 用 modelId（uuid）而不用 modelName。两个 provider
                     // 可以配同名的模型（甚至同一个 provider 里重复配过），
                     // 用名字做 key 会撞，React 撞 key 的表现是漏渲染或串行，
                     // 而且只在特定数据下出现。modelId 是 llm_models 的主键。
@@ -191,7 +191,7 @@ export default function UsagePage() {
                 </tbody>
               </table>
             </div>
-            {/* 【说清"调用次数会多于你以为的次数"】契约里写明了：哪怕上游
+            {/* 提示里说清"调用次数会多于你以为的次数"。契约里写明了：哪怕上游
                 没回 usage 也会计一次（那一行的 token 记 0）。不说的话，
                 用户看到"调用 5 次、token 0"会以为记账坏了。 */}
             <p className="text-muted-foreground mt-2 text-xs">
@@ -208,7 +208,7 @@ export default function UsagePage() {
 /**
  * 调用次数的合计。
  *
- * 【为什么在客户端加，而不是后端给一个 totalCalls】契约里只给了
+ * 这个数字在客户端算，后端没有给一个 totalCalls。契约里只给了
  * totalPromptTokens / totalCompletionTokens 两个总量，没有调用次数总量。
  * 这里加的是同一份响应里的数字，不产生新的口径差异。**不要**因为它就顺手
  * 加一个"按会话"的维度，那条被明确判定过不做（见文件头的注释）。
@@ -229,7 +229,7 @@ function formatCount(n: number): string {
 /**
  * 类型徽标。表格与卡片共用一份（issue #86 的成对渲染）。
  *
- * 【给用户看的是中文而不是 chat / embedding】这一列是给眼睛看的，
+ * 这一列展示中文而不是 chat / embedding，它是给眼睛看的，
  * 契约里的枚举值不是给用户读的。
  */
 function KindBadge({ kind }: { kind: Schemas['UsageByModel']['kind'] }) {

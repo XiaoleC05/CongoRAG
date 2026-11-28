@@ -10,7 +10,7 @@ afterEach(cleanup)
 /**
  * 折叠控件本身。
  *
- * 【为什么按 aria-expanded 找，不按名字找】复制按钮的可访问名是
+ * 为什么按 aria-expanded 找，不按名字找：复制按钮的可访问名是
  * 「复制 <工具名> 的结果」，也含工具名，按名字查会同时命中两个按钮。
  * 折叠控件是这里唯一带 aria-expanded 的元素，按它查既准又顺带钉住了
  * "展开控件必须有这个属性"。
@@ -61,7 +61,7 @@ describe('工具调用折叠卡片（issue #80）', () => {
     expect(screen.queryByRole('button', { name: /复制/ })).toBeNull()
   })
 
-  // 【这条是事后轨迹页的判据】数据库里的 tool_result 是空列时序列化出来是
+  // 这条是事后轨迹页的判据：数据库里的 tool_result 是空列时序列化出来是
   // null，与"工具真的返回了 null"同形；只有 step.status 能说清跑完没有。
   it('轨迹页按 step.status 判状态，失败的那一步不会被画成运行中', () => {
     render(
@@ -110,7 +110,7 @@ describe('工具调用折叠卡片（issue #80）', () => {
     expect(screen.getByText('结果')).toBeTruthy()
   })
 
-  // 【issue #114 的回归面】流式过程中每来一个 token 都会重渲染整条时间线，
+  // issue #114 的回归面：流式过程中每来一个 token 都会重渲染整条时间线，
   // 而卡片收到的 props 引用一个都没变（时间线只换数组、条目对象还是那一批），
   // 所以它不该重新做任何事，尤其是"把完整结果重新序列化一遍"。
   //

@@ -42,7 +42,7 @@ function makeWrapper(queryClient: QueryClient) {
 }
 
 /**
- * 【这条不是回归测试】issue #50 说每个写操作都没作废列表缓存，这里连"列表"都不存在：
+ * 这条不是回归测试：issue #50 说每个写操作都没作废列表缓存，这里连"列表"都不存在：
  * useConversations.ts:8-12 的注释写明这一轮没有 GET /api/v1/conversations，
  * contracts/openapi.yaml 里 /api/v1/conversations 也只声明了 post。
  * 没有 list query 可失效，所以"作废缓存"这件事在这里没有可断言的对象，

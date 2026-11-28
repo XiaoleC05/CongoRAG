@@ -24,7 +24,7 @@
  *   3. 通过 **prism** 发一串请求（而不是直接打 api）；
  *   4. 停掉 prism，检查它有没有报过校验违规。
  *
- * 【请求集为什么是这些】覆盖到"不需要配置模型就能答"的全部端点，配置
+ * 请求集这样定是为了覆盖到"不需要配置模型就能答"的全部端点，配置
  * provider / 发消息 / 跑 Agent 都会打真实的模型服务，而这个脚本要在 CI 上
  * 无人值守地跑。没覆盖的端点在下面的 NOT_COVERED 里列着，不是忘了。
  *
@@ -33,7 +33,7 @@
  *   node scripts/contract-test.mjs --db "postgres://..." --keep-going
  *   node scripts/contract-test.mjs --help
  *
- * 【它需要什么】PostgreSQL 在跑（迁移已应用）、node、Go 工具链，以及一次
+ * 它需要 PostgreSQL 在跑（迁移已应用）、node 与 Go 工具链，以及一次
  * 能拉下 prism 的网络（npx 缓存过之后就不用了）。
  */
 
@@ -77,7 +77,7 @@ const prismPort = Number(argValue('--prism-port', '4011'))
 const keepGoing = hasFlag('--keep-going')
 const prismBase = `http://127.0.0.1:${prismPort}`
 
-// 【为什么故意换端口】`make dev` 通常占着 3210。这个脚本会起自己的 api，
+// 故意换端口：`make dev` 通常占着 3210。这个脚本会起自己的 api，
 // 撞上端口的话报出来的是 EADDRINUSE，而真实原因（"你另一个终端还开着"）
 // 得绕一圈才想得到。
 const apiBase = `http://127.0.0.1:${apiPort}`
@@ -87,7 +87,7 @@ const repoRoot = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)
 /**
  * 这一轮往库里造了哪些东西。
  *
- * 【为什么失败时也要清】第一版只在请求集跑完之后删，于是**中途失败的每一次
+ * 失败时也要清：第一版只在请求集跑完之后删，于是**中途失败的每一次
  * 运行都会留下一条知识库**（调试这个脚本的那几次一共留了 4 条在开发库里，
  * 手工才清掉）。清理不该依赖"跑成功了"。
  */
@@ -96,8 +96,8 @@ const created = { kbIDs: [], conversationIDs: [] }
 /**
  * 断言失败但 --keep-going 时攒在这里。
  *
- * 【为什么要有这个开关】契约一改，可能一次漂移好几个端点；立刻停会让你
- * 修一个、再跑一次、再看到下一个。攒起来一次看完更省事。
+ * 要有这个开关：契约一改，可能一次漂移好几个端点；立刻停会让你
+ * 修一个，再跑一次，再看到下一个。攒起来一次看完更省事。
  * 需要前置结果的地方（比如没有 kbId 就没法测后面的）仍然会立刻停，
  * 那种情况下继续跑没有意义。
  */
@@ -125,7 +125,7 @@ async function cleanupCreated(prismHandle) {
 /**
  * 起一个子进程并把它的输出收进内存（后面要扫 prism 的日志）。
  *
- * 【shell 只在必须时开】Windows 上 `npx` 是个 `.cmd`（要 shell 才找得到），
+ * shell 只在必须时开：Windows 上 `npx` 是个 `.cmd`（要 shell 才找得到），
  * 而 api 是我们自己刚编出来的绝对路径 `.exe`（不需要 shell）。多一层 cmd
  * 包装层的代价是**多一层进程**：包装层可能在真正的进程之前就退出，
  * 于是"杀进程"变成"杀了个已经死了的壳"，真身留下来继续占着端口和管道
@@ -173,7 +173,7 @@ async function waitForHttp(url, timeoutMs, what) {
 /**
  * 停掉一个子进程。
  *
- * 【三条都不能省，每一条都对应一次实测故障】
+ * 下面三条都不能省，每一条都对应一次实测故障。
  *
  *  1. **按进程树杀**（Windows 的 `/T`、POSIX 直接 SIGKILL）。只杀直接子进程
  *     会漏掉 `npx` 拉起来的那个真正的 prism，它继承着我们的管道。
@@ -203,7 +203,7 @@ function stopProcess(handle) {
 /**
  * 通过 prism 发一个请求，返回 { status, body, raw }。
  *
- * 【为什么不直接用 fetch 打 api】那样 prism 什么都看不到，它只校验经过
+ * 不直接用 fetch 打 api：那样 prism 什么都看不到，它只校验经过
  * 自己的流量。所有请求都必须走 prism 那一跳，这正是"proxy 模式"的含义。
  */
 async function call(method, path, { body, headers = {}, expect } = {}) {
@@ -217,7 +217,7 @@ async function call(method, path, { body, headers = {}, expect } = {}) {
   try {
     parsed = text ? JSON.parse(text) : null
   } catch {
-    // SSE 流、空 body、HTML 兜底页都会走到这里，原样留着给断言看。
+    // SSE 流、空 body 和 HTML 兜底页都会走到这里，原样留着给断言看。
   }
   const result = { status: res.status, body: parsed, raw: text }
   if (expect !== undefined) {
@@ -236,7 +236,7 @@ async function call(method, path, { body, headers = {}, expect } = {}) {
 /**
  * 请求集。
  *
- * 【每个条目的 exists 为 false 时表示"这个端点本该答 404"】，错误响应
+ * 每个条目的 exists 为 false 时表示"这个端点本该答 404"，错误响应
  * 的形状（application/problem+json 的 Problem）也在契约里，一样要校验。
  * 只测成功路径的话，错误形状走偏了没有任何东西会发现。
  */
@@ -268,7 +268,7 @@ async function runBattery() {
   await call('GET', '/api/v1/knowledge-bases?limit=5', { expect: 200 })
   record('GET /api/v1/knowledge-bases（分页信封）', 'ok')
 
-  // 【这里是 204 不是 200，也不要"顺手"改成 200】契约里写明了为什么：
+  // 这里是 204 而不是 200，也不要"顺手"改成 200。契约里写明了为什么：
   // 客户端本来就知道新名字（是它自己传上来的），服务端不必再查一次库、
   // 把对象回给它。这一条是运行起来才发现的，我第一版按 200 写，第一次跑
   // 就红了，而**红的是脚本、不是实现**（契约那边是 204）。契约测试的价值
@@ -287,7 +287,7 @@ async function runBattery() {
   // 可以是空的，这条同时钉住"空数组不是 null"）；没配时 api 返回 404，
   // 契约对它同样声明了 404。
   //
-  // 【为什么要容忍 404】契约测试跑在集成测试之后、用的是同一个库，而
+  // 这里要容忍 404：契约测试跑在集成测试之后、用的是同一个库，而
   // internal/llm 那批集成测试会模拟"从没做过 BYOK 的全新数据库"（那个文件
   // 自己记着这条会动全局状态的副作用）。本脚本的请求集本来就是"不需要配置
   // 模型就能答"的那一批（见文件头），search 是唯一沾到模型的一条。
@@ -302,7 +302,7 @@ async function runBattery() {
 
   // ── 错误形状 ──
   //
-  // 【为什么 400 那条用的是"游标解不出来"，而不是"名字为空"】
+  // 400 那条用的是"游标解不出来"而不是"名字为空"：
   // 后者违反的是请求 schema 自己的 `minLength: 1`，而 prism 带 `--errors`
   // 时会**先把它拦下来**（返回它自己的 422），请求根本到不了 api。这一条
   // 顺带说明了分工：**能由 schema 表达的非法输入，由契约在入口挡掉；
@@ -311,7 +311,7 @@ async function runBattery() {
   // 所以下面这条特意挑了一个 **schema 合法**的输入：cursor 是自由字符串
   // （只限长度），`not-a-cursor` 完全合法，解不出来是 api 自己的判断。
   //
-  // 【为什么是 /conversations 而不是 /knowledge-bases】知识库列表**没有**
+  // 这里用 /conversations 而不是 /knowledge-bases：知识库列表**没有**
   // 分页参数，契约里它没有 limit/cursor，多传一个 cursor 会被 gin 忽略、
   // 照样 200。这个是第一次跑才发现的（我原本写的就是知识库列表，
   // 期望 400 却拿到 200）。
@@ -357,7 +357,7 @@ async function runBattery() {
 /**
  * 没被这一轮覆盖的端点，以及为什么。
  *
- * 【为什么要把这份名单写在代码里】"覆盖不全"和"忘了覆盖"从结果上看不出
+ * 把这份名单写在代码里，是因为"覆盖不全"和"忘了覆盖"从结果上看不出
  * 区别；把理由写下来之后，issue 里那条"在 target 里写明覆盖范围与豁免理由"
  * 才算落地。
  */
@@ -380,12 +380,12 @@ const NOT_COVERED = [
 /**
  * 探一下数据库的 host:port 通不通。
  *
- * 【为什么要探，而不是让 api 自己去撞】api 连不上库时的日志是一句 pgx 的
+ * 这里自己探一次而不用 api 去撞：api 连不上库时的日志是一句 pgx 的
  * 连接错误（`dial tcp 127.0.0.1:5432: connectex: ...`），而最常见的真实
  * 原因只有两个："忘了 make up"和"库在别的地址上"。一条 TCP 探测能把这两句
  * 话直接说出来。
  *
- * 【为什么用 TCP 而不是 pg_isready】那个客户端不在 PATH 里（本仓库已经因为
+ * 用 TCP 而不是 pg_isready：那个客户端不在 PATH 里（本仓库已经因为
  * 同样的原因让 pg_dump 走容器）。这里只需要知道"端口通不通"，TCP 就够了。
  */
 async function probeDatabase(url) {
@@ -406,7 +406,7 @@ async function probeDatabase(url) {
 async function main() {
   // ── 前置条件 ──
   //
-  // 【为什么只探数据库，不要求 Docker】CI 的 integration job 里数据库是
+  // 只探数据库而不要求 Docker：CI 的 integration job 里数据库是
   // workflow 起的 service container，本机是 Docker Desktop 里那个 compose
   // 容器，两者都只是"一个能连上的 host:port"。要求 Docker 会把这个脚本
   // 绑死在"库一定跑在本地 Docker 里"这个假设上。
@@ -421,7 +421,7 @@ async function main() {
   info(`数据库可达：${new URL(dbURL).host}`)
 
   step('编译 api')
-  // 【Windows 上必须有 .exe 后缀】没有后缀的文件 Windows 不会当成可执行文件
+  // Windows 上必须有 .exe 后缀，没有后缀的文件 Windows 不会当成可执行文件
   // `spawn` 报的是一个和真实原因无关的 "fetch failed"，因为进程压根没起来。
   const binName = process.platform === 'win32' ? 'api.exe' : 'api'
   const apiBin = join(mkdtempSync(join(tmpdir(), 'congorag-contract-')), binName)
@@ -451,8 +451,8 @@ async function main() {
     try {
       await waitForHttp(`${apiBase}/healthz`, 30_000, 'api')
     } catch (err) {
-      // 【起不来就把它的输出打出来】不然只剩一句 "fetch failed"，而真实原因
-      // （库里没有迁移、端口被占、某个必需的环境变量没设）全在它自己的日志里。
+      // 起不来就把它的输出打出来，不然只剩一句 "fetch failed"，而真实原因
+      // （库里没有迁移、端口被占，某个必需的环境变量没设）全在它自己的日志里。
       console.error('\n  api 的输出：')
       for (const line of apiHandle.lines.slice(-40)) console.error(`    ${line}`)
       throw err
@@ -460,7 +460,7 @@ async function main() {
     ok(`api 就绪：${apiBase}`)
 
     step('起 prism proxy')
-    // 【不要用 mock 模式】见文件头。这一行是整条链路上最关键的一处。
+    // 不要用 mock 模式，见文件头。这一行是整条链路上最关键的一处。
     // npx 是 .cmd，必须走 shell。
     prismHandle = startProcess('npx', [
       '--yes',
@@ -477,7 +477,7 @@ async function main() {
     await waitForHttp(`${prismBase}/healthz`, 90_000, 'prism（首次跑要下载它）')
     ok(`prism 就绪：${prismBase}`)
 
-    // 【断言失败不立刻退出】先记下来，等 prism 的违规日志也拿到了一起报。
+    // 断言失败不立刻退出：先记下来，等 prism 的违规日志也拿到了一起报。
     // 一条"期望 200、实际 500"的断言如果没有 prism 那边的解释，排查要从
     // 头开始；两边一起看，通常第一眼就知道是哪一段对不上。
     try {
@@ -486,11 +486,11 @@ async function main() {
       batteryErr = err
     }
   } finally {
-    // 【顺序：先清理、再停进程】清理要通过 prism 打 api，两者都得还活着。
+    // 顺序是先清理再停进程：清理要通过 prism 打 api，两者都得还活着。
     await cleanupCreated(prismHandle)
     stopProcess(prismHandle)
     stopProcess(apiHandle)
-    // 【清理失败绝不能盖住真正的错误】`finally` 里抛异常会把 try 里那个
+    // 清理失败绝不能盖住真正的错误：`finally` 里抛异常会把 try 里那个
     // 异常顶掉，报出来的就变成一句 "EPERM: unlink ..."，而真正失败的
     // 原因（契约违规、某个请求 500）一个字都看不到。Windows 上刚 taskkill
     // 完的二进制常常还锁着几毫秒，所以这里必须容错。
@@ -510,7 +510,7 @@ async function main() {
   step('结果')
   for (const r of results) info(`✓ ${r.name}`)
   for (const f of batteryFailures) console.error(`  ✗ ${f}`)
-  // 【batteryErr 和 batteryFailures 是两回事】前者是"没有它就跑不下去"
+  // batteryErr 和 batteryFailures 是两回事：前者是"没有它就跑不下去"
   // （比如新建知识库没返回 id），后者是 --keep-going 攒下来的断言失败。
   if (batteryErr) console.error(`  ✗ ${batteryErr.message}`)
 

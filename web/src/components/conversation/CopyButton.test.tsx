@@ -15,7 +15,7 @@ vi.mock('@/hooks/useTheme', () => ({
 /**
  * 替换 navigator.clipboard。
  *
- * 【为什么必须用 defineProperty】jsdom 不实现剪贴板，navigator 上根本没有
+ * 为什么必须用 defineProperty：jsdom 不实现剪贴板，navigator 上根本没有
  * clipboard 这个属性，直接赋值是给原型加属性，测"属性不存在"那条用例时
  * 会互相污染。configurable: true 才能让下一个用例把它改回去。
  */

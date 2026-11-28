@@ -36,7 +36,7 @@ describe('writeClipboard', () => {
     setClipboard(undefined)
 
     const err = await failure()
-    // 【为什么必须显式判断而不是靠 try/catch】非安全上下文下这个属性是
+    // 为什么必须显式判断而不是靠 try/catch：非安全上下文下这个属性是
     // undefined，直接调会抛 TypeError: Cannot read properties of undefined
     // 用户看到的是一句和剪贴板毫无关系的报错。
     expect(errorMessage(err)).toContain('剪贴板')

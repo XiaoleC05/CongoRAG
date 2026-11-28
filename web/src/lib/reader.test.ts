@@ -38,7 +38,7 @@ describe('bboxStyle', () => {
   it('合法 bbox 换算成百分比', () => {
     const style = bboxStyle([0.1, 0.2, 0.3, 0.5])
     expect(style).not.toBeNull()
-    // 【不要对宽高做字符串全等】(0.3-0.1)*100 这类浮点运算的结果可能是
+    // 不要对宽高做字符串全等：(0.3-0.1)*100 这类浮点运算的结果可能是
     // "19.999999999999996%" 也可能是 "20%"，取决于具体数值。断言数值即可。
     expect(style!.left).toBe('10%')
     expect(style!.top).toBe('20%')

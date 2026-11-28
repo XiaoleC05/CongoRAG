@@ -72,7 +72,7 @@ function cachedList(queryClient: QueryClient) {
 }
 
 /**
- * 【这些不是回归测试】issue #50 的前提在这里是错的：useKnowledgeBases.ts 的
+ * 这些不是回归测试：issue #50 的前提在这里是错的：useKnowledgeBases.ts 的
  * create/rename/remove 从一开始就调了 invalidateQueries（见 useKnowledgeBases.ts:44-46
  * 的 invalidateList，以及 :54 / :66 / :77 三处引用），今天跑就是绿的。
  *

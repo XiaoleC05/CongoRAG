@@ -1,10 +1,10 @@
 // 连真实 PostgreSQL 的集成测试（issue #45 的分页 SQL）。
 //
-// 【为什么分页必须有真库测试】分页的失败方式全都无声：行值比较写错方向、
-// ORDER BY 与索引列顺序不一致导致退化成「索引扫 + Sort」、DESC 序下切错那一端
-// 单测里的假 repo 复刻的是**我以为的**语义，只有真库能证明 SQL 本身对。
+// 分页必须有真库测试，因为分页的失败方式全都无声：行值比较写错方向、
+// ORDER BY 与索引列顺序不一致导致退化成「索引扫 + Sort」、DESC 序下切错那一端，
+// 而单测里的假 repo 复刻的是我以为的语义，只有真库能证明 SQL 本身对。
 //
-// 【门控】设了 CONGORAG_TEST_DB_URL 才跑。make test-integration 会把它指向
+// 门控是设了 CONGORAG_TEST_DB_URL 才跑。make test-integration 会把它指向
 // 一个每次重建的独立测试库。
 package knowledge
 
@@ -65,7 +65,7 @@ func seedDocsForPagination(t *testing.T, pool *pgxpool.Pool, n int) uuid.UUID {
 	return kbID
 }
 
-// 【这是分页最重要的性质】把每一页接起来，必须恰好等于全量：不重、不漏、
+// 分页最重要的性质在这里：把每一页接起来，必须恰好等于全量，不重、不漏、
 // 严格按 (created_at DESC, id DESC)。任何一处 SQL 写错都会在这里红。
 func TestIntegration_ListByKnowledgeBase_PagesConcatenateToTheFullSet(t *testing.T) {
 	pool := requireTestDB(t)
@@ -121,7 +121,7 @@ func TestIntegration_ListByKnowledgeBase_ExactMultipleHasNoEmptyPage(t *testing.
 	assert.False(t, hasMore, "刚好取满时不该说还有下一页")
 }
 
-// 【这条钉的是 issue #99：分块数的算法不能把 keyset 分页的索引优势吃掉】
+// 这条钉的是 issue #99：分块数的算法不能把 keyset 分页的索引优势吃掉。
 //
 // 0008 建的 documents_kb_created_id_idx 只有一个用途，让
 // `WHERE knowledge_base_id = $1 ORDER BY created_at DESC, id DESC LIMIT n`
@@ -129,9 +129,9 @@ func TestIntegration_ListByKnowledgeBase_ExactMultipleHasNoEmptyPage(t *testing.
 // planner 必须先把该知识库的**每一份**文档聚合完、再排序，才轮得到 LIMIT，
 // 于是每翻一页的代价是 O(库内文档数 × 分块查找)。
 //
-// 【为什么要造这么多行】几十行的表上，两种写法都被 planner 判成"反正都一样
-// 便宜"，断言不出任何东西，这条缺陷的全部特征就是"小库上看不出来"。
-// 3000 行 + ANALYZE 才让"扫全库"和"沿索引取 21 行"的代价差变得显著。
+// 造这么多行是因为几十行的表上，两种写法都被 planner 判成"反正都一样便宜"，
+// 断言不出任何东西，这条缺陷的全部特征就是"小库上看不出来"。3000 行加
+// ANALYZE 才让"扫全库"和"沿索引取 21 行"的代价差变得显著。
 func TestIntegration_ListByKnowledgeBase_StopsAtTheIndexWhenTheBaseIsLarge(t *testing.T) {
 	pool := requireTestDB(t)
 
@@ -147,8 +147,8 @@ func TestIntegration_ListByKnowledgeBase_StopsAtTheIndexWhenTheBaseIsLarge(t *te
 		"计划里不该出现 Sort：它意味着先处理完整个知识库再取前 21 行")
 }
 
-// 【这条钉的是关联子查询算出来的数对不对】上面那条测的是形状，形状对了
-// 数还得对："没有分块的文档是 0"和"有 N 个分块就是 N"这两种情况都由它管。
+// 这条钉的是关联子查询算出来的数对不对。上面那条测的是形状，形状对了数还得
+// 对："没有分块的文档是 0"和"有 N 个分块就是 N"这两种情况都由它管。
 func TestIntegration_ListByKnowledgeBase_CountsChunksPerDocument(t *testing.T) {
 	pool := requireTestDB(t)
 	ctx := context.Background()
@@ -187,7 +187,7 @@ func TestIntegration_ListByKnowledgeBase_CountsChunksPerDocument(t *testing.T) {
 
 // seedManyDocuments 用一条 INSERT ... SELECT 造 n 份文档。
 //
-// 【为什么不用 seedDocsForPagination 的循环】几千次单行 INSERT 会让这条
+// 这里不用 seedDocsForPagination 的循环，因为几千次单行 INSERT 会让这条
 // 测试自己的耗时盖过它要证明的东西；create_at 逐秒递减，顺序仍与
 // (created_at DESC, id DESC) 一致。
 func seedManyDocuments(t *testing.T, pool *pgxpool.Pool, kbID uuid.UUID, n int) {
@@ -218,12 +218,12 @@ func seedManyDocuments(t *testing.T, pool *pgxpool.Pool, kbID uuid.UUID, n int) 
 
 // explainWithLiterals 把列表 SQL 里的占位符换成具体值。
 //
-// 【为什么不能直接 EXPLAIN 带参数的语句】参数化之后 planner 拿不到
+// 不能直接 EXPLAIN 带参数的语句：参数化之后 planner 拿不到
 // `knowledge_base_id = ?` 和 `LIMIT ?` 的值（缓存过的语句可能走 generic
-// plan），估出来的形状和生产实际执行的那次不是一回事，生产上第一条
-// 执行走的是带具体值的 custom plan。这条测试要断言的是**生产那条 SQL**
-// 的计划，所以替换是在 listDocumentsSQL 这个常量上做的，契约改了、
-// 占位符换了名字，下面的断言会立刻失败（换完还有 $ 残留）。
+// plan），估出来的形状和生产实际执行的那次不是一回事，生产上第一条执行走的
+// 是带具体值的 custom plan。这条测试要断言的是生产那条 SQL 的计划，所以替换
+// 是在 listDocumentsSQL 这个常量上做的，契约改了、占位符换了名字，下面的
+// 断言会立刻失败（换完还有 $ 残留）。
 func explainWithLiterals(t *testing.T, sql string, kbID uuid.UUID, limit int) string {
 	t.Helper()
 

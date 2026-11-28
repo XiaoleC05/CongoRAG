@@ -1,10 +1,10 @@
 // Package arxiv 是 arXiv API 的最小客户端（科研助手 M4 的文献检索工具）。
 //
-// 【为什么自己写而不是引三方库】需求只有一件事：按关键词查论文、把
+// 为什么自己写而不是引三方库：需求只有一件事：按关键词查论文、把
 // 结果解析成结构化数据。arXiv 的 Atom 响应很稳定，encoding/xml 足够；
 // 引一个库反而多一条供应链和一套版本约束。
 //
-// 【为什么要有独立的 Client 接口】Agent 的工具层只依赖一个
+// 为什么要有独立的 Client 接口：Agent 的工具层只依赖一个
 // "能按查询返回论文"的接口，测试用它注入假实现；真实网络错误（超时、
 // 429、DNS）也统一翻译成 platform.ErrUpstream，HTTP 边界按同一套错误
 // 分类给用户看。
@@ -28,7 +28,7 @@ const DefaultBaseURL = "https://export.arxiv.org/api/query"
 
 // maxResultsLimit 是单次检索的返回条数上限。
 //
-// 【为什么是 25】Agent 的工具结果要进模型上下文，10 条足够；但 M4 的
+// 为什么是 25：Agent 的工具结果要进模型上下文，10 条足够；但 M4 的
 // "最新论文推荐"要在本地做相关性排序，候选池大一点排序才有意义。
 // 上限仍由调用方按场景控制（工具传 10、推荐传 15）。
 const maxResultsLimit = 25
@@ -61,7 +61,7 @@ func NewClient() *Client {
 
 // Search 按 query 检索论文（query 会作为 search_query 的值直接拼进去）。
 //
-// 【caller 负责做什么】query 里的字段前缀（all: / ti: / au:）由调用方
+// caller 负责做什么：query 里的字段前缀（all: / ti: / au:）由调用方
 // 决定，工具层把模型给的 query 原样传进来，这里只做 URL 编码。
 func (c *Client) Search(ctx context.Context, query string, maxResults int) ([]Paper, error) {
 	query = strings.TrimSpace(query)
@@ -138,9 +138,9 @@ func (c *Client) Search(ctx context.Context, query string, maxResults int) ([]Pa
 
 // DownloadPDF 下载一篇 arXiv 论文的 PDF 原始字节（M4 的"下钻入库"用）。
 //
-// 【只允许 arXiv 域名】这是服务端发起的出站请求，URL 来自前端/模型时
+// 只允许 arXiv 域名：这是服务端发起的出站请求，URL 来自前端/模型时
 // 必须做 host 白名单，否则就是一个 SSRF 入口。
-// 【大小上限】论文 PDF 一般几 MB，60MB 上限挡住异常大文件。
+// 大小上限：论文 PDF 一般几 MB，60MB 上限挡住异常大文件。
 func (c *Client) DownloadPDF(ctx context.Context, pdfURL string) ([]byte, error) {
 	u, err := url.Parse(strings.TrimSpace(pdfURL))
 	if err != nil || u.Host == "" {

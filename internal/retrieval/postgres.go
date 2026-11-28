@@ -31,14 +31,14 @@ func NewPgRepo() *PgRepo {
 
 // insertRowsPerStmt 是一条 INSERT 语句里最多带多少行（issue #97）。
 //
-// 【为什么从逐条改成多值】逐条 Exec 是"一份文档几十到几百个分块 =
+// 为什么从逐条改成多值：逐条 Exec 是"一份文档几十到几百个分块 =
 // 几十到几百次往返"。issue #97 之后 DELETE + INSERT 跑在调用方开的一个
 // 事务里（见 usecase.go 的 ReplaceChunks），而这个事务的全部意义就是
 // "别让删除和插入之间留下中间态"，往返次数越多，事务开着、行锁攥着、
 // 连接被占着的时间就越长。批量写入因此从"优化"变成了"让这个事务尽快
 // 提交"这件事的一部分。
 //
-// 【为什么是 256 而不是一条语句带上一整份文档】PostgreSQL 单条语句最多
+// 为什么是 256 而不是一条语句带上一整份文档：PostgreSQL 单条语句最多
 // 65535 个绑定参数，这里是每行 5 个（id/document_id/content/embedding/
 // embedding_model），一条语句的上限落在 13107 行。不贴着上限是因为每条
 // 语句的参数表、解析结果和要发给 pgvector 的那一批 halfvec 都得在服务端
@@ -146,7 +146,7 @@ func (r *PgRepo) DeleteByDocument(ctx context.Context, q platform.Querier, docID
 
 // Search 按余弦距离找出 Top-K 最相似的分块。
 //
-// 【为什么要一次兜底】embedding 上唯一那个 HNSW 索引是全局的（不带
+// 为什么要一次兜底：embedding 上唯一那个 HNSW 索引是全局的（不带
 // knowledge_base_id 谓词，见 llm.alterVectorColumns），而这里限定了知识库。
 // 过滤发生在 JOIN documents 之后，也就是索引扫描之上：近似扫描先按距离
 // 吐出约 hnsw.ef_search（默认 40）个候选，再由上层丢掉不属于本知识库的行，
@@ -188,12 +188,12 @@ func (r *PgRepo) Search(ctx context.Context, q platform.Querier, kbID uuid.UUID,
 
 // SearchLexical 是混合检索的第二路：Postgres 全文检索（FTS）。
 //
-// 【为什么它与向量检索分开、不放进同一条 SQL】两路的召回范围、排序依据、
+// 为什么它与向量检索分开、不放进同一条 SQL：两路的召回范围、排序依据、
 // 甚至"需不需要模型"都不同：词法这一路不依赖 embedding 模型，换模型后
 // 仍然可用。分开查再在 usecase 里融合（RRF），是业界标准形状，也便于
 // 调试面板分别显示两路分数。
 //
-// 【为什么 WHERE 里不加 embedding IS NOT NULL】词法检索只关心文本；
+// 为什么 WHERE 里不加 embedding IS NOT NULL：词法检索只关心文本；
 // 分块表里的行一定是索引成功的（否则不会插入），不需要再过滤。
 func (r *PgRepo) SearchLexical(ctx context.Context, q platform.Querier, kbID uuid.UUID, tsQuery string, topK int) ([]domain.Chunk, error) {
 	if tsQuery == "" {
@@ -262,7 +262,7 @@ func (r *PgRepo) searchANN(ctx context.Context, q platform.Querier, kbID uuid.UU
 // 的分块全部算一遍距离，触发它的场景（近似索引短路）本来就意味着这个
 // 知识库在大表里只是小头，扫描量不会大。
 //
-// 【MATERIALIZED 不能省】不加它 CTE 会被内联，整条查询又塌回原来的形状，
+// MATERIALIZED 不能省：不加它 CTE 会被内联，整条查询又塌回原来的形状，
 // planner 照样可以选"HNSW 索引扫描 + 上层过滤"，等于没改。写成 MATERIALIZED
 // 是优化栅栏：内层先按知识库过滤并物化，外层的 ORDER BY ... LIMIT 只能
 // 排这批已经过滤好的行。
@@ -298,7 +298,7 @@ func (r *PgRepo) searchExact(ctx context.Context, q platform.Querier, kbID uuid.
 // scanChunks 把两个查询共用的列读成 []domain.Chunk。
 // 列的顺序必须和上面两条 SELECT 一致。
 //
-// 【JSONB 先扫成 []byte 再解】pgx 不会把 jsonb 直接扫进 []float64/[]string；
+// JSONB 先扫成 []byte 再解：pgx 不会把 jsonb 直接扫进 []float64/[]string；
 // 先拿到原始字节再 json.Unmarshal，NULL 自然得到 nil（md/txt 文档就是这样）。
 func scanChunks(rows pgx.Rows) ([]domain.Chunk, error) {
 	defer rows.Close()

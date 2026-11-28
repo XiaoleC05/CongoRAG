@@ -11,7 +11,7 @@ import { NAV } from '@/layouts/nav'
 /**
  * 永不 resolve 的 lazy，用来把"chunk 还在下载"这一帧钉住。
  *
- * 【为什么不用一个真的写慢一点的假 chunk】那要靠下载时序去赌，
+ * 为什么不用一个真的写慢一点的假 chunk：那要靠下载时序去赌，
  * 快机器上 chunk 已经下完、慢机器上还没开始，用例会变成不稳定的。
  * 一个永远不 settle 的 Promise 把这一刻变成确定状态。
  */
@@ -55,7 +55,7 @@ function renderInAppLayout() {
 /**
  * 一组静态页面，用来测焦点管理。
  *
- * 【为什么不用 NeverReadyPage】焦点落点要等页面内容真的在 DOM 里才找得到，
+ * 为什么不用 NeverReadyPage：焦点落点要等页面内容真的在 DOM 里才找得到，
  * 那正是 RouteFocus 的作用；而且焦点管理的三条路径（页面有 h1 / 页面没有 h1 /
  * 页面自己已经拿到了焦点）都需要真实的页面内容才能摆出来。
  */
@@ -140,7 +140,7 @@ describe('侧栏导航项与已实现模块的一致性', () => {
     expect(screen.getByRole('link', { name: '知识库' }).getAttribute('data-active')).toBe('false')
   })
 
-  // 【这条原来是"用量仍然是禁用占位"，2026-09-22 随 issue #76 反转】
+  // 这条原来是"用量仍然是禁用占位"，2026-09-22 随 issue #76 反转
   // UsagePage 落地之后，nav.ts 里 /usage 那一项的 soon 摘掉了，于是它从
   // 禁用项变回一个真实的链接。上面「对话」那条钉的是同一个规则的两个实例：
   // **页面在，入口就不能还是禁用占位**。所以这条改成和它对称的写法，

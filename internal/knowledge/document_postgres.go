@@ -41,7 +41,7 @@ func (r *PgDocRepo) Insert(ctx context.Context, q platform.Querier, d *Document)
 // 多处被读出来，任何一处漏了 chunkCount 都会让"有的入口显示分块数、
 // 有的入口恒为 0"，而那种不一致在界面上很难被发现。
 //
-// 【为什么只有它还留着 LEFT JOIN + GROUP BY】下面两条列表 SQL 已经改成
+// 只有它还留着 LEFT JOIN + GROUP BY，因为下面两条列表 SQL 已经改成
 // 关联子查询（issue #99 的原因写在 documentsSelectCols 上），这一条没有
 // 跟着改是因为它按主键取一行：聚合的输入只有一行，不存在"为了 LIMIT
 // 而先聚合全表"的形状，两种写法的计划没有区别，就没必要动。
@@ -111,7 +111,7 @@ func (r *PgDocRepo) UpdateStatus(ctx context.Context, q platform.Querier, id uui
 
 // UpdateParsedInfo 写入解析元信息（page_count / parser）。
 //
-// 【为什么不走 UpdateStatus】状态迁移有 CAS 和合法迁移表两层约束，
+// 不走 UpdateStatus，是因为状态迁移有 CAS 和合法迁移表两层约束，
 // 这两列是"内容元信息"，与状态无关；混进状态迁移会让 CAS 语义变得含混。
 // 调用点在 ProcessDocument 的落库事务里，与分块写入同生共死。
 func (r *PgDocRepo) UpdateParsedInfo(ctx context.Context, q platform.Querier, id uuid.UUID, pageCount int, parser string) error {
@@ -126,7 +126,7 @@ func (r *PgDocRepo) UpdateParsedInfo(ctx context.Context, q platform.Querier, id
 
 // UpdateFingerprint 写入正文指纹与重复告警（migration 0018）。
 //
-// 【为什么不刷新 updated_at】这次更新是"处理完成"的副产物，不是用户对
+// 不刷新 updated_at：这次更新是"处理完成"的副产物，不是用户对
 // 文档的修改；列表按 created_at 排序，刷新 updated_at 只会让
 // "最近更新"这类展示时间跳动，对去重语义没有帮助。
 func (r *PgDocRepo) UpdateFingerprint(ctx context.Context, q platform.Querier, id uuid.UUID, fingerprint string, duplicateOf *uuid.UUID, distance int) error {
@@ -178,14 +178,14 @@ func (r *PgDocRepo) ClearDuplicate(ctx context.Context, q platform.Querier, id u
 // reindexableStatuses 是可以被重新索引的状态集合，拼进下面三条 SQL 的
 // IN 列表里（编译期常量拼接，不是运行期拼用户输入）。
 //
-// 【为什么包含 'processing'】见 document.go 的 transitions 注释：跳过正在
+// IN 列表里包含 'processing'，理由见 document.go 的 transitions 注释：跳过正在
 // processing 的文档，会让它的旧模型向量在换模型时被清空语句漏掉，结果是
 // 一份永久「ready 但检索查不到」的残骸。代价是一次可自愈的竞争。
 const reindexableStatuses = `('ready', 'failed', 'processing')`
 
 // markForReindexSQL 是三条 Mark*ForReindex 共用的 UPDATE 骨架。
 //
-// 【updated_at 由 Go 生成后传入】和 UpdateStatus 同一个理由：两个时钟
+// updated_at 由 Go 生成后传入，和 UpdateStatus 同一个理由：两个时钟
 // 来源会让时间戳看起来倒退。
 const markForReindexSQL = `UPDATE documents SET status = 'queued', updated_at = $1
 	 WHERE status IN ` + reindexableStatuses
@@ -221,7 +221,7 @@ func (r *PgDocRepo) markForReindexReturningIDs(ctx context.Context, q platform.Q
 	}
 	defer rows.Close()
 
-	// 【必须是空切片而不是 nil】调用方会把它传给批量入队；nil 切片的
+	// 必须是空切片而不是 nil：调用方会把它传给批量入队；nil 切片的
 	// 语义是"没有文档"，而空切片也一样，但返回 nil 时如果哪一层做了
 	// len() 之外的判断（比如 JSON 序列化成 null），行为会不一样。
 	out := make([]uuid.UUID, 0)
@@ -241,11 +241,11 @@ func (r *PgDocRepo) markForReindexReturningIDs(ctx context.Context, q platform.Q
 // documentsSelectCols 是两条列表查询共用的列（第一页和游标版），
 // 免得列顺序在几处各写一份、改一处漏一处。
 //
-// 【分块数为什么是关联子查询，而不是 LEFT JOIN + GROUP BY（issue #99）】
+// 分块数用关联子查询而不是 LEFT JOIN + GROUP BY（issue #99）：
 // 0008 建的 documents_kb_created_id_idx (knowledge_base_id, created_at DESC,
 // id DESC) 只有一个用途：让 `WHERE knowledge_base_id = $1 ORDER BY
 // created_at DESC, id DESC LIMIT n` 沿索引取够 n 行就停下。聚合把这个
-// 用途整个抵消掉了，planner 必须先把该知识库的**每一份**文档聚合完、
+// 用途整个抵消掉了，planner 必须先把该知识库的每一份文档聚合完、
 // 再排序、才轮得到 LIMIT：
 //
 //	Limit
@@ -262,7 +262,7 @@ func (r *PgDocRepo) markForReindexReturningIDs(ctx context.Context, q platform.Q
 // 于是每翻一页的代价是 O(库内文档数 × 分块查找)。本地小库看不出来，
 // 但它决定了单个知识库能装多少文档，而那正是这个产品的核心场景。
 //
-// 关联子查询只对**真正返回的那几行**各做一次索引查找
+// 关联子查询只对真正返回的那几行各做一次索引查找
 // （document_chunks_document_id_idx，见 0001_init），计划变回
 // `Limit -> Index Scan using documents_kb_created_id_idx`，LIMIT 重新
 // 变成"取了这几行就收工"。子查询里 count(*) 不数 NULL 行也无所谓：
@@ -277,24 +277,24 @@ const documentsSelectCols = `SELECT d.id, d.knowledge_base_id, d.filename, d.sto
 
 // listDocumentsWithCursorSQL 用行值比较做 keyset 分页。
 //
-// 【为什么是 (created_at, id) < ($2, $3) 而不是两个 AND】行值比较是
+// 用 (created_at, id) < ($2, $3) 而不是两个 AND，是因为行值比较是
 // Postgres 里表达「按复合键取更小的一批」的原生写法，而且能和
 // documents_kb_created_id_idx 的列顺序 + 方向逐字对上，写成
 // `created_at < $2 OR (created_at = $2 AND id < $3)` 语义相同，但规划器
 // 不一定能把它推成一次索引范围扫描。
 //
-// 【方向必须和索引一致】索引是 (knowledge_base_id, created_at DESC, id DESC)，
+// 方向必须和索引一致：索引是 (knowledge_base_id, created_at DESC, id DESC)，
 // ORDER BY 也是 DESC, DESC。不一致的话 Postgres 会退化成「索引扫 + Sort」，
 // 分页的意义就没了。
 //
-// 【为什么列名仍旧一律带 d. 前缀】现在 FROM 里只有 documents 一张表，
+// 列名仍旧一律带 d. 前缀。现在 FROM 里只有 documents 一张表，
 // 前缀在语法上已经可有可无（歧义来自 JOIN 进来的 document_chunks，见
 // documentsSelectCols 的注释）。留着是因为它把"这一列属于哪张表"写死在
 // 每一行上：将来再有人往这条查询里加 JOIN 时，不需要逐个回头确认每个
 // 裸列名的归属，`ORDER BY created_at` 这种写法在加了 JOIN 之后不会报错，
 // 只会变成一个语义已经变了的歧义引用。
 //
-// 【没有 GROUP BY 了】分块数改成关联子查询之后，外层就只有 documents
+// 分块数改成关联子查询之后没有 GROUP BY 了：外层就只有 documents
 // 一行一份的一对一投影，不再需要"按主键分组把 JOIN 出来的多行收成一行"
 // 这件事，而正是那个分组让 LIMIT 失去提前终止的能力（issue #99）。
 const listDocumentsWithCursorSQL = documentsSelectCols + `
@@ -308,10 +308,10 @@ const listDocumentsSQL = documentsSelectCols + `
 	 LIMIT $2`
 
 func (r *PgDocRepo) ListByKnowledgeBase(ctx context.Context, q platform.Querier, kbID uuid.UUID, cur *platform.ListCursor, limit int) ([]*Document, bool, error) {
-	// 【为什么取 limit+1 条】多出来的那条不返回，只用来判断"还有没有下一页"。
+	// 取 limit+1 条是因为多出来的那条不返回，只用来判断"还有没有下一页"。
 	// 先 COUNT(*) 再取一页要在同一张表上扫两遍，而且两次查询之间还会插入新行；
 	// "总是返回游标、让客户端靠空页停"会让"加载更多"永远亮着、点了没反应。
-	// limit+1 让 hasMore 在**同一次查询的同一个快照**里成为事实。
+	// limit+1 让 hasMore 在同一次查询的同一个快照里成为事实。
 	sql := listDocumentsSQL
 	args := []any{kbID}
 
@@ -360,7 +360,7 @@ func (r *PgDocRepo) ListByKnowledgeBase(ctx context.Context, q platform.Querier,
 		return nil, false, fmt.Errorf("iterate documents: %w", err)
 	}
 
-	// 【切片的位置】结果是 DESC 序，多取的那条落在**尾部**，所以先切再返回。
+	// 切的位置：结果是 DESC 序，多取的那条落在尾部，所以先切再返回。
 	hasMore := len(out) > limit
 	if hasMore {
 		out = out[:limit]

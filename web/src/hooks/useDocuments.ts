@@ -8,7 +8,7 @@ import { flattenPages, nextPageParam } from '@/lib/pagination'
 /**
  * 写作草稿的类型。
  *
- * 【为什么从契约取，而不是手写四个字面量】手写的那份在后端加第五种体例时
+ * 从契约取而不是手写四个字面量：手写的那份在后端加第五种体例时
  * 不会报任何错，它只会让"下拉里出现一个后端不认的值"这种坏法静默存在。
  * 从 Schemas 取的话，契约一改，这里的类型跟着变，下游的 <select> 会红。
  */
@@ -17,7 +17,7 @@ export type WritingKind = Schemas['WritingRequest']['kind']
 /**
  * 写作 Copilot（科研助手 M6）：POST /knowledge-bases/{id}/writing。
  *
- * 【为什么用 useMutation】它是"点一次生成一次"的写操作（虽然不改库，
+ * 用 useMutation，因为它是"点一次生成一次"的写操作（虽然不改库，
  * 但语义上是一次任务提交），没有"页面打开就该有草稿"的概念，用 mutation
  * 比 query 更贴合；失败也按写操作处理（页内 Alert，不用 toast，
  * 这个组件就在页面上，失败原因要能停留着让人读）。
@@ -41,10 +41,10 @@ export function useWritingDraft(kbId: string) {
 /**
  * 阅读器「参考文献」面板：GET /documents/{id}/references。
  *
- * 【类型直接用契约的 ReferenceEntry】之前这里有一份手写的 DocumentReference，
+ * 类型直接用契约的 ReferenceEntry。之前这里有一份手写的 DocumentReference，
  * 字段和契约一模一样，多一份就多一个会悄悄过期的副本（契约加字段时它不会红）。
  *
- * 【为什么和 outline 一样单独缓存】参考文献只在阅读器里用，而且它依赖
+ * 和 outline 一样单独缓存：参考文献只在阅读器里用，而且它依赖
  * "库内其它文档"，知识库新增/删除文档后结果会变，所以 staleTime 比
  * outline 短，并在重新索引后由 ReaderPage 的文档查询失效间接触发。
  */
@@ -86,7 +86,7 @@ export function useCompareDraft(kbId: string) {
 /**
  * 阅读器目录（科研助手 M3）：GET /documents/{id}/outline。
  *
- * 【为什么单独一个 hook】目录只有在阅读器打开时才需要，且与文档列表的
+ * 单独一个 hook，因为目录只有在阅读器打开时才需要，且与文档列表的
  * 轮询无关；塞进列表查询会让每次轮询都白跑一遍目录。react-query 的 key
  * 按文档 id 分开缓存，切换文档不会读到上一份的目录。
  */
@@ -119,15 +119,15 @@ export type DocumentFilter = 'all' | DocumentStatus
 /**
  * 筛选 / 排序的文案与取值顺序。
  *
- * 【为什么放在 hooks 而不是组件里】同一句话要在两处出现：工具条上的开关，
+ * 放在 hooks 而不是组件里：同一句话要在两处出现：工具条上的开关，
  * 以及"筛完没有结果"那个空态的说明。散着写迟早有一处对不上，而且对不上
  * 不会报错，只是同一件事在两个地方叫不同的名字。
  *
- * 【两张 Record 表把"漏了"变成编译错误】状态枚举将来多一个值时，
+ * 两张 Record 表把"漏了"变成编译错误。状态枚举将来多一个值时，
  * `Record<DocumentFilter, string>` 会直接报缺项，漏的是文案，不是行为，
  * 所以只有类型能拦住它。
  *
- * 【顺序用数组显式写出来】对象的键顺序是隐式的，改一次不会有人发现。
+ * 顺序用数组显式写出来：对象的键顺序是隐式的，改一次不会有人发现。
  * 这两张数组表和上面两张 Record 表都要手动同步：数组声明成 `DocumentFilter[]`
  * 只是"元素合法"，多一个状态时不会自动变红，加状态的人记得回来加一行。
  */
@@ -166,8 +166,8 @@ export const documentsKey = (kbId: string) => ['documents', kbId]
 /**
  * 读：一个知识库下的文档列表。
  *
- * 【轮询】文档上传后是异步处理的（queued → processing → ready/failed），
- * 列表页需要看到状态变化,不能只在打开页面那一刻拉一次就不再更新。
+ * 轮询是必须的：文档上传后是异步处理的（queued → processing → ready/failed），
+ * 列表页需要看到状态变化，不能只在打开页面那一刻拉一次就不再更新。
  * `refetchInterval` 用函数形式：列表里还有排队或处理中的文档就一直轮询，
  * 全部到了终态自动停，不用一个单独的 useEffect 去启停定时器，
  * TanStack Query 自己管这个生命周期。
@@ -186,10 +186,10 @@ export function useDocuments(kbId: string) {
       return data
     },
     getNextPageParam: nextPageParam,
-    // 【轮询在分页之后仍然保留】判据不变（列表里还有非终态的文档就继续轮询），
+    // 轮询在分页之后仍然保留，判据不变（列表里还有非终态的文档就继续轮询），
     // 只是要在摊平之后的集合上判。
     //
-    // 【代价要如实记住】v5 的 useInfiniteQuery 没有"只重取第一页"的开关
+    // 代价要如实记住：v5 的 useInfiniteQuery 没有"只重取第一页"的开关
     // （refetch 会把已加载的每一页都重取一遍），所以用户点过 N 次「加载更多」
     // 之后，每次轮询就是 N × 50 行。方向仍然是对的，用户没加载过更多时
     // 成本不变，而加载过的历史是他自己要看的。
@@ -220,7 +220,7 @@ export function useDocumentMutations(kbId: string) {
     mutationFn: async (file: File) => {
       const { error } = await api.POST('/api/v1/knowledge-bases/{id}/documents', {
         params: { path: { id: kbId } },
-        // 【为什么这里要断言类型】OpenAPI 的 `format: binary` 被
+        // 这里要断言类型，因为OpenAPI 的 `format: binary` 被
         // openapi-typescript 翻成 TS 的 `string`（规范里没有更贴切的类型），
         // 所以生成的请求体类型是 `{ file: string }`。但运行时真正要传的
         // 是浏览器的 File 对象，靠下面的 bodySerializer 转成 FormData，
@@ -232,7 +232,7 @@ export function useDocumentMutations(kbId: string) {
           // { file: string }（见上面 body 那一行的注释），和真实的
           // { file: File } 没有足够的重叠，直接断言会被拒绝。
           form.append('file', (body as unknown as { file: File }).file)
-          // 【不手动设置 Content-Type】必须让浏览器自己生成这个头，
+          // 不手动设置 Content-Type，必须让浏览器自己生成这个头，
           // multipart 请求的 Content-Type 里带一个随机 boundary
           //（形如 multipart/form-data; boundary=----xxx），手写的话
           // boundary 和请求体实际的分隔符对不上，服务端解析不出字段。
@@ -261,7 +261,7 @@ export function useDocumentMutations(kbId: string) {
    * 只重跑那一份。服务端返回 202，状态回到 queued，上面的轮询会自动
    * 接着看它跑到终态。
    *
-   * 【它返回 409 是正常的】文档已经在排队或正在处理时会 409（重复排没有
+   * 它返回 409 是正常的：文档已经在排队或正在处理时会 409（重复排没有
    * 意义）。调用方按 conflict 呈现即可，不要当成故障。
    */
   const reindex = useMutation({
@@ -280,7 +280,7 @@ export function useDocumentMutations(kbId: string) {
 /**
  * 写：整库重新索引（issue #39）。
  *
- * 【为什么单独一个 hook 而不是塞进 useDocumentMutations】它不是文档级的
+ * 单独一个 hook 而不塞进 useDocumentMutations，因为它不是文档级的
  * 操作，作用对象是这个知识库；放在一起会让那个 hook 的语义变成"一堆和
  * 文档有关但粒度不同的写操作"。两者共用同一个列表 key，所以失效逻辑一致。
  */
@@ -302,7 +302,7 @@ export function useReindexKnowledgeBase(kbId: string) {
 /**
  * 状态排序用的优先级。
  *
- * 【顺序照抄状态机，不是自己发明的】`internal/knowledge/document.go` 的
+ * 顺序照抄状态机，不是自己发明的：`internal/knowledge/document.go` 的
  * 四态是 `queued` → `processing` → `ready` → `failed`，这里保持同一个方向。
  * 前两个是"还在动"的，用户最常问的"哪几份还在处理"因此落在列表最上面；
  * failed 排在末尾，想专门找它用筛选，一次点击就到（排序不负责这件事）。
@@ -325,22 +325,22 @@ const createdAt = (doc: Schemas['Document']) => {
 /**
  * 文档列表的排序 + 筛选（issue #92）。
  *
- * 【为什么是客户端做】现有端点的查询参数只有 `limit` / `cursor`，没有排序
+ * 这件事放在客户端做：现有端点的查询参数只有 `limit` / `cursor`，没有排序
  * 与筛选参数。加参数要先动 `contracts/openapi.yaml`（本批次不动），所以这里是
  * 纯客户端的视图变换，发出去的请求一个字节都没变。
  *
- * 【数据规模上限的假设】本地单机工具里，一个知识库是几十份文档的量级，
+ * 数据规模按本地单机工具算，一个知识库是几十份文档的量级，
  * 每页 50 条，在内存里排一遍的代价可以忽略。**这个前提不成立时方案就废了**：
  * 没翻过的页不参与排序与筛选，用户会把"筛不出来"当成"本来就没有"。
  * 单个知识库真到几千份文档时，必须把 sort / status 挪成服务端参数。
  *
- * 【它和游标的关系（这条是 issue #92 点名要写清的）】游标编码的是
+ * 它和游标的关系是这样（这条是 issue #92 点名要写清的）：游标编码的是
  * "服务器顺序（上传时间倒序）里的位置"。排序与筛选不改请求参数，所以游标
  * 在排序前后指的是同一个东西，**不存在"拿着旧排序的位置去取新排序的数据"
  * 这种串页**，也不需要重置。**将来若把排序挪到服务端，排序变更时必须把游标
  * 清回 null**，那一刻游标才开始编码排序结果里的位置，不清就是串页。
  *
- * 【不改变入参数组】sort 是原地操作，摊平出来的数组虽然是新的，也不去赌
+ * 入参数组不会被改。sort 是原地操作，摊平出来的数组虽然是新的，也不去赌
  * 调用方将来不会传缓存里的数组，复制一次的成本在这里没有意义。
  */
 export function sortAndFilterDocuments(
@@ -354,7 +354,7 @@ export function sortAndFilterDocuments(
   if (sort === 'newest') return filtered
 
   if (sort === 'oldest') {
-    // 【按时间戳比，不按字符串比】契约里的时间是带时区偏移的 ISO 串
+    // 按时间戳比而不按字符串比。契约里的时间是带时区偏移的 ISO 串
     // （`2026-09-21T00:00:05+08:00`），字符串比较在不同偏移之间会得出错误顺序，
     // 而且不会报错，和 web/README.md §11 不切片日期是同一类坑。
     return [...filtered].sort((a, b) => createdAt(a) - createdAt(b))
@@ -369,16 +369,16 @@ export function sortAndFilterDocuments(
 /**
  * 读：在指定知识库里做一次向量检索（issue #77 的检索调试视图）。
  *
- * 【为什么是 useMutation 而不是 useQuery】契约里它写成 POST（query 在请求体里），
+ * 用 useMutation 而不是 useQuery，因为契约里它写成 POST（query 在请求体里），
  * 每次调用都是用户主动发起的一次探查，没有"同一个 key 的缓存值得复用"这回事，
  * 用 useQuery 反而要自己编一个 queryKey，还要面对窗口聚焦时自动重跑的问题。
  * 调试视图要的是"我点了才查"，mutation 的语义对得上。
  *
- * 【它是读语义，不是写语义】虽然走 POST，它不改任何数据。所以失败**不进 toast**，
+ * 它是读语义，不是写语义。虽然走 POST，它不改任何数据。所以失败**不进 toast**，
  * 由调用方在页内渲染 Alert，web/README.md §16 分的是"写操作 toast / 查询失败
  * 页内 Alert"，判据是语义，不是 HTTP 方法。
  *
- * 【topK 越界不在这里夹取】契约是 minimum 1 / maximum 50，超了后端返 400。
+ * topK 越界不在这里夹取。契约是 minimum 1 / maximum 50，超了后端返 400。
  * 夹取会让用户以为"只命中这么多"，而实际是被截断了，调试视图上这个区别
  * 很关键（契约里 KnowledgeSearchRequest 的注释写明了这一点）。
  * 调用方的客户端校验只是省一次白跑的往返（§6），真正的强制在后端。
@@ -424,7 +424,7 @@ export function useResolveDuplicate(kbId: string) {
 /**
  * 引用图谱（科研助手 M5）：GET /knowledge-bases/{id}/citation-graph。
  *
- * 【为什么是 mutation 而不是页面打开就查】图计算要遍历知识库里每篇文档的
+ * 用 mutation 而不是页面打开就查：图计算要遍历知识库里每篇文档的
  * 参考文献并做一次 PageRank；文档多时它明显比列表查询重。由用户点"生成"
  * 触发，既避免每次进入详情页都算一遍，也让"这是一次主动分析"的语义清楚。
  */
@@ -454,7 +454,7 @@ export function useVisualizeCSV() {
     }): Promise<Schemas['VisualizeResult']> =>
       unwrap(
         await api.POST('/api/v1/visualize', {
-          // 【chartType 为什么要显式补默认值】契约里它带 `@default auto`，但
+          // chartType 要显式补默认值，因为契约里它带 `@default auto`，但
           // openapi-typescript 只把 default 写进注释，生成类型仍是**必填**。
           // 服务端的默认值就是 auto，所以补上它不改变行为，只是让类型通过。
           body: { csv: input.csv, chartType: input.chartType ?? 'auto', title: input.title },
@@ -529,7 +529,7 @@ export function useCitationSurvey(kbId: string) {
       unwrap(
         await api.POST('/api/v1/knowledge-bases/{id}/citation-survey', {
           params: { path: { id: kbId } },
-          // 【保持原样发空串】改造前这里就是 `focus ?? ''`，服务端按"可选字符串"
+          // 保持原样发空串：改造前这里就是 `focus ?? ''`，服务端按"可选字符串"
           // 处理；换成 undefined 会让线上请求体少一个字段，是另一套语义。
           body: { focus: focus ?? '' },
         }),

@@ -348,7 +348,7 @@ func (f *fakeRepo) PruneConversationEvents(ctx context.Context, q platform.Queri
 	f.pruneCalls++
 	var deleted int64
 	for convID, evs := range f.events {
-		// 【不能原地压缩切片】测试里会直接持有 d.repo.events[convID] 的
+		// 不能原地压缩切片，测试里会直接持有 d.repo.events[convID] 的
 		// 引用当快照（幂等补发那几条），原地复写会把它们的快照改掉。
 		kept := make([]Event, 0, len(evs))
 		for _, ev := range evs {
@@ -403,7 +403,7 @@ func (f *fakeRepo) UpsertSummary(ctx context.Context, q platform.Querier, s *Sum
 // ListMessagesPage 复刻真实实现的顺序：内层 DESC 取 limit+1 条 → 在 DESC 序
 // 下切掉多取的那条 → 反转成升序返回。
 //
-// 【顺序不能改】先反转再切会切掉最新的那条，症状是"每翻一页少一条最新消息"
+// 顺序不能改，先反转再切会切掉最新的那条，症状是"每翻一页少一条最新消息"
 // 且不报错。分页测试靠这个假实现来钉住真实实现的同一处。
 func (f *fakeRepo) ListMessagesPage(ctx context.Context, q platform.Querier, convID uuid.UUID, beforeSequenceNo int64, limit int) ([]*Message, bool, error) {
 	if f.failOn == "ListMessagesPage" {
@@ -493,7 +493,7 @@ func (f *fakeRepo) ReserveIdempotencyKey(ctx context.Context, q platform.Querier
 
 	k := idempotencyKeyOf(rec.Endpoint, rec.Key)
 	if _, exists := f.idempotency[k]; exists {
-		// 【这里复刻的是 platform.WrapPgErr 的可观测输出】真实实现撞主键时
+		// 这里复刻的是 platform.WrapPgErr 的可观测输出，真实实现撞主键时
 		// 返回的正是 fmt.Errorf("%w: %s", ErrIdempotentHit, 约束名)。测试要
 		// 钉住的是「命中只能被认成 ErrIdempotentHit，绝不能是 ErrDuplicateKey」，
 		// 所以错误形状必须和真库那条路径一致。
@@ -610,15 +610,15 @@ type fakeChatModel struct {
 	lastMessages []llm.Message // 记录最后一次 Stream 调用收到的完整消息列表
 
 	// generateResp/generateErr 供 memory.go 的 MaintainSummary/
-	// ExtractPreferences 使用，那两个方法调用 Generate,不是 Stream
-	// （它们是后台批处理,不是流式响应给客户端）。generateCalls 记录
-	// 每一次调用收到的完整消息列表,供测试断言 prompt 内容。
+	// ExtractPreferences 使用，那两个方法调用 Generate，不是 Stream
+	// （它们是后台批处理，不是流式响应给客户端）。generateCalls 记录
+	// 每一次调用收到的完整消息列表，供测试断言 prompt 内容。
 	generateResp  *llm.Message
 	generateErr   error
 	generateCalls [][]llm.Message
 
 	// generateHook 在每次 Generate 进入时调用一次。供"批处理跑到一半
-	// job 超时"这类场景用，扫描过程里的取消只能由某一轮调用本身触发,
+	// job 超时"这类场景用，扫描过程里的取消只能由某一轮调用本身触发，
 	// 调用方没法在循环外面安排这个时间点。
 	generateHook func()
 }
@@ -730,7 +730,7 @@ type fakeConfigRepo struct {
 	model  *llm.Model
 	getErr error
 	// models 供 ListModels 返回，只有涉及 activeEmbeddingModel 解析路径
-	// 的测试（长期记忆相关）才需要设置它，其余测试留空,ListModels 报错
+	// 的测试（长期记忆相关）才需要设置它，其余测试留空，ListModels 报错
 	// 也不影响它们（那些路径从不调 ListModels）。
 	models  []*llm.Model
 	listErr error
@@ -847,9 +847,9 @@ func (f *fakeSearcher) Search(ctx context.Context, req domain.SearchRequest) ([]
 
 var _ MemoryRepo = (*fakeMemoryRepo)(nil)
 
-// fakeMemoryRepo 不做真的相关度排序，insert 顺序即返回顺序,
-// 测试如果需要验证"按相关度排好"这件事,应该在 ctxmgr 那边测
-// （它才是真正依赖这个排序的消费方,见 buildMemoryItems 的注释）。
+// fakeMemoryRepo 不做真的相关度排序，insert 顺序即返回顺序，
+// 测试如果需要验证"按相关度排好"这件事，应该在 ctxmgr 那边测
+// （它才是真正依赖这个排序的消费方，见 buildMemoryItems 的注释）。
 type fakeMemoryRepo struct {
 	mu        sync.Mutex
 	inserted  []domain.Memory
@@ -869,7 +869,7 @@ type memoryEmbeddingUpdate struct {
 
 // fakeMemoryPending 是一条记忆 + 它的向量状态。
 //
-// 【为什么假实现要额外带这个字段】domain.Memory 只有 ID/Scope/Content/
+// 假实现要额外带这个字段，因为domain.Memory 只有 ID/Scope/Content/
 // Metadata，embedding 与 embedding_model 两列只在 SQL 层有意义（见
 // memory_postgres.go）。而真 SQL 的判据恰恰是"这两列长什么样"，所以假实现
 // 想表达同一条判据，只能在 domain.Memory 之外自己带一个状态。
@@ -890,7 +890,7 @@ func (p fakeMemoryPending) needsEmbedding(activeModel string) bool {
 	return p.embedded == nil || *p.embedded != activeModel
 }
 
-// ListNeedingEmbedding 【必须真的用上 activeModel】，它以前收了参数却
+// ListNeedingEmbedding 必须真的用上 activeModel，它以前收了参数却
 // 一个字没用，把 f.pending 原样吐回来。那不是"省事的假实现"：真判据是
 // "embedding 为空、或 embedding_model 不是当前模型"，假实现却会返回**已经
 // 是当前模型**的那些行，于是任何"换模型后只补算该补的"这类断言在它身上
@@ -1141,10 +1141,10 @@ func TestSend_EmptyText_Rejected(t *testing.T) {
 	assert.Empty(t, d.repo.messages[conv.ID], "校验不过时不该写任何消息")
 }
 
-// token 事件是【攒批】发出去的（issue #98）：短流里几个 chunk 合成一条，
+// token 事件是攒批发出去的（issue #98）：短流里几个 chunk 合成一条，
 // 客户端拿到的正文不变（把 data.text 依次追加起来就是完整回答）。
 //
-// 【为什么行数不是断言的重点】重点在下面那条按字节数钉上界的测试，
+// 行数不是断言的重点，重点在下面那条按字节数钉上界的测试，
 // 这里只钉"攒批之后客户端仍然拿到全部正文"这条正确性。
 func TestSend_BatchesTokenEvents(t *testing.T) {
 	d := newTestUsecase()
@@ -1169,15 +1169,15 @@ func TestSend_BatchesTokenEvents(t *testing.T) {
 	doneEvents := sink.eventsByType("done")
 	require.Len(t, doneEvents, 1, "流结束必须发一个 done 事件")
 
-	// event_id 必须单调递增,且 done 是最后一个。
+	// event_id 必须单调递增，且 done 是最后一个。
 	assert.True(t, doneEvents[0].ID > tokenEvents[len(tokenEvents)-1].ID)
 }
 
-// 一轮对话产生的事件行数必须有上界，而且这个上界与 chunk 数【无关】：
+// 一轮对话产生的事件行数必须有上界，而且这个上界与 chunk 数无关：
 // 闸门是字节数（tokenBatchBytes）和时长（tokenBatchInterval），不是
 // "吐了几个 chunk"（issue #98 的验收标准）。
 //
-// 【为什么这条判据重要】实测开发库里 64 条消息攒了 5760 行 token 事件、
+// 这条判据重要，因为实测开发库里 64 条消息攒了 5760 行 token 事件、
 // 平均每条正文 2 字节，一行事件的成本远高于它承载的信息。chunk 数完全
 // 由上游模型决定（本机实测 35~60 个/秒），行数跟着它走就等于把"上游的
 // 实现细节"变成了本地的写入量。这里让假流一次吐 2000 个 chunk、每个 8
@@ -1350,7 +1350,7 @@ func TestSend_ContextBuildOverflow_MarksFailed(t *testing.T) {
 
 func TestSend_ChatModelStreamFails_MarksFailed(t *testing.T) {
 	d := newTestUsecase()
-	// 【必须复刻真实 llm.ChatModel 的包装形状】internal/llm/eino.go 的
+	// 必须复刻真实 llm.ChatModel 的包装形状：internal/llm/eino.go 的
 	// einoChatModel.Stream 失败时一律包成 `%w: stream: %v"` 用
 	// platform.ErrUpstream，如果这里的 fake 只返回一个裸错误，
 	// 测的就不是"上游出错时 error 事件的 type 对不对"，而是测了一个
@@ -1372,7 +1372,7 @@ func TestSend_ChatModelStreamFails_MarksFailed(t *testing.T) {
 // error 事件，docs/sse-protocol.md 定义的失败通知路径
 // ════════════════════════════════════════════════════════════════
 
-// 【这条防的是一个真实踩过的坑】failMessage 只把消息标成 failed，
+// 这条防的是一个真实踩过的坑：failMessage 只把消息标成 failed，
 // 从不主动告诉客户端"出错了"，如果 Send 在这里就直接返回，客户端的
 // SSE 连接会挂在那里，既不收到 token、也不收到 error/done，唯一线索
 // 是 HTTP 请求本身的连接被服务端关闭，前端无法区分"正常结束"和
@@ -1438,7 +1438,7 @@ func TestEventErrorType_MapsKnownSentinels(t *testing.T) {
 // 或者悬挂（goroutine 泄漏）。
 func TestSend_ClientDisconnects_StopsGracefully(t *testing.T) {
 	d := newTestUsecase()
-	// 一个很长的流,如果不提前停止会一直吐 chunk。
+	// 一个很长的流，如果不提前停止会一直吐 chunk。
 	chunks := make([]string, 1000)
 	for i := range chunks {
 		chunks[i] = "x"
@@ -1447,7 +1447,7 @@ func TestSend_ClientDisconnects_StopsGracefully(t *testing.T) {
 
 	conv := d.createConversation(t, nil)
 	sink := newFakeSink()
-	sink.closeConn() // 提前关闭,模拟"还没开始收就已经断开"
+	sink.closeConn() // 提前关闭，模拟"还没开始收就已经断开"
 
 	err := d.uc.Send(context.Background(), conv.ID, "你好", "", sink)
 
@@ -1456,9 +1456,9 @@ func TestSend_ClientDisconnects_StopsGracefully(t *testing.T) {
 	assert.Equal(t, MsgFailed, msgs[1].Status)
 }
 
-// 流到一半客户端断开时，【已经生成的内容必须留在 messages.content 里】。
+// 流到一半客户端断开时，已经生成的内容必须留在 messages.content 里。
 //
-// 【这条防的是数据丢失】messages.content 正是前端重载会话时读的那一列
+// 这条防的是数据丢失：messages.content 正是前端重载会话时读的那一列
 // （GET /conversations/{id}/messages），而重载路径不查 conversation_events。
 // 终态写入如果写空串，用户看过的半截回答在刷新后就消失了，只留下一个
 // 空的助手气泡，比"生成中断了"更糟，它看起来像"助手什么都没说"。
@@ -1470,7 +1470,7 @@ func TestSend_ClientDisconnects_PreservesPartialContent(t *testing.T) {
 	sink := newFakeSink()
 	// 第一个 chunk 落地之后就断开：循环下一次迭代顶部的 Done() 能看到。
 	//
-	// 【为什么从 Recv 这一侧安排，而不是 disconnectAfterEmit】token 事件
+	// 从 Recv 这一侧安排而不挂在 disconnectAfterEmit 上，因为token 事件
 	// 现在是攒批发的（issue #98），一条批可能在流的中途发、也可能一直攒到
 	// 流结束，"发过 N 条帧"不再对应"生成到第几个 chunk"，命中的时刻会是
 	// 收尾那一批。断开的时机只能由 chunk 决定。
@@ -1515,7 +1515,7 @@ func TestSend_StreamFailsMidway_PreservesPartialContent(t *testing.T) {
 
 // 往客户端写帧失败（SSE 连接坏掉）也走同一条清扫路径，第三处不能漏。
 //
-// 【断言的是完整正文，不是"已经"】token 事件攒批之后（issue #98），
+// 断言的是完整正文，不是"已经"。token 事件攒批之后（issue #98），
 // 写帧失败要等到下一批发出去才被发现，而这一批是在 EOF 收尾时发的，
 // 那时两个 chunk 都已经收完。留住的正文因此是全部生成的内容（比原来更多，
 // 不是更少）：这条测试要防的是"终态写入把正文清空"，不是写失败发生在
@@ -1651,7 +1651,7 @@ func TestItemsToLLMMessages_StripsDelimiterTokensFromContent(t *testing.T) {
 // ════════════════════════════════════════════════════════════════
 // Send，交给 chatModel.Stream 的完整消息列表（角色 + 顺序 + 条数）
 //
-// 【为什么单独一组】fakeChatModel.lastMessages 一直只写不读，于是三个
+// 单独一组，因为fakeChatModel.lastMessages 一直只写不读，于是三个
 // 同源缺陷在这份列表上叠着却谁也看不见：历史被倒序交给模型（最新的一条
 // 紧贴 system、最旧的一条紧贴当前提问）、assistant 的回答被当成 user
 // 说的、本轮自己刚写入的行被当历史读回来（当前问题送两遍 + 一条空消息）。
@@ -1780,7 +1780,7 @@ func TestEventsAfter_ReturnsOnlyNewerEvents(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, all)
 
-	// 从中间某个 id 之后续传,应该只拿到剩下的一部分。
+	// 从中间某个 id 之后续传，应该只拿到剩下的一部分。
 	midpoint := all[0].ID
 	partial, err := d.uc.EventsAfter(context.Background(), conv.ID, midpoint)
 	require.NoError(t, err)
@@ -1843,14 +1843,14 @@ func TestDeleteConversation_LeavesOtherConversationsAlone(t *testing.T) {
 // 记忆向量补算（issue #39 的修复链，#103 补上假实现的语义）
 // ════════════════════════════════════════════════════════════════
 
-// 【这条测的是"换 embedding 模型之后谁需要补算"这条判据在 usecase 层的
-// 落点】真判据是 memory_postgres.go 的
+// 这条测的是"换 embedding 模型之后谁需要补算"这条判据在 usecase 层的
+// 落点。真判据是 memory_postgres.go 的
 // `embedding IS NULL OR embedding_model IS DISTINCT FROM $1`，它在真库上的
 // 形状由 memory_reembed_integration_test.go 钉住。这里钉的是另一半：
 // reembedAllMemories 传下去的 activeModel 真的被用来筛，而不是"把待办
 // 列表原样处理一遍"。
 //
-// 【假实现为什么必须参与】以前的 fakeMemoryRepo.ListNeedingEmbedding 收了
+// 假实现必须参与，因为以前的 fakeMemoryRepo.ListNeedingEmbedding 收了
 // activeModel 却一个字没用（issue #103），那样的话这条测试无论怎么写都会
 // 绿：它测的将只是"usecase 把 pending 里每条都更新了一遍"这个同义反复。
 func TestReembedAllMemories_OnlyReembedsMemoriesNotOnActiveModel(t *testing.T) {
@@ -1887,7 +1887,7 @@ func TestReembedAllMemories_OnlyReembedsMemoriesNotOnActiveModel(t *testing.T) {
 
 // 全放得下时 capSnippets 必须一个字都不动、也不附通知条目。
 //
-// 【为什么要钉"不加通知"】那条通知是给"结果被裁过"的交代。结果完整时加它，
+// 要钉"不加通知"，因为那条通知是给"结果被裁过"的交代。结果完整时加它，
 // 等于告诉模型"你看到的只是残件"，它会据此换关键词重试一次本已完整的检索，
 // 而重试的结果还是一样。
 func TestCapSnippets_AllFit_UntouchedAndNoNotice(t *testing.T) {
@@ -1903,7 +1903,7 @@ func TestCapSnippets_AllFit_UntouchedAndNoNotice(t *testing.T) {
 }
 
 // 总字节超限时按原序收集到装不下为止，末尾附一条 role=system 的通知，
-// 把"匹配了多少条、列了几条、为什么"原样告诉模型（issue #109 要的
+// 把"匹配了多少条，列了几条，为什么"原样告诉模型（issue #109 要的
 // "不要静默丢弃"）。
 func TestCapSnippets_OverBudget_KeepsPrefixAndAppendsNotice(t *testing.T) {
 	// 每条 10250 字节、共 5 条（50 KiB > searchMessagesMaxBytes 的 32 KiB）：
@@ -1960,7 +1960,7 @@ func TestCapSnippets_SingleOversizedSnippet_TruncatedOnRuneBoundary(t *testing.T
 // 发生在端到端路径上，而不只是 capSnippets 这个纯函数自己的行为，漏掉
 // SearchMessages 里那一句 capSnippets 调用，纯函数测试照样全绿。
 //
-// 【为什么用假 repo 而不是真库】这里要钉的判据全在业务层（匹配、按原序
+// 用假 repo 而不是真库，因为这里要钉的判据全在业务层（匹配、按原序
 // 收集、超限附通知），取数顺序那一半由 postgres_integration_test.go 的
 // ListMessagesPage 用例在真库上覆盖；本机跑集成测试需要额外的容器。
 func TestSearchMessages_TruncatesOversizedMatchesEndToEnd(t *testing.T) {
@@ -1997,7 +1997,7 @@ func TestSearchMessages_TruncatesOversizedMatchesEndToEnd(t *testing.T) {
 // 消息正文的长度上限（issue #109）
 // ════════════════════════════════════════════════════════════════
 
-// 长度边界按【字符数】判，契约里 maxLength 是字符数，用 len(text) 会让
+// 长度边界按字符数判，契约里 maxLength 是字符数，用 len(text) 会让
 // 一条纯中文消息在 1/3 的长度上被误拒。
 func TestSend_TextLengthBoundary(t *testing.T) {
 	t.Run("正好等于上限：接受", func(t *testing.T) {
@@ -2111,7 +2111,7 @@ func TestSend_InternalError_ErrorFrameHidesInternals(t *testing.T) {
 // 4xx 的 error 帧必须透传最内层那句原因，脱敏不能误伤：用户要看到的是
 // "哪里不对"，而不是一句"服务内部错误"。
 //
-// 【为什么拿 ctxmgr 的 sentinel 当样本】它是最容易被误伤的那一档：
+// 拿 ctxmgr 的 sentinel 当样本，因为它是最容易被误伤的那一档：
 // platform.Classify 认不出它（platform 不能反向 import ctxmgr），只看错误链
 // 的话会落进 default 的 500，于是同一句原因在 REST 下说得清楚、在 SSE 下
 // 被抹掉，正是 issue #112 要消灭的不一致。
