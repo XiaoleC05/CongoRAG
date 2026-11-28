@@ -16,12 +16,11 @@
 - 需要人工干预的迁移（比如"升级前必须先跑 `make migrate-up`"）
 - 一切"升级后得做点什么"的变化
 
-**不必写**：纯内部重构、测试增删、注释与文档改写、CI 配置调整、不改运行时
-行为的补丁级依赖升级。
+不必写的一类：纯内部重构、测试增删与注释文档改写，CI 配置调整同样不用记；不改运行时行为的补丁级依赖升级也不算。
 
-**判据**：如果升级之后用户什么都不做可能会遇到问题，就必须写。
+判断标准只有一条：升级之后用户什么都不做就可能踩到问题，那这条就得写。
 
-发布脚本（`scripts/release.mjs`）以本文件为前提——找不到对应的小节会直接
+发布脚本（`scripts/release.mjs`）以本文件为前提：找不到对应的小节会直接
 拒绝发布，见 [`docs/releasing.md`](docs/releasing.md)。
 
 ---
@@ -51,7 +50,7 @@
 
 - **Caddy 示例指令位置**：`deployments/production/README.md` 里
   `header_up Host` 与 `flush_interval -1` 原先写在站点块顶层（Caddy 会报
-  unrecognized directive），已移入 `reverse_proxy { ... }` 子块——这是"照抄示例
+  unrecognized directive），已移入 `reverse_proxy { ... }` 子块。这是"照抄示例
   会被 OriginCheck 403 / SSE 被缓冲"的直接原因。
 - **镜像 tag 对齐**：README 的 `docker build -t congorag-api:6.7.1` 与
   `deployments/production/.env.example` 的 `CONGORAG_IMAGE_TAG=6.7.1` 统一，
@@ -61,7 +60,7 @@
 - **nginx 示例语法**：`listen 443 ssl http2` 拆成 `listen 443 ssl` + `http2 on`，
   并给 upstream keepalive 补 `proxy_set_header Connection ""`。
 - **质量基线更新到最终快照**：`docs/quality-baseline.md` 改为 v6.7.1
-  （835 用例/33 skip、32 文件 214 前端用例、13 E2E、首屏 607,453 B/179,804 B gzip），
+  （835 用例/33 skip、32 文件 214 前端用例与 13 E2E，首屏 607,453 B/179,804 B gzip），
   §5 覆盖率与 §9 Prompt 快照标注采集版本。
 - **文档数字订正**：iterations.md 的 runbook/架构文档行数与环境变量数、
   performance.md 的最终产物体积、testing.md 的 E2E 措辞、CI job 编号顺序、
@@ -69,7 +68,7 @@
 
 ### 升级说明
 
-- 无数据库/契约 schema 变更；契约 `info.version` 与 tag 同步到 6.7.1；
+- 库结构与契约 schema 都没动，`info.version` 随 tag 落到 6.7.1；
 - 部署侧只看两行：Caddy 的 `header_up`/`flush_interval` 必须在
   `reverse_proxy` 块内；镜像 tag 要同时改 `docker build -t` 与 `.env`。
 
@@ -82,18 +81,18 @@
 
 - **新增 docs/deployment.md（生产 runbook）**：三份 compose 的差异、完整环境变量表
   （含 v6.4.0 四个限流变量）、反向代理约束（Host 必须转发为回环、XFF 必须
-  覆盖式、SSE 必须关缓冲）、首次部署/升级/回滚、备份恢复（DB + 数据卷 +
-  master.key）、监控探针与日志字段、9 条故障 playbook、命令级验收清单。
+  覆盖式、SSE 必须关缓冲），还有首次部署、升级与回滚，备份恢复（DB + 数据卷 +
+  master.key）、监控探针与日志字段，以及 9 条故障 playbook 与命令级验收清单。
 - **新增 docs/architecture.md**：系统全景与进程职责、分层与 ADR-001 取舍、
   包依赖图（与 internal/arch_test.go 的允许边表一致）、5 条关键请求流、
-  数据模型概要、ADR-001~010 索引、关键不变式、已知架构债。
+  数据模型概要、ADR-001~010 索引，还有关键不变式与已知架构债。
 - **新增 docs/defense/**：答辩问答（14 问，每题附证据位置）、7 分钟 Demo 脚本
   （逐段对应评分 a–f）、评分证据矩阵（细项 → 代码/测试/文档/截图/提交）。
 - **新增 docs/iterations.md**：六轮迭代（v6.2.0 → v6.7.0）的审计发现、
-  方案共识、落地与清理、验证结果、提交索引。
+  方案共识、落地与清理，以及验证结果与提交索引。
 - **修正部署配置**：
   - `deployments/production/README.md` 的 Caddy 示例补 `header_up Host`
-    与 `flush_interval -1`——照抄旧示例会被 OriginCheck 403、SSE 被缓冲；
+    与 `flush_interval -1`，照抄旧示例会被 OriginCheck 403、SSE 被缓冲；
   - production compose 补传限流 4 项 + 检索去重 + 主密钥变量，startup compose
     补传限流 4 项（此前只改 `.env` 不会进容器）；
   - 新增 `deployments/production/nginx.conf.example`（覆盖式 XFF、
@@ -107,7 +106,7 @@
 
 ### 升级说明
 
-- 无数据库/契约 schema 变更；契约 `info.version` 与 tag 同步到 6.7.0；
+- 没有 schema 改动，`info.version` 与 tag 同为 6.7.0；
 - 部署侧若沿用旧 Caddy 示例，请按新示例补 Host 覆盖与缓冲关闭两行。
 
 ## [6.6.0] - 2026-11-14
@@ -119,7 +118,7 @@
 
 - **Playwright E2E（13 个用例）接入 CI**：`web/e2e/`（全量 mock `/api/v1/**`，
   外部域名 abort）覆盖桌面 9 页 + 窄屏 3 场景 + 命令面板交互；断言 h1、
-  无 console/pageerror、无横向溢出、未 mock 接口为零；CI 新增 `e2e` job
+  页面不报 console 与 pageerror、没有横向溢出，未 mock 的接口为零；CI 新增 `e2e` job
   （chromium，失败上传 test-results）。首次跑需
   `pnpm --filter web exec playwright install chromium`。
 - **benchmark 回归门禁**：`scripts/bench-gate.mjs` + `benchmarks/baseline.json`，
@@ -138,7 +137,7 @@
 
 ### 升级说明
 
-- 无数据库/契约 schema 变更；契约 `info.version` 与 tag 同步到 6.6.0；
+- 契约的 `info.version` 仍是 6.6.0，与 tag 对得上；库表定稿原地不动；
 - CI 从 7 个 job 变 8 个（新增 e2e；bench 为 advisory）；
 - 开发者本机需要时再装 Playwright 浏览器，不影响原有 `make test`。
 
@@ -149,7 +148,7 @@ UI/UX 与响应式版本。**无端点/环境变量/数据库变更**；模型�
 ### 变更
 
 - **命令面板（⌘K / Ctrl+K）**：跨知识库、会话、Agent、页面与主题动作跳转；
-  子序列模糊过滤、↑↓/Enter/Esc、分组截断、完整 a11y（combobox/listbox/
+  子序列模糊过滤、↑↓/Enter/Esc 与分组截断，完整 a11y（combobox/listbox/
   aria-activedescendant/焦点归还）。面板懒加载 + 空闲预取，快捷键注册在布局层
   （chunk 未到时也能响应），首屏体积不变。
 - **阅读器窄屏修复**：<1024px 的「章节目录」「双语对照」入口原来点了没反应
@@ -168,7 +167,7 @@ UI/UX 与响应式版本。**无端点/环境变量/数据库变更**；模型�
 
 ### 升级说明
 
-- 无数据库/契约 schema 变更；契约 info.version 与 tag 同步到 6.5.0；
+- 这一版不动 schema，契约 info.version 和 tag 都停在 6.5.0；
 - 首屏 gzip 179,100 → 179,804 B（+0.39%），ReaderPage +0.69%，都在 bundle 预算内。
 
 ## [6.4.0] - 2026-11-14
@@ -179,7 +178,7 @@ UI/UX 与响应式版本。**无端点/环境变量/数据库变更**；模型�
 ### 行为变更
 
 - **上传内容嗅探**：扩展名对但内容不对的文件现在在上传阶段就返回 400
-  `invalid_argument`，而不是存进去、处理失败、在文档列表里留一个 `failed`。
+  `invalid_argument`，而不是存进去再处理失败，在文档列表里留一个 `failed`。
   PDF 必须以 `%PDF-` 开头；`.md/.markdown/.txt` 不能含 NUL 且必须是合法 UTF-8。
 - **上传文件名净化**：客户端给的文件名会去掉路径部分与 ASCII 控制字符
   （`../../etc/passwd` → `passwd`）。依赖原始路径展示的用法会看到变化；
@@ -192,7 +191,7 @@ UI/UX 与响应式版本。**无端点/环境变量/数据库变更**；模型�
   四个新环境变量见下；0 可关闭对应档位。
 - **新增安全响应头**：`X-Content-Type-Options`、`X-Frame-Options: DENY`、
   `Referrer-Policy`、`Permissions-Policy`、`Cross-Origin-Opener-Policy` 与 CSP。
-  自建前端若依赖被 CSP 拦截的能力（内联 script、跨域 connect、iframe 嵌入），
+  自建前端若依赖被 CSP 拦截的能力（内联 script、跨域 connect 与 iframe 嵌入），
   需要在这条 CSP 下重新评估。
 - **新增 4 个环境变量**（都可不配，用默认值）：
 
@@ -224,7 +223,7 @@ UI/UX 与响应式版本。**无端点/环境变量/数据库变更**；模型�
 
 ### 升级说明
 
-- 无数据库结构变更；契约 `info.version` 与 tag 同步到 6.4.0；
+- 数据库没改、契约没改，`info.version` 跟 tag 齐到 6.4.0；
 - 如果公网部署前面有反代：确认它透传 `X-Forwarded-For`（限流按真实来源分桶），
   并保持 `proxy_buffering off`（否则 SSE 的流式体感会被缓冲吃掉）。
 
@@ -235,7 +234,7 @@ Prompt 审计与 Guardrails 版本：提示词从散落的字符串变成可审�
 ### 行为变更
 
 - **新增 `GET /api/v1/prompts`**：返回提示词注册表（每个条目的版本时间线、
-  完整文本、SHA-256、变更原因、采样参数、代码位置）。只读，不提供写接口。
+  完整文本、SHA-256 与变更原因，还有采样参数和代码位置）。只读，不提供写接口。
 - **采样参数真正生效**：`WithTemperature` / `WithMaxTokens` 之前被 Eino 适配器
   丢弃（`_ = opts`）。升级后翻译等调用会按代码里写的温度执行（翻译 0.1、
   写作/对比/综述/图注/版本差异 0.3），输出风格可能比之前更稳定。这是本轮
@@ -244,7 +243,7 @@ Prompt 审计与 Guardrails 版本：提示词从散落的字符串变成可审�
 ### 变更
 
 - **提示词注册表**：新增叶子包 `internal/prompt`（17 条提示词、版本化、
-  SHA-256、变更原因、采样参数、可复现指标）；conversation / ctxmgr / llm /
+  SHA-256 与变更原因，还有采样参数和可复现指标）；conversation / ctxmgr / llm /
   handler_research / handler_knowledge 的内联字面量全部改为通过它渲染；
   api 启动时 `prompt.Validate()` 校验注册表。设计见
   [ADR-010](docs/adr/010-prompt-registry.md)。
@@ -256,8 +255,8 @@ Prompt 审计与 Guardrails 版本：提示词从散落的字符串变成可审�
 
 ### 升级说明
 
-- 无数据库结构变更、无新增环境变量；
-- 契约 `info.version` 与 tag 同步到 6.3.0（ADR-002）；
+- 表结构保持原样，也没有新增环境变量；
+- `info.version` 与 tag 一起走到 6.3.0（ADR-002）；
 - 唯一行为差异是采样参数生效（见上）；如果某个模型的输出因此变化，可在
   `internal/prompt` 对应版本里改 `Sampling` 并同步文档。
 
@@ -269,7 +268,7 @@ Prompt 审计与 Guardrails 版本：提示词从散落的字符串变成可审�
 
 - **HTTP 层按资源域拆分**：`apps/api/internal/api/server.go` 从 2049 行拆成
   `server.go`（外壳与公共工具）+ `convert.go`（DTO 转换）+ 六个
-  `handler_*.go`（知识库/文档、科研助手、arXiv、BYOK 与用量、会话与 SSE、Agent）。
+  `handler_*.go`（知识库与文档，科研助手，arXiv，BYOK 与用量，会话与 SSE，Agent）。
   决策与验收方式见 [ADR-009](docs/adr/009-api-handler-layout.md)。
 - **切词规则去重**：`knowledge` 包里那份与 `tokenize` 重复的切分实现删除，
   统一走 `tokenize.Tokens`（保留词频，供 SimHash 使用）；`tokenize.Text`
@@ -278,7 +277,7 @@ Prompt 审计与 Guardrails 版本：提示词从散落的字符串变成可审�
   从字符串换成排序去重的 64 位哈希切片。同机同语料：`203,333 → 161,000 ns/op`、
   `186,564 → 48,664 B/op`、`3,319 → 22 allocs/op`。旧实现保留在测试里作为对照。
 - **纯函数基准与性能文档**：新增 `make bench` / `make bench-dedupe`，覆盖
-  tokenize、grounding、retrieval、knowledge、platform、visualize 六个包共 12 组
+  tokenize，grounding，retrieval，knowledge，platform，visualize 六个包共 12 组
   生产基准 + 2 组对照基准（大 topK 场景与旧实现对跑）；基线与测法写进
   [docs/performance.md](docs/performance.md)。
 - **前端请求层契约化**：11 + 4 处手写 `fetch` 改走 `@congorag/api-client`，
@@ -290,9 +289,9 @@ Prompt 审计与 Guardrails 版本：提示词从散落的字符串变成可审�
 
 ### 升级说明
 
-- 无数据库结构变更、无契约端点变化、无新增环境变量；
-- 契约 `info.version` 与 tag 同步升到 6.2.0（见 ADR-002）；
-- `make bench` 是新增的开发命令，不影响任何运行时路径。
+- 结构未改，端点没有变化，环境变量也没有新增；
+- `info.version` 与 tag 一起升到 6.2.0（见 ADR-002）；
+- `make bench` 只是新增的开发命令，运行时路径一条都不受影响。
 
 ## [6.0.0] - 2026-11-13
 
@@ -313,7 +312,7 @@ Prompt 审计与 Guardrails 版本：提示词从散落的字符串变成可审�
 
 ### 升级说明
 
-- 无数据库结构变更（自 5.0.2 以来的科研助手迁移 0015–0019 已在旧版本中包含）；
+- 库表结构照旧（自 5.0.2 以来的科研助手迁移 0015–0019 已在旧版本中包含）；
 - 仓库路径变化：旧链接 `docs/competition/...`、`deployments/competition` 不再存在。
 
 ## [6.1.0] - 2026-11-13
@@ -327,15 +326,15 @@ Prompt 审计与 Guardrails 版本：提示词从散落的字符串变成可审�
 - **公开首页重做**：改为与演示应用同一套深色语言：真实界面截图做 Figure，滚动分节讲解析、证据、图谱、写作；
   顶部与首屏的演示入口直接跳转，不再经过底部重复 CTA；移动端改成独立的单列顺序。
 - **应用壳层**：侧栏品牌两行（CongoRAG / 科研助手）、当前页标题、移动端品牌、跳到主要内容、
-  每页动态 document.title；知识库卡片收紧高度、换文件图标、支持两行标题、补 focus 样式。
+  每页动态 document.title；知识库卡片收紧高度、换文件图标，支持两行标题，补 focus 样式。
 - **性能与可访问性**：首页无外部字体/JS 依赖，首图 eager、其余 lazy + 宽高；静态资源走
-  `/landing/` 缓存；补 canonical、OG、JSON-LD、theme-color；正文最小 13px，修正对比度。
+  `/landing/` 缓存；补 canonical、OG 与 JSON-LD，还有 theme-color；正文最小 13px，修正对比度。
 - 深色首页去掉评审账号、技术文档清单和底部重复说明；应用顶栏去掉品牌面包屑与口号，
   只保留当前页标题。
 
 ### 升级说明
 
-- 无数据库结构变更；
+- 这一版不碰库表；
 - 首页静态资源路径新增 `/landing/`，生产 nginx 已配置公开缓存。
 
 ## [Unreleased]
@@ -363,13 +362,13 @@ Prompt 审计与 Guardrails 版本：提示词从散落的字符串变成可审�
 ## [5.0.2] - 2026-09-22
 
 v5.0.1 修掉了集成测试的失败，CI 于是跑到了下一步，又暴露出第二个问题。
-**这一版同样只影响测试与 CI，不影响任何运行时行为** —— 已经发布的
+**这一版仍然只碰测试与 CI，运行时不受任何影响**：已经发布的
 v5.0 / v5.0.1 产物都无需替换。
 
 ### 修复
 
 - **CI 的契约测试会红**：`scripts/contract-test.mjs` 的检索那条断言期待 200，
-  但它跑在集成测试之后、用的是**同一个库** —— 而 `internal/llm` 那批集成测试
+  但它跑在集成测试之后、用的是**同一个库**，而 `internal/llm` 那批集成测试
   会模拟"从没做过 BYOK 的全新数据库"，把 embedding 模型配置清掉。于是 api
   返回 404（`no embedding model configured yet`），而**契约对这条请求同样
   声明了 404**。这个矛盾一直存在，只是前几次 CI 都在上一步就停了、这一步
@@ -379,7 +378,7 @@ v5.0 / v5.0.1 产物都无需替换。
 
 ## [5.0.1] - 2026-09-22
 
-v5.0 的集成测试在 CI 上会失败，**只影响测试，不影响任何运行时行为** ——
+v5.0 的集成测试在 CI 上会失败，**只波及测试，运行时行为零变化**：
 已经发布的 v5.0 产物无需替换。
 
 ### 修复
@@ -389,7 +388,7 @@ v5.0 的集成测试在 CI 上会失败，**只影响测试，不影响任何运
   「会动全局 schema」的副作用），而 v5.0 新增的 `internal/retrieval` 集成测试
   用的是 1 维的假 embedder。两者共享同一个库时（CI 就是一个容器跑
   `go test ./...`）必然撞上 `different halfvec dimensions 1 and 768`。
-  本地 `make test-integration` 看不出来 —— 那条路每个包起自己的容器。
+  本地 `make test-integration` 看不出来：那条路每个包起自己的容器。
   修法是让那几条测试**自己**把向量列设成它要用的维度，用完恢复，不再依赖
   别的包留下的状态
 
@@ -497,6 +496,8 @@ v5.0 的集成测试在 CI 上会失败，**只影响测试，不影响任何运
 
 ### 行为变更
 
+下面几行都会让现有的调用方或配置表现出不同结果。
+
 | 变更 | 说明 |
 | --- | --- |
 | **换 embedding 模型不再一律被拒** | v2.0 起换模型返回 409，且应用内没有恢复入口，只能手工清库。现在第一次提交仍返回 409，但 `type` 是 `embedding_change_requires_reindex`，前端据此弹确认框；用户确认后带 `allowEmbeddingReset: true` 重发，服务端在**同一个事务里**清空旧向量、改列类型、把全部文档重新排队重建 |
@@ -558,7 +559,7 @@ v5.0 的集成测试在 CI 上会失败，**只影响测试，不影响任何运
 - **`useTheme` 的多个消费者会失同步**（每个实例各存一份主题状态）——侧栏切
   主题时其它消费者永远停在旧值。改成共享 store
 - **`Ready` 状态的文档落进 `ProcessDocument` 的 default 分支报"状态冲突"**
-  ——重新索引的安全网现在接住它
+  现在由重新索引的安全网接住它。
 - **`TestIntegration_Bootstrap_EndToEnd` 的向量验证会在空库上跳过**——它原本
   依赖"环境里恰好有一个知识库"，改成自己造探针数据
 - 对话页加载更早一页时会把视口强行拉到底部（滚动的依赖从整个列表改成最后
@@ -583,10 +584,10 @@ v5.0 的集成测试在 CI 上会失败，**只影响测试，不影响任何运
   的测试（`closeAndRemoveTempFile` 的接缝），但"Windows 上句柄未关时删不掉"
   这个事实本身仍然只在 Windows 上可复现。见 `docs/testing.md`
 - **完整 eval 不进 CI**：它要打真实的 embedding / chat API、花钱、依赖网络，
-  且回答生成没有固定 temperature 所以结果随机——放进 CI 会得到一条随机翻红的
+  且回答生成没有固定 temperature 所以结果随机，放进 CI 会得到一条随机翻红的
   流水线。只有指标数学的单测进 CI
 - **服务端主动关停时，在途 SSE 收到的错误类型不够诚实**：优雅退出（#40）会让在途的流以一条
-  `type: internal_error`、detail 为 `client disconnected: conflict` 的错误帧收场——原因是
+  `type: internal_error`、detail 为 `client disconnected: conflict` 的错误帧收场，原因是
   关停复用了"客户端断开"那条路径。对本地单机应用影响很小（关停时用户本来就在重启服务），
   要修得新增一个 `service_unavailable` 错误类型并同步改 `sseerr` / `problem.go` / 前端文案表，
   **那是一次影响所有错误路径的改动，不放进这一版**
@@ -600,6 +601,8 @@ v1.0 全量代码经过一轮 15 个维度、带对抗性验证的审查，发�
 带一条回归测试。
 
 ### 行为变更
+
+升级后有几处默认行为与之前不一样，逐条列在下表。
 
 | 变更 | 说明 |
 | --- | --- |
