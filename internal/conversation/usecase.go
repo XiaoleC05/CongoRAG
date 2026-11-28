@@ -463,7 +463,7 @@ func (u *Usecase) EventsAfter(ctx context.Context, convID uuid.UUID, afterEventI
 //
 //	① 锁内：分配 sequence_no + 写用户消息
 //	② 锁内：落 assistant 占位消息 status=streaming
-//	────── 出锁 ──────
+// ──── 出锁 ────
 //	③ 查 tokenizer（llm.ConfigRepo 给 tokenizer_type → llm.Registry）
 //	④ search.Search + RecentMessages
 //	⑤ ctxmgr.Build
@@ -1130,9 +1130,7 @@ func (u *Usecase) failMessage(ctx context.Context, msgID uuid.UUID, content stri
 	return cause
 }
 
-// ────────────────────────────────────────────────────────────────
 // 事件出口的小工具
-// ────────────────────────────────────────────────────────────────
 
 type tokenPayload struct {
 	Text string `json:"text"`

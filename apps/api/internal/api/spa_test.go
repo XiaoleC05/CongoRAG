@@ -82,9 +82,7 @@ func newSPARouter(t *testing.T, webFS fs.FS) *gin.Engine {
 	return r
 }
 
-// ────────────────────────────────────────────────────────────────
 // 静态文件
-// ────────────────────────────────────────────────────────────────
 
 func TestSPA_ServesRealFiles(t *testing.T) {
 	r := newSPARouter(t, fakeWebFS())
@@ -123,9 +121,7 @@ func TestSPA_FallsBackToIndexForUnknownPaths(t *testing.T) {
 	}
 }
 
-// ────────────────────────────────────────────────────────────────
 // 边界：这些是审查发现、修掉之后补的回归测试
-// ────────────────────────────────────────────────────────────────
 
 func TestSPA_DoesNotListDirectories(t *testing.T) {
 	r := newSPARouter(t, fakeWebFS())
@@ -265,12 +261,10 @@ func TestSPA_ProblemUsesProblemJSONContentType(t *testing.T) {
 	assert.Contains(t, w.Header().Get("Content-Type"), "application/problem+json")
 }
 
-// ────────────────────────────────────────────────────────────────
 // 静态资源的缓存策略
 //
 // 这 8 条在加缓存头之前全部是红的：当时 spa.go 对三类文件一视同仁，
 // 没有任何 Cache-Control；512 KB 的 JS 每次打开页面都全量重下。
-// ────────────────────────────────────────────────────────────────
 
 func TestCacheControlFor_DistinguishesHashedAssetsFromEverythingElse(t *testing.T) {
 	// 判据是纯函数，单独钉一遍：它错了的话下面几条断言的失败信息会

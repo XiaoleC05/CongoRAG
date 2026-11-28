@@ -23,9 +23,7 @@ func NewPgConfigRepo() *PgConfigRepo {
 	return &PgConfigRepo{}
 }
 
-// ────────────────────────────────────────────────────────────────
 // Provider
-// ────────────────────────────────────────────────────────────────
 
 func (r *PgConfigRepo) UpsertProvider(ctx context.Context, q platform.Querier, p *Provider, keyCiphertext []byte) error {
 	_, err := q.Exec(ctx,
@@ -95,9 +93,7 @@ func (r *PgConfigRepo) GetProviderKey(ctx context.Context, q platform.Querier, i
 	return ciphertext, nil
 }
 
-// ────────────────────────────────────────────────────────────────
 // Model
-// ────────────────────────────────────────────────────────────────
 
 func (r *PgConfigRepo) UpsertModel(ctx context.Context, q platform.Querier, m *Model) error {
 	_, err := q.Exec(ctx,
@@ -208,9 +204,7 @@ func scanModel(row rowScanner) (*Model, error) {
 	return m, nil
 }
 
-// ────────────────────────────────────────────────────────────────
 // 向量列的 ALTER（BootstrapEmbedding 用，开发文档 §4.4 步骤 ③）
-// ────────────────────────────────────────────────────────────────
 
 // vectorColumns 是仓库里目前所有存 embedding 的表。
 // 0001_init 建表时特意留了这两张，为的就是这一刻能直接 ALTER。

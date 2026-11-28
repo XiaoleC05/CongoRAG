@@ -75,7 +75,7 @@ export function runWithInput(cmd, args, input) {
   })
 }
 
-// ── docker compose ──────────────────────────────────────────────
+// docker compose ────────────────────────────────────────────
 
 /**
  * 构造一个"在这个目录里跑 compose"的调用器。
@@ -165,7 +165,7 @@ export function imageExists(ref) {
   return tryRun('docker', ['image', 'inspect', ref, '-f', '{{.Id}}']) !== null
 }
 
-// ── 文件与环境变量 ──────────────────────────────────────────────
+// 文件与环境变量 ────────────────────────────────────────────
 
 export function sha256File(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex')
@@ -272,7 +272,7 @@ export function pickNewestBackup(root) {
   return { dir: dated.length ? dated[0].path : null, corrupt }
 }
 
-// ── zip ─────────────────────────────────────────────────────────
+// zip ───────────────────────────────────────────────────────
 //
 // 自己写 zip：启动包要求是 .zip（issue #73），而少一个依赖比多一个
 // 重要：node 没有内置的 zip，`zip` 命令在 Windows 上不一定有（Git Bash 通常

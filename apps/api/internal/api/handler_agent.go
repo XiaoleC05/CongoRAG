@@ -1,9 +1,4 @@
 // Agent 端点：配置 CRUD、工具目录，运行启动/取消/恢复，还有步骤与事件流。
-//
-// 执行不在这里：一次 run 的落库与执行都发生在 internal/agent，HTTP 层只负责
-// 校验参数、把请求交给 usecase、把取消/恢复转成业务调用，以及把已记录的事件流
-// 补发给中途接入的客户端。这里不做重试、不做工具调用，那会让"接口语义"和
-// "执行语义"混在一层，恢复时无法判定哪些步骤已经执行过。
 package api
 
 import (
@@ -73,10 +68,6 @@ func (s *Server) GetAgent(c *gin.Context, id openapi_types.UUID) {
 }
 
 // UpdateAgent 改一个 Agent 的配置（issue #81）。
-//
-// 和 CreateAgent 一样，它是普通 JSON 端点，因为改配置没有流可推。
-// 校验（名称长度、工具是否已注册，以及工具能力门控）全在 usecase 里，与
-// 创建共用同一份，见 agent.Usecase.validateAgentFields 的注释。
 func (s *Server) UpdateAgent(c *gin.Context, id openapi_types.UUID) {
 	var req UpdateAgentRequest
 	if !s.bindJSON(c, &req) {
@@ -110,8 +101,6 @@ func (s *Server) ListAgentRuns(c *gin.Context, id openapi_types.UUID, params Lis
 }
 
 // StartAgentRun 和 SendMessage 同一个模式：请求体解析失败还能用
-// s.fail（还没切到 SSE 模式)，之后 agent.Usecase.Start 内部的任何
-// 错误都通过 error 事件传给客户端，不再改变 HTTP 状态码。
 func (s *Server) StartAgentRun(c *gin.Context, id openapi_types.UUID, params StartAgentRunParams) {
 	var req StartAgentRunRequest
 	if !s.bindJSON(c, &req) {
@@ -123,8 +112,6 @@ func (s *Server) StartAgentRun(c *gin.Context, id openapi_types.UUID, params Sta
 		idempotencyKey = strings.TrimSpace(*params.IdempotencyKey)
 	}
 	// 和 SendMessage 同一条判据：校验必须在 newSSESink 之前，超长键是
-	// "请求本身不合法"，用 400 拒绝比在流里推一帧更准确；长度按字符数算
-	// （契约写的是 maxLength: 255，那是字符数）。
 	if utf8.RuneCountInString(idempotencyKey) > conversation.MaxIdempotencyKeyLen {
 		s.fail(c, fmt.Errorf("Idempotency-Key must not exceed %d characters: %w",
 			conversation.MaxIdempotencyKeyLen, platform.ErrInvalid))
@@ -138,9 +125,6 @@ func (s *Server) StartAgentRun(c *gin.Context, id openapi_types.UUID, params Sta
 			"request_id", platform.RequestIDFrom(c.Request.Context()),
 			"agent_id", id, "error", err)
 		// 这里和 SendMessage 一样要有兜底帧：失败事件是先持久化再发的，
-		// 所以"数据库整个不可用"会把那条 error 帧也堵在库里，客户端
-		// 拿到的是 200 + 空 body，和一个空的成功流完全同形（那条注释
-		// 在 writeFallbackError 上写得更细）。
 		s.writeFallbackError(sink, err)
 	}
 }
@@ -163,8 +147,6 @@ func (s *Server) SubscribeRunEvents(c *gin.Context, runId openapi_types.UUID, pa
 	}
 
 	// 先查一次 run，是为了让"这条 run 不存在"在切进 SSE 模式之前就以
-	// 404 Problem 返回。否则客户端会拿到一条 200 + 空流，与"这条 run
-	// 没有任何事件"完全同形。
 	events, err := s.deps.Agent.RunEvents(c.Request.Context(), runId, after)
 	if err != nil {
 		s.fail(c, err)
@@ -183,10 +165,6 @@ func (s *Server) SubscribeRunEvents(c *gin.Context, runId openapi_types.UUID, pa
 }
 
 // CancelAgentRun 取消一次在途运行（issue #55）。
-//
-// 它是普通 JSON 端点，不走 SSE：取消的结果是"这条 run 现在是什么状态"，
-// 一次性就答完了；响应里带的是取消生效之后的记录（Usecase.Cancel 会等收尾
-// 写入落库），所以前端不需要再轮询一次。
 func (s *Server) CancelAgentRun(c *gin.Context, runId openapi_types.UUID) {
 	run, err := s.deps.Agent.Cancel(c.Request.Context(), runId)
 	if err != nil {
@@ -197,11 +175,7 @@ func (s *Server) CancelAgentRun(c *gin.Context, runId openapi_types.UUID) {
 }
 
 // ResumeAgentRun 从断点恢复一次被中断的运行（issue #64）。
-//
-// 先 PrepareResume 再开流，是因为恢复会被拒绝的理由有三种，它们都该是正常的
-// 409 Problem（前端按 type 给出不同的下一步提示）。一旦打开 SSE，状态码就
 // 锁死在 200 上，那时只能推一帧笼统的 error，这正是 issue #34 修过的那类
-// 误报。所以校验和推流分成两步。
 func (s *Server) ResumeAgentRun(c *gin.Context, runId openapi_types.UUID) {
 	plan, err := s.deps.Agent.PrepareResume(c.Request.Context(), runId)
 	if err != nil {

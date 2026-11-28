@@ -305,9 +305,7 @@ func do(r *gin.Engine, method, path, body string) (int, string) {
 	return w.Code, w.Body.String()
 }
 
-// ────────────────────────────────────────────────────────────────
 // 正常路径
-// ────────────────────────────────────────────────────────────────
 
 func TestHealthz(t *testing.T) {
 	r := newTestRouter(&fakeKBRepo{})
@@ -364,9 +362,7 @@ func TestCreateAndGetAndRenameAndDelete(t *testing.T) {
 	assert.Equal(t, http.StatusNotFound, code)
 }
 
-// ────────────────────────────────────────────────────────────────
 // 参数与错误路径
-// ────────────────────────────────────────────────────────────────
 
 func TestCreate_InvalidJSONReturns400(t *testing.T) {
 	r := newTestRouter(&fakeKBRepo{})
@@ -471,9 +467,7 @@ func TestRename_MissingBodyReturns400(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, code)
 }
 
-// ────────────────────────────────────────────────────────────────
 // repo 出错时的映射
-// ────────────────────────────────────────────────────────────────
 
 func TestRepoErrorMapsToStatus(t *testing.T) {
 	tests := []struct {
@@ -568,13 +562,11 @@ type errBoom struct{}
 
 func (errBoom) Error() string { return "boom: 内部细节不该泄漏" }
 
-// ────────────────────────────────────────────────────────────────
 // 4xx 的 detail 里该有什么、不该有什么
 //
 // 这两条测的是契约边界而不是"能不能跑"：detail 是给调用方看的，
 // 不该带服务端的内部调用路径，也不该带 Go 的类型名。
 // 两处都是不报错的问题，漏了只是响应体变难看、多暴露一点实现。
-// ────────────────────────────────────────────────────────────────
 
 // usecase 用 %w 一层层往上包，err.Error() 会是整条链：
 //
@@ -687,9 +679,7 @@ func TestInnermostMessage(t *testing.T) {
 	}
 }
 
-// ────────────────────────────────────────────────────────────────
 // 上传大小上限
-// ────────────────────────────────────────────────────────────────
 
 // 这条是#31的回归测试，上限必须在 FormFile 之前生效：FormFile 内部走
 // ParseMultipartForm(32<<20)，超出的部分会被完整读进来、溢写到 os.TempDir，
@@ -735,9 +725,7 @@ func TestUploadDocument_ZeroLimitMeansUnlimited(t *testing.T) {
 	assert.Equal(t, http.StatusAccepted, code)
 }
 
-// ────────────────────────────────────────────────────────────────
 // JSON 请求体上限（bindJSON 里的 maxJSONBodyBytes）
-// ────────────────────────────────────────────────────────────────
 
 // oversizeKBNameBody 拼一条超过 maxJSONBodyBytes 的请求体。
 //

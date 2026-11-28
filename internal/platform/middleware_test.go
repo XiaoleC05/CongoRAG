@@ -40,9 +40,7 @@ func doReq(r *gin.Engine, host, origin string) *httptest.ResponseRecorder {
 	return w
 }
 
-// ────────────────────────────────────────────────────────────────
 // OriginCheck：Host 检查（防 DNS rebinding）
-// ────────────────────────────────────────────────────────────────
 
 func TestOriginCheck_AllowsLoopbackHosts(t *testing.T) {
 	r := newMiddlewareRouter(OriginCheck(&Config{}))
@@ -87,9 +85,7 @@ func TestOriginCheck_RejectsNonLoopbackHosts(t *testing.T) {
 	}
 }
 
-// ────────────────────────────────────────────────────────────────
 // OriginCheck：Origin 检查（防跨站）
-// ────────────────────────────────────────────────────────────────
 
 func TestOriginCheck_AllowsLoopbackOrigins(t *testing.T) {
 	r := newMiddlewareRouter(OriginCheck(&Config{}))
@@ -162,9 +158,7 @@ func TestOriginCheck_RejectedRequestDoesNotReachHandler(t *testing.T) {
 	assert.False(t, reached, "被拒的请求不该执行 handler")
 }
 
-// ────────────────────────────────────────────────────────────────
 // 中间件产出的错误体也必须是 Problem（issue #112）
-// ────────────────────────────────────────────────────────────────
 
 // 上面那条只断言了 body 里含 forbidden_host，断言不到形状。而老实现用的是
 // AbortWithStatusJSON：媒体类型 application/json、body 里没有 status 字段，
@@ -196,9 +190,7 @@ func TestOriginCheck_RejectionIsNotCacheable(t *testing.T) {
 	assert.Equal(t, "no-store", w.Header().Get("Cache-Control"))
 }
 
-// ────────────────────────────────────────────────────────────────
 // Recovery：响应已经写出去之后 panic（issue #111）
-// ────────────────────────────────────────────────────────────────
 
 // newRecoveryRouter 挂上 Recovery，处理 GET /ping。
 func newRecoveryRouter(handler gin.HandlerFunc) *gin.Engine {
@@ -281,9 +273,7 @@ func lastFrame(body string) string {
 	return frames[len(frames)-1]
 }
 
-// ────────────────────────────────────────────────────────────────
 // RequestID
-// ────────────────────────────────────────────────────────────────
 
 func TestRequestID_SetsHeaderAndContext(t *testing.T) {
 	var fromCtx string

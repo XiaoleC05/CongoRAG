@@ -1387,7 +1387,7 @@ func (u *Usecase) PruneCheckpoints(ctx context.Context) (int64, error) {
 	return n, nil
 }
 
-// ── 恢复（M4-C / issue #64）────────────────────────────────────
+// 恢复（M4-C / issue #64）──────────────────────────────────
 
 // ResumePlan 是一次恢复的全部检查结果。
 //

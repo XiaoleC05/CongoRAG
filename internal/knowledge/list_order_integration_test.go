@@ -52,7 +52,7 @@ func TestIntegration_List_ReturnsNewestFirst(t *testing.T) {
 	got, err := repo.List(ctx, pool)
 	require.NoError(t, err)
 
-	// ── (1) 全局不变式：整张列表必须按 created_at 非递增 ──
+	// (1) 全局不变式：整张列表必须按 created_at 非递增
 	// 这一条不依赖任何"只有我的探针行"的假设，所以在共享库上也成立；
 	// 它挡的是"ORDER BY 只对某一段生效"这类写错（比如排序被写进了子查询）。
 	for i := 1; i < len(got); i++ {
@@ -61,7 +61,7 @@ func TestIntegration_List_ReturnsNewestFirst(t *testing.T) {
 			i, got[i].Name, got[i].CreatedAt, i-1, got[i-1].Name, got[i-1].CreatedAt)
 	}
 
-	// ── (2) 探针两条的相对位置：created_at 更晚的必须排在前面 ──
+	// (2) 探针两条的相对位置：created_at 更晚的必须排在前面
 	idxNewer, idxOlder := -1, -1
 	for i, kb := range got {
 		switch kb.ID {

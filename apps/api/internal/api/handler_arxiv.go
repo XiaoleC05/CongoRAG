@@ -1,9 +1,4 @@
 // arXiv 相关端点：按库内主题推荐最新论文、赞/踩反馈、一键下载 PDF 入库。
-//
-// 外部网络调用（arXiv API / PDF 下载）都发生在 internal/arxiv 里，这里只
-// 负责参数校验、把抓取结果转成契约类型，以及把"入库"接到既有上传流水线。
-// 这里不持久化任何推荐结果：Recommendation 是即时计算的，下载或入库失败
-// 直接返回 Problem，前端可以就地重试。
 package api
 
 import (

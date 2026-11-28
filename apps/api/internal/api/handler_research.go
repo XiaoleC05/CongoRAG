@@ -1,11 +1,4 @@
 // 科研助手特色能力的端点：检索调试、翻译、CSV 可视化，还有写作 Copilot、
-// 多篇对比和引用综述。
-//
-// 这些端点算一个域，是因为它们都以"知识库 + 模型"为输入、以"可展示的科研
-// 产物"为输出（对照表、草稿，还有图表代码和综述），并且都不改变持久化状态。
-// 其中检索类（搜索调试、对比、写作，还有综述）要先取证据再交给模型；翻译与
-// CSV 可视化是纯转换，不检索。把它们放在一起的原因是"改一处 prompt 或结果
-// 结构"时它们共享同一套上下文，跟步骤是否相同无关。
 package api
 
 import (
@@ -179,10 +172,6 @@ func arxivYearFromFilename(name string) string {
 }
 
 // SearchKnowledgeBase 是检索调试视图（Hit Testing，issue #77）的后端。
-//
-// 按知识库限定范围，与 ReindexKnowledgeBase 是同一条既有语义：路径里的 id
-// 就是范围。这里先查一次知识库，一是让不存在返回 404 而不是一个空结果，
-// 二是避免对着一堆别的库的向量做一次没有意义的检索。
 func (s *Server) SearchKnowledgeBase(c *gin.Context, id openapi_types.UUID) {
 	var req KnowledgeSearchRequest
 	if !s.bindJSON(c, &req) {
@@ -199,8 +188,6 @@ func (s *Server) SearchKnowledgeBase(c *gin.Context, id openapi_types.UUID) {
 		topK = *req.TopK
 	}
 	// 越界直接返回 400，不做静默夹取。夹取会让调试视图显示"只命中这么多"，
-	// 而实际是被服务端截断了，在这个视图上那个区别是致命的。
-	// 契约里的 minimum/maximum 只是给客户端看的声明，强制点在这里。
 	if topK < 1 || topK > knowledgeSearchMaxTopK {
 		s.fail(c, fmt.Errorf("topK must be between 1 and %d, got %d: %w",
 			knowledgeSearchMaxTopK, topK, platform.ErrInvalid))
@@ -219,11 +206,6 @@ func (s *Server) SearchKnowledgeBase(c *gin.Context, id openapi_types.UUID) {
 }
 
 // GenerateWritingDraft 基于知识库检索结果生成写作草稿（科研助手 M6）。
-//
-// 这里是独立端点，没有复用聊天，因为输出形态不同：聊天是流式一问一答，
-// 写作要的是"一份可以继续编辑的 Markdown 草稿 + 引用来源"；前者用户
-// 通常不保存，后者会被粘进论文里，所以必须把 citations 一起返回，
-// 让前端把每条依据的页码/原文都摆出来。
 func (s *Server) GenerateWritingDraft(c *gin.Context, id openapi_types.UUID) {
 	var req WritingRequest
 	if !s.bindJSON(c, &req) {
@@ -276,10 +258,6 @@ func (s *Server) GenerateWritingDraft(c *gin.Context, id openapi_types.UUID) {
 }
 
 // ComparePapers 生成多篇论文的对比分析（科研助手 A6）。
-//
-// 对比和写作分成两个端点，因为对比要求"按维度组织成表格 + 每篇论文的
-// 证据并排"，提示词与输出校验都不同；合成一个端点会让 kind 枚举变成
-// 一个隐式的模式开关，调用方和文档都会难讲清楚。
 func (s *Server) ComparePapers(c *gin.Context, id openapi_types.UUID) {
 	var req CompareRequest
 	if !s.bindJSON(c, &req) {
@@ -325,13 +303,8 @@ func (s *Server) ComparePapers(c *gin.Context, id openapi_types.UUID) {
 }
 
 // buildComparePrompt 拼"多篇对比"的提示词。
-//
-// 编号要和 citations 顺序一致：citations 就是 chunks 顺序，提示词里的
-// [n] 由模型按资料编号生成，前端据此把 [n] 渲染成可点来源。
 func buildComparePrompt(question string, chunks []domain.Chunk) (system, user string) {
 	// 证据块仍由这里按 citations 顺序拼：[n] 的编号必须与返回给前端的
-	// citations 数组一致，否则点 [2] 会跳到另一篇论文。提示词文本本身
-	// 在 internal/prompt 注册表（compare.system / compare.user）。
 	var evidence strings.Builder
 	for i, ch := range chunks {
 		fmt.Fprintf(&evidence, "\n[%d] ", i+1)
@@ -356,10 +329,6 @@ const (
 )
 
 // buildWritingPrompt 把 kind/topic/检索片段拼成一次写作请求。
-//
-// 片段编号必须和 citations 顺序一致：返回的 citations 就是 chunks 的顺序，
-// 草稿里的 [n] 由模型按提示词里的 [n] 生成，前端据此把 [n] 变成可点击的
-// 来源卡片。
 func buildWritingPrompt(kind, topic string, chunks []domain.Chunk) (system, user string) {
 	// 体例任务文本也是提示词资产（writing.task.*）；未知体例退回「相关工作」，
 	// 与 v6.2.0 的 default 分支行为一致。

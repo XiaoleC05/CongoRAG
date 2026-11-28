@@ -279,7 +279,7 @@ func (r *PgRepo) UpdateStep(ctx context.Context, q platform.Querier, s *Step) er
 	return nil
 }
 
-// ── run 维度事件流（issue #54）──────────────────────────────────
+// run 维度事件流（issue #54）────────────────────────────────
 
 // NextRunEventID 实现与 conversation.PgRepo.NextEventID 逐字同形的 SQL，
 // 只是换了一张计数器表。两张表并存的理由见 migrations/0009 的注释。
@@ -361,7 +361,7 @@ func extractEventType(payload []byte) string {
 	return probe.Type
 }
 
-// ── 工具效果账本（issue #63）────────────────────────────────────
+// 工具效果账本（issue #63）──────────────────────────────────
 
 func (r *PgRepo) RecordToolEffect(ctx context.Context, q platform.Querier, stepID uuid.UUID, effectKey string) error {
 	_, err := q.Exec(ctx,
@@ -387,7 +387,7 @@ func (r *PgRepo) ToolEffectApplied(ctx context.Context, q platform.Querier, step
 	return exists, nil
 }
 
-// ── 崩溃扫描与 checkpoint 回收 ──────────────────────────────────
+// 崩溃扫描与 checkpoint 回收 ────────────────────────────────
 
 // InterruptRunningRuns 见 port.go 的契约。
 //
@@ -459,7 +459,7 @@ func (r *PgRepo) ClearTerminalRunCheckpoints(ctx context.Context, q platform.Que
 	return tag.RowsAffected(), nil
 }
 
-// ── 保留窗口剪枝（issue #98）────────────────────────────────────
+// 保留窗口剪枝（issue #98）──────────────────────────────────
 
 // PruneRunEvents 见 port.go 的契约。
 //
@@ -501,7 +501,7 @@ func (r *PgRepo) PruneToolEffectLog(ctx context.Context, q platform.Querier, old
 	return tag.RowsAffected(), nil
 }
 
-// ── 幂等键（issue #56 / ADR-008）────────────────────────────────
+// 幂等键（issue #56 / ADR-008）──────────────────────────────
 
 var _ IdempotencyStore = (*PgIdempotencyStore)(nil)
 

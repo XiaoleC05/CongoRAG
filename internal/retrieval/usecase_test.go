@@ -17,9 +17,7 @@ import (
 	"github.com/XiaoleC05/CongoRAG/internal/platform"
 )
 
-// ────────────────────────────────────────────────────────────────
 // 假实现
-// ────────────────────────────────────────────────────────────────
 
 var _ Repo = (*fakeRepo)(nil)
 
@@ -396,9 +394,7 @@ func TestEmbedChunks_Fails(t *testing.T) {
 	require.Error(t, err)
 }
 
-// ────────────────────────────────────────────────────────────────
 // 分批：provider 对单次请求的 input 条数有上限
-// ────────────────────────────────────────────────────────────────
 
 // cappedEmbedder 模拟"单次请求最多收 max 条 input"，超了就报错，
 // OpenAI 的 /v1/embeddings 就是这样（input 数组上限 2048），而 eino 的

@@ -151,7 +151,7 @@ func TestPgRepo_DeleteRunCascadesToStepsAndEffects(t *testing.T) {
 	assert.Zero(t, effects, "效果账本要跟着 step 走，留着它就是一份指向不存在步骤的账")
 }
 
-// ── 状态扫描与 checkpoint 回收 ──────────────────────────────────
+// 状态扫描与 checkpoint 回收 ────────────────────────────────
 
 // 启动扫描的两条 UPDATE 必须在同一个事务里，否则会留下"run 已经不是
 // running 了、但它的 step 还在 running"的中间态，而那个中间态正是恢复
@@ -235,7 +235,7 @@ func TestPgRepo_ClearTerminalRunCheckpoints_OnlyClearsSnapshot(t *testing.T) {
 	assert.NotNil(t, kept.StateSnapshot, "interrupted 的 run 还等着被恢复，不能清")
 }
 
-// ── run 维度的事件流 ────────────────────────────────────────────
+// run 维度的事件流 ──────────────────────────────────────────
 
 // 发号从 1 开始、单调递增，`after_event_id` 是严格大于，断线续传的语义
 // 全压在这三条上，而它们在假 repo 里是照抄的。
@@ -280,7 +280,7 @@ func TestPgRepo_NextRunEventID_StartsAtOne(t *testing.T) {
 	assert.Equal(t, int64(2), second)
 }
 
-// ── Agent 的编辑与幂等键 ────────────────────────────────────────
+// Agent 的编辑与幂等键 ──────────────────────────────────────
 
 // UpdateAgent 必须真的改到行（`RowsAffected == 0` → not_found 那条路径
 // 反过来也说明：改得到的时候不能报错）。
@@ -391,7 +391,7 @@ func TestPgRepo_EffectJudgementSurvivesJSONBRoundTrip(t *testing.T) {
 		"EffectKey 必须先规范化再哈希，否则两侧永远不同、23505 那道兜底永远不响")
 }
 
-// ── 保留窗口剪枝（issue #98）────────────────────────────────────
+// 保留窗口剪枝（issue #98）──────────────────────────────────
 
 // run_events 的剪枝只按 created_at 一条线删：窗口内的（另一条 run 的）
 // 事件一行都不能少。

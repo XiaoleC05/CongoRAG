@@ -108,7 +108,7 @@ func Run() error {
 	}
 	logger := platform.NewLogger(cfg)
 
-	// ── 基础设施 ────────────────────────────────────────
+	// 基础设施 ──────────────────────────────────────
 	//
 	// 和 apps/api 的池不同，这个池要接 AfterConnect，注册
 	// pgvector 的 pgx 编解码器，worker 是唯一真正把 []float32 编码成
@@ -139,7 +139,7 @@ func Run() error {
 		return fmt.Errorf("init secret box: %w", err)
 	}
 
-	// ── 叶子：各模块的 repo ─────────────────────────────
+	// 叶子：各模块的 repo ───────────────────────────
 	kbRepo := knowledge.NewPgRepo()
 	docRepo := knowledge.NewPgDocRepo()
 	llmRepo := llm.NewPgConfigRepo()
@@ -163,7 +163,7 @@ func Run() error {
 	registry := llm.NewRegistry(llmRepo, box, pool, cfg.TiktokenCacheDir, llm.NewPgUsageRepo())
 	retrievalUC := retrieval.NewUsecase(chunkRepo, registry, llmRepo, pool)
 
-	// ── 两阶段装配：Enqueuer / FileCleaner / Scheduler 先占位 ──
+	// 两阶段装配：Enqueuer / FileCleaner / Scheduler 先占位
 	//
 	// 三者都需要 river.Client 才能真正工作，但 river.Client 的构造
 	// 需要先有 Workers（里面要注册 DocumentProcessingWorker，它又需要
@@ -186,14 +186,14 @@ func Run() error {
 		knowUC.SetPDFParser(pdfparse.NewClient(cfg.PDFServiceURL, cfg.PDFTimeout))
 	}
 
-	// ── River：Workers 必须在 Client 构造之前注册好 ──
+	// River：Workers 必须在 Client 构造之前注册好
 	workers := river.NewWorkers()
 	river.AddWorker(workers, knowledge.NewDocumentProcessingWorker(knowUC))
 	river.AddWorker(workers, knowledge.NewFileCleanupWorker(files))
 	river.AddWorker(workers, platform.NewPeriodicTaskWorker(sched))
 
 	riverClient, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
-		// ── 两条队列：长任务不能阻塞短周期任务（issue #129）──
+		// 两条队列：长任务不能阻塞短周期任务（issue #129）
 		//
 		// 一条队列会出问题：文档处理单任务上限 30 分钟
 		// （internal/knowledge/river.go 的 documentProcessingTimeout），

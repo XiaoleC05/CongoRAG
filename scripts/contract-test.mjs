@@ -246,13 +246,13 @@ async function runBattery() {
   const results = []
   const record = (name, flag) => results.push({ name, flag })
 
-  // ── 健康检查 ──
+  // 健康检查
   await call('GET', '/healthz', { expect: 200 })
   record('GET /healthz', 'ok')
   await call('GET', '/readyz', { expect: 200 })
   record('GET /readyz', 'ok')
 
-  // ── 知识库 CRUD 走一整圈 ──
+  // 知识库 CRUD 走一整圈
   const kbResp = await call('POST', '/api/v1/knowledge-bases', {
     body: { name: `契约测试-${Date.now()}` },
     expect: 201,
@@ -300,7 +300,7 @@ async function runBattery() {
   }
   record('POST /api/v1/knowledge-bases/{id}/search', 'ok')
 
-  // ── 错误形状 ──
+  // 错误形状
   //
   // 400 那条用的是"游标解不出来"而不是"名字为空"：
   // 后者违反的是请求 schema 自己的 `minLength: 1`，而 prism 带 `--errors`
@@ -321,7 +321,7 @@ async function runBattery() {
   await call('GET', '/api/v1/conversations?cursor=not-a-cursor', { expect: 400 })
   record('GET 坏游标 → 400 invalid_argument（schema 合法、api 自己判的）', 'ok')
 
-  // ── 会话 ──
+  // 会话
   const conv = await call('POST', '/api/v1/conversations', { body: {}, expect: 201 })
   record('POST /api/v1/conversations', 'ok')
   const convId = conv.body?.id
@@ -334,7 +334,7 @@ async function runBattery() {
   await call('GET', `/api/v1/conversations/${convId}/messages?limit=5`, { expect: 200 })
   record('GET /api/v1/conversations/{id}/messages', 'ok')
 
-  // ── 目录类 ──
+  // 目录类
   await call('GET', '/api/v1/tools', { expect: 200 })
   record('GET /api/v1/tools', 'ok')
 
@@ -344,7 +344,7 @@ async function runBattery() {
   await call('GET', '/api/v1/usage', { expect: 200 })
   record('GET /api/v1/usage', 'ok')
 
-  // ── 收尾：把这一轮造的数据删掉（顺便把两个删除端点也校验了）──
+  // 收尾：把这一轮造的数据删掉（顺便把两个删除端点也校验了）
   await call('DELETE', `/api/v1/conversations/${convId}`, { expect: 204 })
   record('DELETE /api/v1/conversations/{id}', 'ok')
 
@@ -404,7 +404,7 @@ async function probeDatabase(url) {
 }
 
 async function main() {
-  // ── 前置条件 ──
+  // 前置条件
   //
   // 只探数据库而不要求 Docker：CI 的 integration job 里数据库是
   // workflow 起的 service container，本机是 Docker Desktop 里那个 compose

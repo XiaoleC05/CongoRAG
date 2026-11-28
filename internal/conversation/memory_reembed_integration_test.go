@@ -147,7 +147,7 @@ func TestIntegration_ListNeedingEmbedding_MatchesActiveModelOnly(t *testing.T) {
 		pos[m.ID] = i
 	}
 
-	// ── 该返回的四行：一行都不能少 ──
+	// 该返回的四行：一行都不能少
 	require.Contains(t, pos, cleared, "向量被清空、模型标记是旧模型的记忆必须待重算")
 	require.Contains(t, pos, never, "从来没算过向量的记忆必须待重算")
 	require.Contains(t, pos, staleVec, "向量是旧模型算的、还没被清空的记忆必须待重算")
@@ -156,11 +156,11 @@ func TestIntegration_ListNeedingEmbedding_MatchesActiveModelOnly(t *testing.T) {
 	require.Contains(t, pos, noModel,
 		"向量非空、模型标记为 NULL 的记忆必须待重算（写成 `<>` 的话它会被漏掉）")
 
-	// ── 不该返回的那一行 ──
+	// 不该返回的那一行
 	// 判据写反（比如 `=` 或整句取反）时，返回的正好是它。
 	assert.NotContains(t, pos, current, "向量已经是当前模型的记忆不该重算")
 
-	// ── 顺序：按创建时间升序 ──
+	// 顺序：按创建时间升序
 	// 只比较这几条探针行之间的相对位置，它们之间有别的行也不影响这个不变式，
 	// 而"整表非递减"需要知道库里其它行的 created_at，那条留给别的测试。
 	assert.Less(t, pos[cleared], pos[never],

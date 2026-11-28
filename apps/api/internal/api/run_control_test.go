@@ -33,7 +33,7 @@ import (
 // 比静默返回零值好。这也是本仓库既有的做法（见 server_test.go 顶部的
 // fakeKBRepo 注释）。
 
-// ── run 维度：重订阅 / 取消 / 恢复 ──────────────────────────────
+// run 维度：重订阅 / 取消 / 恢复 ────────────────────────────
 
 type fakeAgentRepo struct {
 	agent.Repo
@@ -257,7 +257,7 @@ func TestResumeAgentRun_RefusalsAreProblemsNotFrames(t *testing.T) {
 	}
 }
 
-// ── 检索调试（issue #77）───────────────────────────────────────
+// 检索调试（issue #77）─────────────────────────────────────
 
 // fakeChunkRepo 只实现 Search（其余方法内嵌的接口会 panic）。
 type fakeChunkRepo struct {
@@ -430,7 +430,7 @@ func newSearchRouter(kb knowledge.KBRepo, search *retrieval.Usecase) *gin.Engine
 	return r
 }
 
-// ── 会话列表（issue #78）───────────────────────────────────────
+// 会话列表（issue #78）─────────────────────────────────────
 
 // fakeConvRepo 只实现 ListConversations，其余方法由内嵌的接口兜住。
 type fakeConvRepo struct {

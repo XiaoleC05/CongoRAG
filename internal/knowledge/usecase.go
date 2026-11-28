@@ -223,9 +223,7 @@ func (u *Usecase) Delete(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-// ────────────────────────────────────────────────────────────────
 // 文档上传
-// ────────────────────────────────────────────────────────────────
 
 // maxUploadFilenameLen 是文件名的长度上限，和 maxNameLen 同样的理由
 // （按字符数算，避免响应体随语言膨胀）；数字不必和知识库名字一致，
@@ -374,9 +372,7 @@ func (u *Usecase) ListDocuments(ctx context.Context, kbID uuid.UUID, rawCursor s
 	return docs, next, nil
 }
 
-// ────────────────────────────────────────────────────────────────
 // 重新索引（issue #39）
-// ────────────────────────────────────────────────────────────────
 //
 // 两条入口的差别只在粒度，单个文档是「这一份的向量坏了/是旧模型的，
 // 重跑它」；整个知识库是「这个库里的都要重排」。换 embedding 模型的场景
@@ -610,9 +606,7 @@ func (u *Usecase) StartReconciler(ctx context.Context) {
 	})
 }
 
-// ────────────────────────────────────────────────────────────────
 // 文档处理管道（worker 进程调用）
-// ────────────────────────────────────────────────────────────────
 
 // ProcessDocument 是 DocumentProcessingWorker.Work 的全部业务逻辑
 // （river.go 里那个 Worker 只是一层转接：解出 job.Args.DocumentID，
@@ -861,9 +855,7 @@ func (u *Usecase) markFailed(ctx context.Context, docID uuid.UUID) {
 	}
 }
 
-// ────────────────────────────────────────────────────────────────
 // 引用图谱（科研助手 M5）
-// ────────────────────────────────────────────────────────────────
 
 // CitationGraph 返回一个知识库的局域引用图谱（节点 + 边 + PageRank）。
 //

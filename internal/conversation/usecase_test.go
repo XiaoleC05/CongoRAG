@@ -1215,7 +1215,7 @@ func TestSend_TokenEventRowsBoundedByBytesNotChunks(t *testing.T) {
 	assert.Equal(t, strings.Repeat("x", totalBytes), got.String())
 }
 
-// ── tokenBatch 本身的两个闸门（纯逻辑，不依赖真实的 300ms） ──
+// tokenBatch 本身的两个闸门（纯逻辑，不依赖真实的 300ms）
 
 func TestTokenBatch_DueByBytes(t *testing.T) {
 	now := time.Now()
@@ -2136,9 +2136,7 @@ func TestSend_ClientError_ErrorFramePassesInnermostCause(t *testing.T) {
 // ptrTo 只是为了让上面那张表里的 embedded 字段可读一点。
 func ptrTo(s string) *string { return &s }
 
-// ────────────────────────────────────────────────────────────────
 // 科研助手：无证据拒答 + grounding 事件
-// ────────────────────────────────────────────────────────────────
 
 // 检索不到任何证据时，不允许模型自由发挥，直接给固定拒答文案，
 // 并在 done 之前发一条 grounding 事件（valid=false，表示未溯源）。

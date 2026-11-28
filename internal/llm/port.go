@@ -11,9 +11,7 @@ import (
 	"github.com/XiaoleC05/CongoRAG/internal/platform"
 )
 
-// ────────────────────────────────────────────────────────────────
 // 配置存取（BYOK）
-// ────────────────────────────────────────────────────────────────
 
 // ConfigRepo 是 Provider/Model 的存取接口，由 postgres.go 实现。
 //
@@ -56,12 +54,10 @@ type ConfigRepo interface {
 	DeleteModel(ctx context.Context, q platform.Querier, id uuid.UUID) error
 }
 
-// ────────────────────────────────────────────────────────────────
 // 线路层类型：模型调用的输入输出
 //
 // 它和 conversation.Message 不是一回事：那是持久化实体（有 id/sequence_no/
 // status)，这里只是"发给模型的一条消息"，没有任何数据库概念。
-// ────────────────────────────────────────────────────────────────
 
 type Message struct {
 	Role domain.Role

@@ -31,7 +31,7 @@ func TestRunStatus_CanTransition(t *testing.T) {
 		to   RunStatus
 		want bool
 	}{
-		// ── 合法：正常路径与取消 ──
+		// 合法：正常路径与取消
 		{"pending 开始执行", RunPending, RunRunning, true},
 		{"pending 排队时被取消", RunPending, RunCancelled, true},
 		{"running 正常完成", RunRunning, RunCompleted, true},
@@ -39,25 +39,25 @@ func TestRunStatus_CanTransition(t *testing.T) {
 		{"running 被用户取消", RunRunning, RunCancelled, true},
 		{"running 进程崩掉被扫描成中断", RunRunning, RunInterrupted, true},
 
-		// ── 合法：恢复（interrupted 是唯一有出边的"未完成"态）──
+		// 合法：恢复（interrupted 是唯一有出边的"未完成"态）
 		{"interrupted 被恢复", RunInterrupted, RunRunning, true},
 		{"interrupted 被用户放弃", RunInterrupted, RunCancelled, true},
 
-		// ── 非法：§8.4 点名的三行样例 ──
+		// 非法：§8.4 点名的三行样例
 		{"completed → running 拒绝", RunCompleted, RunRunning, false},
 		{"cancelled → running 拒绝", RunCancelled, RunRunning, false},
 
-		// ── 非法：其余终态出边 ──
+		// 非法：其余终态出边
 		{"completed → failed 拒绝", RunCompleted, RunFailed, false},
 		{"completed → cancelled 拒绝", RunCompleted, RunCancelled, false},
 		{"cancelled → completed 拒绝", RunCancelled, RunCompleted, false},
 		{"failed → running 拒绝（ADR-007：failed 不可恢复）", RunFailed, RunRunning, false},
 		{"failed → completed 拒绝", RunFailed, RunCompleted, false},
 
-		// ── 非法：跳过 running ──
+		// 非法：跳过 running
 		{"pending → completed 拒绝（没跑过就说完成了）", RunPending, RunCompleted, false},
 
-		// ── 未知状态一律拒绝 ──
+		// 未知状态一律拒绝
 		{"未知状态出发", RunStatus("Succeeded"), RunRunning, false},
 		{"迁到未知状态", RunRunning, RunStatus("done"), false},
 	}
@@ -227,7 +227,7 @@ func TestPrepareResume_SchemaVersionMismatch_IsRejectedWithTypedError(t *testing
 		"流式路径上也要给出同一个 type，不能退化成 internal_error")
 }
 
-// ── issue #61：ToolMetadata 决定能不能重放 ──
+// issue #61：ToolMetadata 决定能不能重放
 
 // nonIdempotentTool 是一个写外部系统、且不可重放的工具。
 type nonIdempotentTool struct {
@@ -304,7 +304,7 @@ func TestPrepareResume_EffectAlreadyApplied_IsRejected(t *testing.T) {
 	assert.Equal(t, "tool_effect_already_applied", platform.SSEErrorType(err))
 }
 
-// ── 拒绝之外：正常恢复要把没跑完的只读步骤重放掉 ──
+// 拒绝之外：正常恢复要把没跑完的只读步骤重放掉
 
 // #64 的核心路径是恢复时重放没走完的工具步骤，并把它的结果写回**同一行**。
 func TestResume_ReplaysPendingReadOnlyStep(t *testing.T) {

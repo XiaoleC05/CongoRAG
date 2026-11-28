@@ -87,7 +87,7 @@ type Repo interface {
 	// 不该通过 UpdateStep 发生。
 	UpdateStep(ctx context.Context, q platform.Querier, s *Step) error
 
-	// ── run 维度的事件流（issue #54）──────────────────────────
+	// run 维度的事件流（issue #54）────────────────────────
 	//
 	// 与会话维度的三个同名方法（conversation.Repo 的 NextEventID /
 	// AppendEvent / EventsAfter）是刻意分开的第二份：两张表并存、各自编号，
@@ -105,7 +105,7 @@ type Repo interface {
 	// 都用它。afterEventID 传 0 表示"从头补发整个 run"。
 	RunEventsAfter(ctx context.Context, q platform.Querier, runID uuid.UUID, afterEventID int64) ([]RunEvent, error)
 
-	// ── 工具效果账本（issue #63）──────────────────────────────
+	// 工具效果账本（issue #63）────────────────────────────
 	//
 	// RecordToolEffect 必须用独立事务提交，不能和步骤的写入共用一个事务。
 	// 项目文档 §9.5 特意点了这一条：混在可能回滚的步骤事务里的话，崩溃时
@@ -134,7 +134,7 @@ type Repo interface {
 	// 效果被记两次就是 23505。
 	ToolEffectApplied(ctx context.Context, q platform.Querier, stepID uuid.UUID) (bool, error)
 
-	// ── 崩溃扫描与 checkpoint 回收 ────────────────────────────
+	// 崩溃扫描与 checkpoint 回收 ──────────────────────────
 	//
 	// InterruptRunningRuns 把库里所有 running 的 run 推进 interrupted，
 	// 并把它那些没跑完的 step 一起标 interrupted（ADR-007 的崩溃表前两行
@@ -153,7 +153,7 @@ type Repo interface {
 	// "这个纯增长的表不要一直堆积"，置空正好解决它而不损失别的。
 	ClearTerminalRunCheckpoints(ctx context.Context, q platform.Querier, olderThan time.Time) (int64, error)
 
-	// ── 保留窗口剪枝（issue #98）──────────────────────────────
+	// 保留窗口剪枝（issue #98）────────────────────────────
 	//
 	// 两张表此前都只增不减。两个方法的判据不一样，这不是疏漏，
 	// 理由写在 internal/agent/retention.go 的文件头，改之前先读那一段。

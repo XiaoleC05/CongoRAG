@@ -80,9 +80,7 @@ const memoryEmbeddingInterval = 10 * time.Minute
 // 下一次 tick 从剩下的继续。
 const memoryReembedBatch = 256
 
-// ────────────────────────────────────────────────────────────────
 // 摘要（Summary）：管"刚才聊了什么"
-// ────────────────────────────────────────────────────────────────
 
 // RetrieveSummary 取一个会话当前的摘要文本和它覆盖到的 sequence_no。
 // 从没压缩过时返回 ("", 0, nil)，0 让调用方（send）的 RecentMessages
@@ -231,9 +229,7 @@ func (u *Usecase) maintainSummaryWith(ctx context.Context, convID uuid.UUID, pri
 	return nil
 }
 
-// ────────────────────────────────────────────────────────────────
 // 长期记忆（Memory）：管"这个用户长期的偏好/事实"
-// ────────────────────────────────────────────────────────────────
 
 // RetrieveMemory 按相关度检索长期记忆，供 send() 组装进 ctxmgr.Request。
 func (u *Usecase) RetrieveMemory(ctx context.Context, req domain.MemoryRequest) ([]domain.Memory, error) {
@@ -426,9 +422,7 @@ func (u *Usecase) activeEmbeddingModel(ctx context.Context, q platform.Querier) 
 	return m, nil
 }
 
-// ────────────────────────────────────────────────────────────────
 // 周期任务注册
-// ────────────────────────────────────────────────────────────────
 
 // StartMemoryMaintenance 注册本包全部的周期任务：摘要滚动压缩、长期偏好
 // 抽取、记忆向量补算（#39）、事件表剪枝（#98）。worker 进程启动时调用

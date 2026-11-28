@@ -107,13 +107,11 @@ func (f *fakeRepo) Delete(ctx context.Context, q platform.Querier, id uuid.UUID)
 	return nil // 和 PgRepo 一致：删不存在的东西算成功（幂等）
 }
 
-// ────────────────────────────────────────────────────────────────
 // 文档相关的假实现。KB-only 的测试（Create/List/Get/Rename）不会
 // 碰到它们，但 Usecase 的构造函数现在需要全部九个依赖，
 // newTestUsecase 内部用最简单的空壳补上剩下八个，让那些测试的调用
 // 语法不用变。真正测 Upload/ProcessDocument/对账逻辑的测试
 // 用 newFullTestUsecase，可以拿到每个假实现的指针去断言调用记录。
-// ────────────────────────────────────────────────────────────────
 
 var _ DocRepo = (*fakeDocRepo)(nil)
 

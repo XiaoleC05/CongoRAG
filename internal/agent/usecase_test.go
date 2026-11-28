@@ -218,7 +218,7 @@ func (f *fakeRepo) UpdateStep(ctx context.Context, q platform.Querier, s *Step) 
 	return fmt.Errorf("step %s: %w", s.ID, platform.ErrNotFound)
 }
 
-// ── run 维度事件流（issue #54）────────────────────────────────
+// run 维度事件流（issue #54）──────────────────────────────
 
 // MaxStepSeq 从内存里算，Step 的编号要靠它接着已有的往下排
 // （从 1 重来会撞 UNIQUE (run_id, seq)，而那个失败是静默的）。
@@ -263,7 +263,7 @@ func (f *fakeRepo) backdateRunEvents(d time.Duration) {
 	}
 }
 
-// ── 保留窗口剪枝（issue #98）──────────────────────────────────
+// 保留窗口剪枝（issue #98）────────────────────────────────
 
 // PruneRunEvents 复刻真 SQL 的判据：只按 created_at 一条线删，不看 run 状态。
 func (f *fakeRepo) PruneRunEvents(ctx context.Context, q platform.Querier, before time.Time) (int64, error) {
@@ -340,7 +340,7 @@ func (f *fakeRepo) RunEventsAfter(ctx context.Context, q platform.Querier, runID
 	return out, nil
 }
 
-// ── 工具效果账本（issue #63）──────────────────────────────────
+// 工具效果账本（issue #63）────────────────────────────────
 
 // RecordToolEffect 复刻真实实现的关键性质：同一个 (step_id, effect_key)
 // 只能记一次，第二次返回 platform.ErrToolEffectApplied。
@@ -376,7 +376,7 @@ func (f *fakeRepo) ToolEffectApplied(ctx context.Context, q platform.Querier, st
 	return false, nil
 }
 
-// ── 崩溃扫描与 checkpoint 回收 ────────────────────────────────
+// 崩溃扫描与 checkpoint 回收 ──────────────────────────────
 
 func (f *fakeRepo) InterruptRunningRuns(ctx context.Context, q platform.Querier) ([]uuid.UUID, error) {
 	f.mu.Lock()

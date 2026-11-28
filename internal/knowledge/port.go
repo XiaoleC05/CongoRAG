@@ -52,9 +52,7 @@ type KBRepo interface {
 	Delete(ctx context.Context, q platform.Querier, id uuid.UUID) error
 }
 
-// ────────────────────────────────────────────────────────────────
 // 文档
-// ────────────────────────────────────────────────────────────────
 
 // PDFParser 是"把 PDF 原始字节解析成学术结构分块"的端口。
 //
@@ -169,7 +167,7 @@ type DocRepo interface {
 	// DocRepo 那一半：批量查存在性。
 	ExistingStorageKeys(ctx context.Context, q platform.Querier, keys []string) (map[string]bool, error)
 
-	// ── 重新索引（issue #39）──────────────────────────────────
+	// 重新索引（issue #39）────────────────────────────────
 	//
 	// 用批量 UPDATE 而不是逐行 UpdateStatus：三个方法都要改一批行，
 	// 逐行做就是 N 条 SQL；而且 UpdateStatus 的 CAS 只认单一起点状态，

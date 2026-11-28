@@ -1,29 +1,11 @@
 // score.mjs，eval 的"打分"层：SSE 帧解析 + 全部指标计算。
-//
-// 这个文件里没有一行 IO：输入是已经收到的帧和文本，输出是数字。这样做的
-// 直接好处是 CI 只需要跑这一层的单测（用手写的 .sse fixture 当输入），
-// 不需要起栈、不需要真的调模型，见 evals/README.md「为什么全量 eval 不进 CI」。
-//
-// 指标分两块，因为契约里 SendMessageRequest 只有 text 一个字段
-// （contracts/openapi.yaml），没有 temperature，也没有 seed。检索那一半
-// 是确定性的（同样的语料 + 同样的 embedding 模型 → 同样的最近邻），
-// 生成那一半不是。把两者混在一张表里，会让人以为整张表都只差一点噪声，
-// 实际上生成指标每次跑都可能不一样。所以报告里强制分成两块打印。
 
 import { createHash } from "node:crypto";
 
 // 衡量检索用的 K。上界是 5，不是 10，internal/retrieval/usecase.go 的
-// defaultTopK = 5，而 internal/conversation/usecase.go 调 Search 时没传
-// TopK（零值），所以产品面上到手的引用最多 5 条。K=10 从这个界面根本
-// 够不着，写进报告只会是一列恒等于 recall@5 的数字。
 export const DEFAULT_K_VALUES = [1, 3, 5];
 
 // 默认的"拒答判据"。
-//
-// 用子串而不是让模型打分：拒答检测本来就只能是启发式的，与其
-// 引入一次额外的模型调用（又多一份不确定性），不如用一个明确的词表，
-// 让判据可复现、可审计。代价是它会漏掉措辞不同的拒答，这一条在
-// README 的"已知不足"里写明了，不要把拒答率当成精确值。
 export const DEFAULT_REFUSAL_MARKERS = [
   "没有",
   "未提及",
@@ -36,9 +18,7 @@ export const DEFAULT_REFUSAL_MARKERS = [
   "抱歉",
 ];
 
-// ────────────────────────────────────────────────────────────────
 // SSE 帧解析
-// ────────────────────────────────────────────────────────────────
 
 // 状态就是一个缓冲区 + 一个续传游标。做成显式状态、纯函数返回新状态，
 // 是为了让"一帧跨两次 read"这件事在单测里可以被精确构造出来。
@@ -47,14 +27,6 @@ export function newParserState() {
 }
 
 // frameSeparators 是三种合法的帧分隔符。
-//
-// SSE 规范允许 CR、LF、CRLF 三种行结束符，只按 "\n\n" 切会在两种情况下
-// 静默解析出 0 帧：一是服务端用 CRLF（`\r\n\r\n` 里两个 \n 之间夹着 \r，
-// `indexOf("\n\n")` 找不到）；二是把 fixture 检出到 Windows 上，git 的
-// autocrlf 会把它们转成 CRLF。后者真的发生过：同一份测试在 Linux CI 上全绿、
-// 在 Windows 本地全红（14 条）。
-//
-// 三种都认之后，解析结果与行结束符无关，这正是这一步该有的性质。
 const frameSeparators = ["\r\n\r\n", "\n\n", "\r\r"];
 
 // splitFrames 找出最早的帧边界，返回 [完整帧数组， 剩余缓冲]。
@@ -81,10 +53,6 @@ function splitFrames(buffer) {
 }
 
 // parseSSE 吃一块字节（已经解码成字符串），吐出一批完整的帧。
-//
-// 留缓冲区是因为 TCP 不保证一次 read 刚好落在一帧的边界上
-// （docs/sse-protocol.md「帧格式」一节点名的坑）。按帧分隔符切，
-// 最后一段永远是不完整的（或空串），留在状态里等下一次。
 export function parseSSE(chunk, state = newParserState()) {
   const buffer = state.buffer + chunk;
   const frames = [];
@@ -98,8 +66,6 @@ export function parseSSE(chunk, state = newParserState()) {
     const frame = parseFrame(raw);
     if (frame === null) continue; // 心跳注释行
     // 游标只在真的带了 id 时才推进：那条"事件没能落库"的兜底 error 帧
-    // 是没有 id 的（apps/api/internal/api/sse.go）。拿它当游标会让续传
-    // 从这里往后跳过一批还没收到的事件。
     if (frame.id !== null) {
       const n = Number(frame.id);
       if (!Number.isNaN(n)) lastEventId = n;
@@ -121,8 +87,6 @@ function parseFrame(raw) {
   const dataLines = [];
 
   // 按三种行结束符切行：SSE 规范里 CR、LF、CRLF 都合法，而且 fixture 在不同
-  // 平台上被 git 检出成什么样子取决于 autocrlf，只认 \n 的话每一行尾部都会
-  // 留一个 \r，`id: 42\r` 解析出来的 id 是 "42\r"、Number() 变 NaN。
   for (const line of raw.split(/\r\n|\r|\n/)) {
     if (line === "") continue;
     if (line.startsWith(":")) continue; // 心跳：以 ":" 开头的是注释
@@ -153,14 +117,6 @@ function parseFrame(raw) {
 }
 
 // payloadOf 取出真正有用的那一层。
-//
-// 往下挖一层，是因为 conversation.emitEvent 把 payload 整个包进
-// {type, data} 再序列化（internal/conversation/usecase.go 的 emitEvent），
-// 所以线路上的 data 行长这样：
-//   {"type":"citation","data":{"chunkId":...,"snippet":...}}
-// 也就是说 event 名和 payload.type 是同一个值，真正的内容在 .data 里。
-// 兜底 error 帧用的是同一个包装（sse.go 的 writeFallbackError），
-// 所以这里一个判据就够，不需要为它开分支。
 export function payloadOf(frame) {
   const body = frame?.json?.data;
   return body !== null && typeof body === "object" ? body : {};
@@ -176,8 +132,6 @@ export function citationsOf(frames) {
         documentId: typeof p.documentId === "string" ? p.documentId : "",
         filename: typeof p.filename === "string" ? p.filename : "",
         // 服务端填的是分块的完整正文（internal/ctxmgr/usecase.go 的
-        // Snippet: c.Content），所以锚点比对是在整段文字里找子串，
-        // 不需要 psql、不需要 docker exec。
         snippet: typeof p.snippet === "string" ? p.snippet : "",
         score: typeof p.score === "number" ? p.score : null,
       };
@@ -205,15 +159,9 @@ export function errorOf(frames) {
   };
 }
 
-// ────────────────────────────────────────────────────────────────
 // 单题打分
-// ────────────────────────────────────────────────────────────────
 
 // matchAnchor 返回"第一条命中锚点的引用"的序号（1 开始），没命中返回 null。
-//
-// 取第一条就够：引用是按相关度从高到低到达的
-// （internal/ctxmgr/model.go 先排好序，usecase 取前缀），所以第一条命中
-// 的位置就是 MRR 需要的那个排名；同一条锚点后面再出现不改变排名。
 export function matchAnchor(citations, anchors) {
   if (!Array.isArray(anchors) || anchors.length === 0) return null;
   for (let i = 0; i < citations.length; i += 1) {
@@ -237,11 +185,6 @@ export function evaluateFacts(text, facts) {
 }
 
 // scoreQuestion 把一个问题的"运行结果"折成一条可比较的记录。
-//
-// run = { citations, answer, errored, errorType }
-//
-// 出错的问题算 0 分，不算缺席：把它从分母里拿掉，等于让"跑崩了"变成
-// 一种提高分数的手段。这里把它当成没答对，另外单独统计条数。
 export function scoreQuestion(question, run, opts = {}) {
   const kValues = opts.kValues ?? DEFAULT_K_VALUES;
   const markers = question.refusalMarkers ?? DEFAULT_REFUSAL_MARKERS;
@@ -275,23 +218,13 @@ export function scoreQuestion(question, run, opts = {}) {
 }
 
 // questionPassed 是"这道题这次跑过去了吗"的单题判据，用来算 --diff 里的
-// "哪些题从通过翻成了不通过"。
-//
-// answerable：没出错也没被误拒，facts 全中，而且锚点确实被某条引用覆盖。
-// should_refuse：没出错、而且拒答了。
-//
-// answerable 用"锚点被任何一条引用覆盖"而不是 recall@5：recall@K
-// 是给指标的，K 是个外部选择；单题通过与否不该随 K 变化。分块本来就少，
-// K=5 时两者几乎等价，等语料长大之后它们才会分开。
 export function questionPassed(record) {
   if (record.errored) return false;
   if (record.class === "should_refuse") return record.refused;
   return !record.refused && record.facts.hit && record.hitRank !== null;
 }
 
-// ────────────────────────────────────────────────────────────────
 // 汇总
-// ────────────────────────────────────────────────────────────────
 
 export function median(values) {
   const xs = [...values].sort((a, b) => a - b);
@@ -315,11 +248,6 @@ function metric(block, value, direction, numerator, denominator) {
 }
 
 // summarise 把一批单题记录折成指标表。
-//
-// 分成两个 block：
-//   retrieval，确定性的，只跟语料、embedding 模型、检索参数有关
-//   generation，随机的，跟模型的采样有关
-// 外加 block: "info" 的几条上下文数字，它们不参与好坏判断。
 export function summarise(records, opts = {}) {
   const kValues = opts.kValues ?? DEFAULT_K_VALUES;
   const maxK = Math.max(...kValues);
@@ -329,13 +257,7 @@ export function summarise(records, opts = {}) {
 
   const metrics = {};
 
-  // ── 检索：context recall@K ──
-  //
-  // 名字里带 context，是因为它测的不是"检索器找回了多少真正相关的
-  // 分块"，而是"最终进入上下文的引用里，有多少覆盖了人工写下的锚点"。
-  // 引用列表在预算那一步被从头截断过（internal/ctxmgr/usecase.go），
-  // 所以这是真实检索召回率的下界，不是等于。名字里带 context 是为了
-  // 不让人把它当成检索器的召回率去跟 measure_recall.sh 的数字对比。
+  // 检索：context recall@K
   for (const k of kValues) {
     const numerator = answerable.filter((r) => r.recallAt[k] === 1).length;
     metrics[`context_recall@${k}`] = metric(
@@ -347,14 +269,14 @@ export function summarise(records, opts = {}) {
     );
   }
 
-  // ── 检索：MRR ──
+  // 检索：MRR
   const mrrSum = answerable.reduce(
     (acc, r) => acc + (r.hitRank === null ? 0 : 1 / r.hitRank),
     0,
   );
   metrics["mrr"] = metric("retrieval", ratio(mrrSum, answerable.length), "higher");
 
-  // ── 信息：引用条数中位数、观测到的不同片段数 ──
+  // 信息：引用条数中位数、观测到的不同片段数
   metrics["median_citations"] = metric(
     "info",
     median(records.map((r) => r.citationCount)) ?? 0,
@@ -366,12 +288,9 @@ export function summarise(records, opts = {}) {
   metrics["observed_unique_snippets"] = metric("info", snippets.size, "neutral");
 
   // 这条阈值判断是这份报告里最重要的免责声明。语料只有几 KB 时，
-  // 分块总数可能不超过 5，而产品面的 top-K 上界正好也是 5，任何一次
-  // 检索都会把全部或近乎全部分块拿回来，recall@5 于是退化成"恒等于 1"。
-  // 这个数一旦不大于 maxK，报告就会自动打一行警告。
   metrics["corpus_covers_topk"] = metric("info", snippets.size > maxK ? 1 : 0, "neutral");
 
-  // ── 生成：拒答准确率、误拒率与 facts 命中率 ──
+  // 生成：拒答准确率、误拒率与 facts 命中率
   const refusedRefusable = refusable.filter((r) => r.refused).length;
   metrics["refusal_accuracy"] = metric(
     "generation",
@@ -439,9 +358,7 @@ export function aggregatePasses(summaries) {
   return out;
 }
 
-// ────────────────────────────────────────────────────────────────
 // 报告
-// ────────────────────────────────────────────────────────────────
 
 export const METRIC_LABELS = {
   "context_recall@1": "context recall@1",
@@ -619,19 +536,13 @@ export function compareReports(prev, cur, opts = {}) {
   return result;
 }
 
-// ────────────────────────────────────────────────────────────────
 // 结果文件
-// ────────────────────────────────────────────────────────────────
 
 export function sha256Hex(input) {
   return createHash("sha256").update(input).digest("hex");
 }
 
 // buildReport 组装要写进 evals/results/ 的那份 JSON。
-//
-// 连 git 状态一起记，是因为一个分数只有在"哪份代码 + 哪份语料 + 哪份
-// 数据集"都确定的时候才有意义。语料和数据集用指纹，代码用 HEAD 加上
-// "工作区当时是不是干净的"，不干净的话，HEAD 就不是这次跑的真实代码。
 export function buildReport({
   summary,
   records,

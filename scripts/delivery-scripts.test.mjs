@@ -44,7 +44,7 @@ const UPGRADE = join(HERE, 'upgrade.mjs')
 const ROLLBACK = join(HERE, 'rollback.mjs')
 const RELEASE = join(HERE, 'release.mjs')
 
-// ── 小工具 ──────────────────────────────────────────────────────
+// 小工具 ────────────────────────────────────────────────────
 
 /** 跑一个脚本，把失败也当成结果返回（这几个脚本的正常结局就包括非零退出）。 */
 function runScript(file, args, { cwd = HERE, env = {} } = {}) {
@@ -106,7 +106,7 @@ function backup(root, name, raw) {
   return dir
 }
 
-// ── upgrade.mjs ─────────────────────────────────────────────────
+// upgrade.mjs ───────────────────────────────────────────────
 
 test('upgrade.mjs：文档里的开关都还在（--help 退出码 0）', () => {
   const res = runScript(UPGRADE, ['--help'])
@@ -142,7 +142,7 @@ test('upgrade.mjs：参数面能走通到前置检查，且报错点名了容器
   assert.equal(existsSync(join(dir, 'backups')), false, '更不该建 backups/')
 })
 
-// ── rollback.mjs ────────────────────────────────────────────────
+// rollback.mjs ──────────────────────────────────────────────
 
 test('rollback.mjs：文档里的开关都还在（--help 退出码 0）', () => {
   const res = runScript(ROLLBACK, ['--help'])
@@ -198,7 +198,7 @@ test('rollback.mjs：--backup 指到损坏的清单，同样是可操作的报�
   assert.doesNotMatch(res.stderr, /SyntaxError|at JSON\.parse|at file:\/\//)
 })
 
-// ── release.mjs ─────────────────────────────────────────────────
+// release.mjs ───────────────────────────────────────────────
 
 /**
  * 一个自带坏 origin 的假仓库。

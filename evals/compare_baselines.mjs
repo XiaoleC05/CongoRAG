@@ -124,7 +124,7 @@ function parseArgs(argv) {
   return args
 }
 
-// ── 模型接口 ───────────────────────────────────────────────────
+// 模型接口 ─────────────────────────────────────────────────
 
 function llmConfig() {
   const baseUrl = (process.env.CONGORAG_EVAL_BASE_URL ?? 'https://api.siliconflow.cn/v1').replace(
@@ -193,7 +193,7 @@ async function chat(cfg, messages, temperature) {
   return choice.message?.content ?? ''
 }
 
-// ── 分块：与产品流水线同一条规则（按空行分段，贪心装进 <= maxChars 的块）──
+// 分块：与产品流水线同一条规则（按空行分段，贪心装进 <= maxChars 的块）
 
 export function chunkCorpus(corpus, maxChars = 1200) {
   const chunks = []
@@ -237,7 +237,7 @@ const SYSTEM_PROMPT =
   '你是一个检索增强问答助手。只依据用户给出的资料回答；资料里没有的信息就直接说没找到或没有包含，' +
   '不要用常识补全。回答用中文，尽量简短。'
 
-// ── 两个对照系统 ───────────────────────────────────────────────
+// 两个对照系统 ─────────────────────────────────────────────
 
 async function runVector(cfg, corpus, dataset, args) {
   const chunks = chunkCorpus(corpus)
@@ -296,7 +296,7 @@ async function runLong(cfg, corpus, dataset, args) {
   return { records, truncated, chars: whole.length }
 }
 
-// ── 输出 ───────────────────────────────────────────────────────
+// 输出 ─────────────────────────────────────────────────────
 
 function pct(v) {
   if (typeof v !== 'number' || Number.isNaN(v)) return '—'

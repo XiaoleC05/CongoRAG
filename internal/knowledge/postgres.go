@@ -26,9 +26,7 @@ func NewPgRepo() *PgRepo {
 	return &PgRepo{}
 }
 
-// ────────────────────────────────────────────────────────────────
 // Insert
-// ────────────────────────────────────────────────────────────────
 
 func (r *PgRepo) Insert(ctx context.Context, q platform.Querier, kb *KB) error {
 	// Exec 返回 (影响行数， 错误)。插入不需要行数，用 _ 丢掉。
@@ -46,9 +44,7 @@ func (r *PgRepo) Insert(ctx context.Context, q platform.Querier, kb *KB) error {
 	return nil
 }
 
-// ────────────────────────────────────────────────────────────────
 // List
-// ────────────────────────────────────────────────────────────────
 
 func (r *PgRepo) List(ctx context.Context, q platform.Querier) ([]*KB, error) {
 	rows, err := q.Query(ctx,
@@ -87,9 +83,7 @@ func (r *PgRepo) List(ctx context.Context, q platform.Querier) ([]*KB, error) {
 	return kbs, nil
 }
 
-// ────────────────────────────────────────────────────────────────
 // ByID
-// ────────────────────────────────────────────────────────────────
 
 func (r *PgRepo) ByID(ctx context.Context, q platform.Querier, id uuid.UUID) (*KB, error) {
 	kb := &KB{}
@@ -116,9 +110,7 @@ func (r *PgRepo) ByID(ctx context.Context, q platform.Querier, id uuid.UUID) (*K
 	return kb, nil
 }
 
-// ────────────────────────────────────────────────────────────────
 // Rename
-// ────────────────────────────────────────────────────────────────
 
 func (r *PgRepo) Rename(ctx context.Context, q platform.Querier, id uuid.UUID, newName string, updatedAt time.Time) error {
 	// 接住 CommandTag，它记录这条语句影响了几行。
@@ -143,9 +135,7 @@ func (r *PgRepo) Rename(ctx context.Context, q platform.Querier, id uuid.UUID, n
 	return nil
 }
 
-// ────────────────────────────────────────────────────────────────
 // Delete
-// ────────────────────────────────────────────────────────────────
 
 func (r *PgRepo) Delete(ctx context.Context, q platform.Querier, id uuid.UUID) error {
 	// 只删这一行。它下面的 documents 和 document_chunks

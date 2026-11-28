@@ -65,21 +65,21 @@ func TestIntegration_UsageSummary_GroupsSumsOrdersAndBounds(t *testing.T) {
 		}))
 	}
 
-	// ── chat 模型：两条落在区间内，两条踩在边界上 ──
+	// chat 模型：两条落在区间内，两条踩在边界上
 	seed(chatModelUUID, KindChat, base, 20, 2)                            // 恰好是下界：必须算进来
 	seed(chatModelUUID, KindChat, base.Add(30*time.Minute), 10, 1)        // 区间内
 	seed(chatModelUUID, KindChat, base.Add(-time.Nanosecond), 5000, 5000) // 下界之前一纳秒：必须排除
 	seed(chatModelUUID, KindChat, until, 5000, 5000)                      // 恰好是上界：左闭右开，必须排除
-	// ── embedding 模型：两条，其中一条 token 为 0 ──
+	// embedding 模型：两条，其中一条 token 为 0
 	// 0 的那行是为了把 COUNT(*) 和 SUM 分开：Calls 数的是行数，不是 token。
 	seed(embedModelUUID, KindEmbedding, base.Add(10*time.Minute), 3, 1)
 	seed(embedModelUUID, KindEmbedding, base.Add(20*time.Minute), 0, 0)
-	// ── 第三个模型：只在区间外有调用 ──
+	// 第三个模型：只在区间外有调用
 	// 它锁的是"时间条件作用在聚合之前"这条语义：区间内一次调用都没有的模型
 	// 整行不出现。把 WHERE 的时间条件挪进 JOIN 的话它会以 0 出现。
 	seed(outsideModelUUID, KindChat, base.Add(-time.Hour), 7, 7)
 
-	// ── (1) 左闭右开区间 ──
+	// (1) 左闭右开区间
 	since, untilPtr := base, until
 	rows, err := repo.UsageSummary(ctx, pool, &since, &untilPtr)
 	require.NoError(t, err)
@@ -105,16 +105,16 @@ func TestIntegration_UsageSummary_GroupsSumsOrdersAndBounds(t *testing.T) {
 	assert.Equal(t, int64(3), embedRow.PromptTokens)
 	assert.Equal(t, int64(1), embedRow.CompletionTokens)
 
-	// ── (2) 排序：按 prompt+completion 的总和倒序 ──
+	// (2) 排序：按 prompt+completion 的总和倒序
 	// chat 是 33，embedding 是 4。
 	assert.Equal(t, chatModelUUID, rows[0].ModelID, "总量大的模型排在前面")
 	assert.Equal(t, embedModelUUID, rows[1].ModelID)
 
-	// ── (3) 区间内没有调用的模型整行不出现 ──
+	// (3) 区间内没有调用的模型整行不出现
 	assert.Nil(t, usageRowForModel(rows, outsideModelUUID),
 		"只在区间外有调用的模型不该出现（时间条件必须在聚合之前生效）")
 
-	// ── (4) 两个边界都为 NULL 表示不限 ──
+	// (4) 两个边界都为 NULL 表示不限
 	// 这条走的是 `$1::timestamptz IS NULL OR ...` 的另一支：边界行和边界外
 	// 的行全都算进来（其它测试/真实使用的行也在，所以只按 model 取自己那两行）。
 	all, err := repo.UsageSummary(ctx, pool, nil, nil)
@@ -126,7 +126,7 @@ func TestIntegration_UsageSummary_GroupsSumsOrdersAndBounds(t *testing.T) {
 	assert.Equal(t, int64(10003), chatAll.CompletionTokens)
 	assert.NotNil(t, usageRowForModel(all, outsideModelUUID), "不限区间时区间外的模型也要出现")
 
-	// ── (5) 只给下界（上界为 NULL）──
+	// (5) 只给下界（上界为 NULL）
 	// 裁掉下界之前那一行，其余保留，这是"上界为 NULL 表示不设上限"这一支。
 	sinceOnly, err := repo.UsageSummary(ctx, pool, &since, nil)
 	require.NoError(t, err)

@@ -1,23 +1,5 @@
 #!/usr/bin/env node
 // run_eval.mjs，端到端 eval 的驱动。
-//
-// 它只做一件事：把 evals/corpus/ 灌进一个真的知识库，用 evals/dataset.jsonl
-// 里的问题逐条问一遍，把 SSE 流里的 citation / token 收下来，交给
-// evals/lib/score.mjs 打分，写一份结果文件。
-//
-// 它不碰数据库：所有判据都来自产品面，文档状态走 GET /documents/{id}，
-// 检索结果走 citation 事件里的 snippet（服务端填的是分块的完整正文）。
-// 走界面而不是走 psql 的原因很简单，绕开产品的测量方法测不出产品的
-// 行为，而且那意味着要把数据库连接串交给一个测量脚本。
-// （measure_recall.sh 是刻意的例外：它测的是 HNSW 相对精确扫描的召回率，
-// 那件事只能在数据库里做。两者的分母不一样，不能混着看。）
-//
-// 这个脚本不进 CI，因为它要真的起栈、真的调 embedding 和 chat、
-// 真的花钱，而且回答那一段没有固定温度，同一个问题两次跑结果就不一样。
-// 一个随机变红的门禁比没有门禁更糟：它会训练人忽略红色。CI 里跑的是
-// evals/lib/ 下的单测，纯算术和纯解析，输入是手写的帧。
-//
-// 用法见 evals/README.md，或者 node evals/run_eval.mjs --help
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -58,11 +40,6 @@ const EVAL_KB_NAME = "__eval__";
 const EVAL_CONV_TITLE = "__eval__";
 
 // 退出码。分数高低不改退出码，这是刻意的：一个"分数掉到 0.7 以下就红"
-// 的门禁在没有固定温度的今天只会制造噪声。只有"这次跑的数字根本不成立"
-// 才算失败。
-//
-// 每一类前置条件给一个独立的码，这样脚本外面能一眼看出是"环境没起"
-// 还是"语料变了"，两者的处置方式完全不同。
 const EXIT = {
   OK: 0,
   USAGE: 64, // 参数或环境变量不对
@@ -121,9 +98,7 @@ const HELP = `用法: node evals/run_eval.mjs [选项]
   70  内部错误
 `;
 
-// ────────────────────────────────────────────────────────────────
 // 参数
-// ────────────────────────────────────────────────────────────────
 
 // parseArgs 是纯函数，方便 --help 这条冒烟路径只测它一件事。
 export function parseArgs(argv) {
@@ -213,9 +188,7 @@ export function parseArgs(argv) {
 
 export class UsageError extends Error {}
 
-// ────────────────────────────────────────────────────────────────
 // HTTP 客户端：没有数据库、没有 docker，只有 fetch
-// ────────────────────────────────────────────────────────────────
 
 class ApiClient {
   constructor(baseUrl) {
@@ -244,9 +217,7 @@ class ApiClient {
   }
 }
 
-// ────────────────────────────────────────────────────────────────
 // 栈的连通性、知识库、文档
-// ────────────────────────────────────────────────────────────────
 
 async function checkHealthz(client) {
   for (let attempt = 1; attempt <= 3; attempt += 1) {
@@ -262,11 +233,7 @@ async function checkHealthz(client) {
 }
 
 // recreateKnowledgeBase 先删掉所有叫 __eval__ 的知识库，再建一个干净的。
-//
-// 全部删掉而不是删掉找到的第一个：knowledge_bases.name 上
 // 没有唯一约束（migrations/0001_init.up.sql），历史运行失败、或者有人
-// 手动建过，都可能留下好几个同名的。只删一个，剩下的会让上传的文档
-// 分散在不同知识库里，而检索是按知识库过滤的。
 async function recreateKnowledgeBase(client) {
   const listed = await client.json("GET", "/api/v1/knowledge-bases");
   if (!listed.ok) {
@@ -292,8 +259,6 @@ async function uploadCorpus(client, kbId, corpus) {
   for (const file of corpus) {
     const form = new FormData();
     // 字段名必须是 file（apps/api/internal/api/server.go 的 FormFile("file")）。
-    // 三参数 append 是为了带上原始文件名，服务端把它写进 documents.filename，
-    // 也就是 citation 事件里的 filename。
     form.append("file", new Blob([file.text], { type: "text/markdown" }), file.name);
 
     const resp = await fetch(client.url(`/api/v1/knowledge-bases/${kbId}/documents`), {
@@ -310,10 +275,6 @@ async function uploadCorpus(client, kbId, corpus) {
 }
 
 // waitForDocuments 轮询到全部 ready。
-//
-// failed 是硬失败而不是低分：文档没进索引，跟这个问题语料里
-// 本来就没有是两回事。把它当低分记下来，等于让"worker 挂了"看起来像
-// "检索质量差"。
 async function waitForDocuments(client, documents, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
   const pending = new Map(documents.map((d) => [d.id, d.filename]));
@@ -349,22 +310,11 @@ async function waitForDocuments(client, documents, timeoutMs) {
 }
 
 // assertEmbeddingModel 确认当前生效的 embedding 模型和操作者的预期一致。
-//
-// 必须拦下这种状态：换了 embedding 模型之后，旧向量和新查询不在同一个空间里，
-// 检索结果基本等于随机。这种状态下跑出来的 recall 不是"低"，是"没有意义"，
-// 所以它是前置条件失败，不是低分。
-//
-// "当前生效"的算法：/api/v1/providers 不暴露"哪个是 active"，
-// 但服务端的判据是 internal/llm/model.go 的 LatestByKind，同 kind 里
-// createdAt 最新的那个。这里照着算一遍。这是复刻了服务端的实现细节，
-// 一旦服务端改成显式的 active 标记，这里必须跟着改。
 export function activeEmbeddingModel(providers) {
   const models = (providers ?? []).flatMap((p) => p.models ?? []);
   const embeddings = models
     .filter((m) => m.kind === "embedding")
     // 按 Date.parse 排而不是按字符串排：createdAt 是 RFC3339，
-    // 带时区偏移（实测是 +08:00）。字符串比较只有在所有偏移都相同时
-    // 才等价于时间比较，换一台机器/一个时区就会排出错序。
     .sort((a, b) => timestamp(b.createdAt) - timestamp(a.createdAt));
   return embeddings[0] ?? null;
 }
@@ -374,9 +324,7 @@ function timestamp(v) {
   return Number.isNaN(t) ? 0 : t;
 }
 
-// ────────────────────────────────────────────────────────────────
 // 提问：发一条消息，收整条流
-// ────────────────────────────────────────────────────────────────
 
 async function askOne(client, conversationId, text, timeoutMs) {
   const controller = new AbortController();
@@ -419,9 +367,6 @@ async function askOne(client, conversationId, text, timeoutMs) {
     }
 
     // 缓冲区里剩下的那半帧不冲：帧是按空行结束的（docs/sse-protocol.md），
-    // 没有空行结尾的残余不是一个完整事件。服务端每帧都写 \n\n，所以正常
-    // 情况下缓冲区到这里就是空的；真留下残余，说明流在中途断了，
-    // 那本来就该按"这次没收到"处理，而不是把半帧猜成一个事件。
     const err = errorOf(frames);
     return {
       citations: citationsOf(frames),
@@ -450,9 +395,7 @@ async function askOne(client, conversationId, text, timeoutMs) {
   }
 }
 
-// ────────────────────────────────────────────────────────────────
 // 可选的 LLM 裁判
-// ────────────────────────────────────────────────────────────────
 
 function judgeConfig() {
   const base = process.env.CONGORAG_CHAT_BASE_URL;
@@ -463,10 +406,6 @@ function judgeConfig() {
 }
 
 // judgeAnswer 用另一个模型判一次"这段回答有没有被给出的引用支撑"。
-//
-// 默认关着，因为它引入第二个模型、第二份不确定性，账单也多一份，
-// 而它要判的正是生成那一半已经随机的东西。开着它跑出来的数字，必须
-// 和不开着的数字分开看。
 async function judgeAnswer(cfg, question, run) {
   const evidence = run.citations.map((c) => c.snippet).join("\n---\n");
   const prompt =
@@ -494,9 +433,7 @@ async function judgeAnswer(cfg, question, run) {
   }
 }
 
-// ────────────────────────────────────────────────────────────────
 // 打印
-// ────────────────────────────────────────────────────────────────
 
 function formatQuestionTable(records) {
   const lines = [];
@@ -538,9 +475,7 @@ function formatAggregate(summary, aggregated) {
   return lines.join("\n");
 }
 
-// ────────────────────────────────────────────────────────────────
 // git
-// ────────────────────────────────────────────────────────────────
 
 function gitInfo() {
   try {
@@ -567,9 +502,7 @@ export class PreconditionError extends Error {
   }
 }
 
-// ────────────────────────────────────────────────────────────────
 // 主流程
-// ────────────────────────────────────────────────────────────────
 
 export async function main(argv = process.argv.slice(2)) {
   let args;
@@ -589,7 +522,7 @@ export async function main(argv = process.argv.slice(2)) {
     return EXIT.OK;
   }
 
-  // ── 纯离线：两个已有报告互比，不需要栈 ──
+  // 纯离线：两个已有报告互比，不需要栈
   if (args.diffPaths.length === 2) {
     const [a, b] = args.diffPaths.map(readJsonFile);
     if (!a || !b) return EXIT.USAGE;
@@ -597,7 +530,7 @@ export async function main(argv = process.argv.slice(2)) {
     return EXIT.OK;
   }
 
-  // ── 语料与数据集：先对一遍，不联网 ──
+  // 语料与数据集：先对一遍，不联网
   const corpus = loadCorpus(args.corpusDir);
   const dataset = loadDataset(args.datasetPath);
   const problems = validateDataset(dataset, corpus);
@@ -650,8 +583,6 @@ export async function main(argv = process.argv.slice(2)) {
   console.log(`语料预计切成约 ${corpusChunkEstimate(corpus)} 个分块（K 取 ${kValues.join("/")}）`);
 
   // 锚点在语料文件上的分布：某道题挂掉的时候，第一件想知道的事是
-  // "它问的那份文档这次传上去了吗"；另外，一个没有任何题目指向的语料
-  // 文件只是在给检索添竞争项，看见了就该处理。
   const anchorMap = resolveAnchors(dataset, corpus);
   const perFile = new Map(corpus.map((f) => [f.name, 0]));
   for (const files of anchorMap.values()) {
@@ -664,7 +595,7 @@ export async function main(argv = process.argv.slice(2)) {
   );
   console.log("");
 
-  // ── 栈 ──
+  // 栈
   const client = new ApiClient(args.apiBase);
   if (!(await checkHealthz(client))) {
     console.error(`/healthz 不通（${args.apiBase}）。先 make up && make dev && make dev-worker。`);
@@ -672,7 +603,7 @@ export async function main(argv = process.argv.slice(2)) {
   }
 
   try {
-    // ── embedding 模型对不对 ──
+    // embedding 模型对不对
     const providers = await client.json("GET", "/api/v1/providers");
     if (!providers.ok) {
       console.error(`取 /api/v1/providers 失败: HTTP ${providers.status}`);
@@ -693,7 +624,7 @@ export async function main(argv = process.argv.slice(2)) {
     }
     console.log(`embedding 模型 ${active.modelId}（维度 ${active.embeddingDim}）`);
 
-    // ── 灌语料 ──
+    // 灌语料
     const kbId = await recreateKnowledgeBase(client);
     console.log(`知识库 ${EVAL_KB_NAME} 重建完成 (${kbId})`);
     const documents = await uploadCorpus(client, kbId, corpus);
@@ -702,7 +633,7 @@ export async function main(argv = process.argv.slice(2)) {
     console.log("全部文档 ready。");
     console.log("");
 
-    // ── 逐遍提问 ──
+    // 逐遍提问
     const judge = args.judge ? judgeConfig() : null;
     if (args.judge && !judge) {
       console.error(
@@ -761,11 +692,7 @@ export async function main(argv = process.argv.slice(2)) {
       passSummaries: passes.map((p) => p.summary),
     });
 
-    // ── 报告 ──
-    //
-    // 退步对比打在最前面，是因为默认就跟 evals/baseline.json 比，而且
-    // 打在第一屏，跑一次 eval 的代价是几分钟和真金白银，如果第一眼看
-    // 不到"哪一项比上次差"，剩下那些数字就没什么人会看。
+    // 报告
     console.log("");
     if (!args.writeBaseline) {
       console.log(formatDiff(compareReports(baseline, report), path.basename(baselinePath)));
@@ -789,7 +716,7 @@ export async function main(argv = process.argv.slice(2)) {
       );
     }
 
-    // ── 落盘 ──
+    // 落盘
     mkdirSync(args.resultsDir, { recursive: true });
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     const short = (git.head ?? "nogit").slice(0, 12);

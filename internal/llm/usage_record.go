@@ -79,9 +79,7 @@ func (r usageRecorder) recordFromMeta(ctx context.Context, meta *schema.Response
 	r.record(ctx, meta.Usage.PromptTokens, meta.Usage.CompletionTokens)
 }
 
-// ────────────────────────────────────────────────────────────────
 // 把 message_id 沿 ctx 传进适配器
-// ────────────────────────────────────────────────────────────────
 
 type usageMessageKey struct{}
 

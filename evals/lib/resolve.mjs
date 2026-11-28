@@ -282,9 +282,7 @@ export function datasetStats(dataset) {
   return stats;
 }
 
-// ────────────────────────────────────────────────────────────────
 // CLI：把数据集和语料对一遍，打印指纹和每个问题的来源文件
-// ────────────────────────────────────────────────────────────────
 
 export function runCli(argv = process.argv.slice(2)) {
   const corpusDir = defaultCorpusDir();

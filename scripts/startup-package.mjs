@@ -51,7 +51,7 @@ import { ensureDir, fail, info, ok, run, sha256File, step, tryRun, writeZip } fr
 
 const REPO = resolve(import.meta.dirname, '..')
 
-// ── 参数 ────────────────────────────────────────────────────────
+// 参数 ──────────────────────────────────────────────────────
 
 const argv = process.argv.slice(2)
 function argValue(name, fallback) {
@@ -115,7 +115,7 @@ if (dryRun) {
   process.exit(0)
 }
 
-// ── 1. 镜像 tarball ─────────────────────────────────────────────
+// 1. 镜像 tarball ───────────────────────────────────────────
 
 step('准备镜像 tarball')
 
@@ -189,7 +189,7 @@ if (imagesArchive) {
 }
 info(`sha256 ${sha256File(imageTarballPath)}`)
 
-// ── 2. 装配目录 ─────────────────────────────────────────────────
+// 2. 装配目录 ───────────────────────────────────────────────
 
 step('装配启动包目录')
 
@@ -226,7 +226,7 @@ if (envExample === envExampleSrc) {
 writeFileSync(join(stageDir, '.env.example'), envExample, 'utf8')
 ok(`装配了 ${files.length + 2} 个文件（含 .env.example，版本已写成 ${version}）`)
 
-// ── 3. 打 zip ───────────────────────────────────────────────────
+// 3. 打 zip ─────────────────────────────────────────────────
 
 step('打 zip')
 
@@ -247,7 +247,7 @@ ok(`${count} 个条目，${(bytes / 1024 / 1024).toFixed(1)} MiB`)
 // 白占一份磁盘。zip 才是产物。
 rmSync(stageDir, { recursive: true, force: true })
 
-// ── 4. 校验产物 ─────────────────────────────────────────────────
+// 4. 校验产物 ───────────────────────────────────────────────
 
 step('校验产物')
 
@@ -274,7 +274,7 @@ console.log('')
 console.log('  清洁环境实测：解压到一个空目录 → docker load -i images/… → cp .env.example .env')
 console.log('                → docker compose up -d → 打开 http://127.0.0.1:3210')
 
-// ── 小工具 ──────────────────────────────────────────────────────
+// 小工具 ────────────────────────────────────────────────────
 
 /** 契约里的 info.version，和 scripts/release.mjs 的 contractVersion 同一套判据。 */
 function contractVersion() {

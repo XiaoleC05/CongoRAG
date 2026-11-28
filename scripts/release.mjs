@@ -28,7 +28,7 @@ const API = `https://api.github.com/repos/${REPO}`
 const CHANGELOG = 'CHANGELOG.md'
 const CONTRACT = 'contracts/openapi.yaml'
 
-// ── 小工具 ──────────────────────────────────────────────────────
+// 小工具 ────────────────────────────────────────────────────
 
 function fail(message) {
   console.error(`\n✗ ${message}\n`)
@@ -47,7 +47,7 @@ function gitQuiet(...args) {
   }
 }
 
-// ── CHANGELOG ───────────────────────────────────────────────────
+// CHANGELOG ─────────────────────────────────────────────────
 
 /**
  * 抽出某个版本的小节正文。
@@ -107,7 +107,7 @@ function contractVersion(text) {
   return null
 }
 
-// ── 凭据 ────────────────────────────────────────────────────────
+// 凭据 ──────────────────────────────────────────────────────
 
 /**
  * 按 GITHUB_TOKEN → GH_TOKEN → 仓库根的 .env 顺序找 token。
@@ -136,7 +136,7 @@ function readToken() {
   return null
 }
 
-// ── GitHub API ──────────────────────────────────────────────────
+// GitHub API ────────────────────────────────────────────────
 
 async function api(token, method, path, body) {
   const resp = await fetch(`${API}${path}`, {
@@ -153,7 +153,7 @@ async function api(token, method, path, body) {
   return { status: resp.status, ok: resp.ok, json: text ? JSON.parse(text) : null }
 }
 
-// ── 主流程 ──────────────────────────────────────────────────────
+// 主流程 ────────────────────────────────────────────────────
 
 const argv = process.argv.slice(2)
 const flags = new Set(argv.filter((a) => a.startsWith('--')))
@@ -244,7 +244,7 @@ if (!tagExists && allowExistingTag) {
 // 5. 凭据
 const cred = readToken()
 
-// ── dry-run 到此为止 ──
+// dry-run 到此为止
 if (dryRun) {
   console.log(`\n=== dry-run：${tag} ===\n`)
   console.log(`契约版本检查：${gotContract} ✓`)

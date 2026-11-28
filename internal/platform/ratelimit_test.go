@@ -65,9 +65,7 @@ func doRateReq(r *gin.Engine, method, path, remoteAddr, xff string) *httptest.Re
 	return w
 }
 
-// ────────────────────────────────────────────────────────────────
 // 令牌桶本身
-// ────────────────────────────────────────────────────────────────
 
 func TestTokenBuckets_AllowBlockRecover(t *testing.T) {
 	clock := newFakeClock()
@@ -153,9 +151,7 @@ func TestTokenBuckets_CleanupByThreshold(t *testing.T) {
 	assert.Equal(t, 1, store.bucketCount(), "桶数达到阈值时必须立即扫描，不能等间隔到期")
 }
 
-// ────────────────────────────────────────────────────────────────
 // 配置校验
-// ────────────────────────────────────────────────────────────────
 
 func TestNewRateLimiter_ValidatesConfig(t *testing.T) {
 	for _, tt := range []struct {
@@ -184,9 +180,7 @@ func TestNewRateLimiter_ValidatesConfig(t *testing.T) {
 	assert.Nil(t, limiter.expensive)
 }
 
-// ────────────────────────────────────────────────────────────────
 // expensive 路由表
-// ────────────────────────────────────────────────────────────────
 
 func TestIsExpensiveRequest(t *testing.T) {
 	// 触发模型/embedding/大规模重索引的 POST 端点必须都在表里。
@@ -226,9 +220,7 @@ func TestIsExpensiveRequest(t *testing.T) {
 	}
 }
 
-// ────────────────────────────────────────────────────────────────
 // 429 响应形状
-// ────────────────────────────────────────────────────────────────
 
 func TestRateLimit_GeneralTierReturns429Problem(t *testing.T) {
 	clock := newFakeClock()
@@ -284,9 +276,7 @@ func TestRateLimit_RealClockRecoversAfterWaiting(t *testing.T) {
 		"等待超过一个令牌的补充时间后必须恢复放行")
 }
 
-// ────────────────────────────────────────────────────────────────
 // 两档独立 / 关闭语义
-// ────────────────────────────────────────────────────────────────
 
 func TestRateLimit_TiersUseIndependentBuckets(t *testing.T) {
 	clock := newFakeClock()
@@ -340,9 +330,7 @@ func TestRateLimit_DisabledTiers(t *testing.T) {
 	})
 }
 
-// ────────────────────────────────────────────────────────────────
 // 适用路径
-// ────────────────────────────────────────────────────────────────
 
 func TestRateLimit_OnlyAppliesToAPIPaths(t *testing.T) {
 	clock := newFakeClock()
@@ -373,9 +361,7 @@ func TestRateLimit_NilLimiterIsPassthrough(t *testing.T) {
 	assert.Equal(t, http.StatusOK, doRateReq(r, http.MethodGet, "/api/v1/x", "10.5.5.5:1", "").Code)
 }
 
-// ────────────────────────────────────────────────────────────────
 // clientKey：来源识别
-// ────────────────────────────────────────────────────────────────
 
 func TestClientKey(t *testing.T) {
 	for _, tt := range []struct {

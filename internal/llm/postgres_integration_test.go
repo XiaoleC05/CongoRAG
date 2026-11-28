@@ -241,7 +241,7 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 	assertEmbeddingsIntact(t, pool, "document_chunks", preTestChunks)
 	assertEmbeddingsIntact(t, pool, "memories", preTestMemories)
 
-	// ── 数据库里的三行确实存在，且能整条链路解密回原始 Key ──
+	// 数据库里的三行确实存在，且能整条链路解密回原始 Key
 	gotProvider, err := repo.GetProvider(ctx, pool, result.Provider.ID)
 	require.NoError(t, err)
 	assert.Equal(t, req.BaseURL, gotProvider.BaseURL)
@@ -256,7 +256,7 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 768, gotEmbedding.EmbeddingDim)
 
-	// ── document_chunks.embedding 真的变成了 halfvec(768) ──
+	// document_chunks.embedding 真的变成了 halfvec(768)
 	// pgvector 的类型在 information_schema 里 udt_name 是 halfvec,
 	// 维度信息在 pg_catalog.pg_attribute.atttypmod 里（不是 udt_name 能带出来的），
 	// 直接拿 format_type() 最准确，它会把维度一起格式化成 "halfvec(768)"。
@@ -272,7 +272,7 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 		assert.Equal(t, "halfvec(768)", formatted, "%s.embedding 的真实列类型", table)
 	}
 
-	// ── 两个 HNSW 索引真的建出来了，而且 opclass 是 halfvec_cosine_ops ──
+	// 两个 HNSW 索引真的建出来了，而且 opclass 是 halfvec_cosine_ops
 	for _, idx := range []string{"document_chunks_embedding_hnsw_idx", "memories_embedding_hnsw_idx"} {
 		var indexdef string
 		err := pool.QueryRow(ctx,
@@ -283,7 +283,7 @@ func TestIntegration_Bootstrap_EndToEnd(t *testing.T) {
 		assert.Contains(t, indexdef, "halfvec_cosine_ops")
 	}
 
-	// ── 索引真的能被用来插入和查询一个向量，不只是"建出来了但用不了" ──
+	// 索引真的能被用来插入和查询一个向量，不只是"建出来了但用不了"
 	vec := make([]float32, 768)
 	for i := range vec {
 		vec[i] = float32(i) / 768

@@ -195,9 +195,7 @@ var documentedHTTPStatusExceptions = []httpStatusException{
 	},
 }
 
-// ────────────────────────────────────────────────────────────────
 // 扫描器
-// ────────────────────────────────────────────────────────────────
 
 // parsedGoFile 是扫描结果里的一只文件：仓库内相对路径（报错用）+ AST。
 //
@@ -483,9 +481,7 @@ func displayFunc(name string) string {
 	return name
 }
 
-// ────────────────────────────────────────────────────────────────
 // 守卫 1：包依赖方向
-// ────────────────────────────────────────────────────────────────
 
 // TestArchDependencyDirection 断言 internal 一级包之间只存在方向表允许的 import 边。
 //
@@ -591,9 +587,7 @@ func TestArchDependencyDirection(t *testing.T) {
 	reportViolations(t, "依赖方向", violations)
 }
 
-// ────────────────────────────────────────────────────────────────
 // 守卫 2：internal 包不得 import gin（`platform` 例外）
-// ────────────────────────────────────────────────────────────────
 
 // TestArchInternalPackagesDoNotImportGin 断言除 platform 外，internal 一级包的
 // 生产代码不 import gin。测试文件不在扫描范围（见 parseProductionPackages）。
@@ -624,9 +618,7 @@ func TestArchInternalPackagesDoNotImportGin(t *testing.T) {
 	reportViolations(t, "gin 依赖", violations)
 }
 
-// ────────────────────────────────────────────────────────────────
 // 守卫 3：业务包不得知道 net/http 状态码
-// ────────────────────────────────────────────────────────────────
 
 // TestArchBusinessPackagesDoNotKnowHTTPStatus 断言 internal 一级包的生产代码里，
 // 除 platform 与出网客户端（arxiv/llm/pdfparse）外，不出现 http.StatusXxx。
@@ -697,9 +689,7 @@ func TestArchBusinessPackagesDoNotKnowHTTPStatus(t *testing.T) {
 	reportViolations(t, "HTTP 状态码", violations)
 }
 
-// ────────────────────────────────────────────────────────────────
 // 守卫 4：internal/testdb 只能被测试文件 import
-// ────────────────────────────────────────────────────────────────
 
 // TestArchTestdbIsOnlyImportedFromTests 断言没有生产文件 import internal/testdb。
 //
@@ -751,9 +741,7 @@ func TestArchTestdbIsOnlyImportedFromTests(t *testing.T) {
 	reportViolations(t, "testdb 隔离", violations)
 }
 
-// ────────────────────────────────────────────────────────────────
 // 守卫自检
-// ────────────────────────────────────────────────────────────────
 
 // TestArchScannerSeesAllPackages 是扫描器的自检。
 //
@@ -799,9 +787,7 @@ func TestArchScannerSeesAllPackages(t *testing.T) {
 	}
 }
 
-// ────────────────────────────────────────────────────────────────
 // 工具函数
-// ────────────────────────────────────────────────────────────────
 
 // reportViolations 统一输出：排序后再报，保证同一次违规的失败信息可复现。
 func reportViolations(t *testing.T, rule string, violations []string) {

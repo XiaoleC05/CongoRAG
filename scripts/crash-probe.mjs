@@ -49,7 +49,7 @@ import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
-// ── 参数 ────────────────────────────────────────────────────────
+// 参数 ──────────────────────────────────────────────────────
 
 const argv = process.argv.slice(2)
 
@@ -104,7 +104,7 @@ const POLL_MS = 100
 // 这一等的意义是让判据可信，立刻读的话，读到的可能是杀之前的那一刻。
 const SETTLE_MS = 1500
 
-// ── 小工具 ──────────────────────────────────────────────────────
+// 小工具 ────────────────────────────────────────────────────
 
 function fail(code, message) {
   console.error(`\n✗ ${message}\n`)
@@ -133,7 +133,7 @@ async function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms))
 }
 
-// ── 数据库（走容器，不走 PATH）───────────────────────────────────
+// 数据库（走容器，不走 PATH）─────────────────────────────────
 //
 // 不直接用 psql，因为本机没有 psql（`pg_dump`/`psql` 都不在 PATH 里），
 // 能用的那一个是 PostgreSQL 容器里的。这和 scripts/upgrade.mjs 里
@@ -167,7 +167,7 @@ function stepsOf(runId) {
   })
 }
 
-// ── 杀谁 ────────────────────────────────────────────────────────
+// 杀谁 ──────────────────────────────────────────────────────
 
 /**
  * 解析出这次要杀的进程标识。
@@ -256,7 +256,7 @@ function describeTarget(target) {
       : `kill -9 ${target.pid}`
 }
 
-// ── 主流程 ──────────────────────────────────────────────────────
+// 主流程 ────────────────────────────────────────────────────
 
 const target = resolveTarget()
 const killedWith = describeTarget(target)
@@ -377,7 +377,7 @@ const afterRun = { id: after[0], status: after[1], currentStep: Number(after[2])
 const steps = stepsOf(caught.id)
 const inFlightSeq = afterRun.currentStep + 1
 
-// ── 判读 ────────────────────────────────────────────────────────
+// 判读 ──────────────────────────────────────────────────────
 //
 // 判据只描述"崩溃现场必须长什么样"，不描述实现细节。issue #62 的验收原文
 // 写的是「run 停在 running、该 step 没落库」，那是照着当时的实现写的，
@@ -455,7 +455,7 @@ console.log('\n想把这次观测留成可对照的记录：加 --record <路径
 console.log('比对新旧记录的方法见 docs/testing.md 的「崩溃探针」一节。')
 process.exit(0)
 
-// ── 基线记录 ────────────────────────────────────────────────────
+// 基线记录 ──────────────────────────────────────────────────
 //
 // 要有这个渲染：issue #62 要求"在还没写 resume 之前先跑一次并记录
 // 输出，作为 resume 生效前后的对照基线"。记录必须自带当时的上下文（哪条

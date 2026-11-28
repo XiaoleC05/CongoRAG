@@ -266,9 +266,7 @@ func (r *registry) Tokenizer(ctx context.Context, modelID string) (Tokenizer, er
 	return newTokenizer(m.TokenizerType)
 }
 
-// ────────────────────────────────────────────────────────────────
 // ChatModel 适配器
-// ────────────────────────────────────────────────────────────────
 
 type einoChatModel struct {
 	inner *einochatmodel.ChatModel
@@ -398,9 +396,7 @@ func (s *einoStream) Close() error {
 	return nil
 }
 
-// ────────────────────────────────────────────────────────────────
 // Embedder 适配器
-// ────────────────────────────────────────────────────────────────
 
 // einoEmbedder 把 eino 核心的 embedding.Embedder（EmbedStrings 返回
 // [][]float64）适配成 llm.Embedder（[][]float32）。
@@ -479,9 +475,7 @@ func float64SliceToFloat32(v []float64) []float32 {
 	return out
 }
 
-// ────────────────────────────────────────────────────────────────
 // 消息类型的转换：llm.Message ↔ schema.Message
-// ────────────────────────────────────────────────────────────────
 
 func toEinoMessages(msgs []Message) []*schema.Message {
 	out := make([]*schema.Message, len(msgs))
