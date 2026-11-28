@@ -42,10 +42,10 @@
   `scripts/bundle-report.mjs` + 体积基线 + `make bundle-check`。
 - 前端删除手写 `DocumentReference` / `WritingKind` 副本，新增 `lib/apiResult.ts`。
 
-**验证**：Go 全绿（87 个函数体逐字节一致）、前端 28 文件/179 用例、bundle 预算内；
+验证结果：Go 全绿（87 个函数体逐字节一致），前端 28 文件/179 用例，bundle 在预算内。
 去重对照 212,455→161,184 ns、3,354→22 allocs/op。
 
-**提交**：`75a0445` + `6c2881b`（bundle 基线），tag `v6.2.0`。
+提交为 `75a0445` + `6c2881b`（bundle 基线），tag `v6.2.0`。
 
 ---
 
@@ -55,7 +55,7 @@
 - 提示词散落在 6 个文件里，无版本、无哈希、无变更记录；答辩要求的
   "Prompt 审计记录"只能靠人工抄写。
 - 调用方传的 `WithTemperature(0.1)` 被 Eino 适配器 `_ = opts` 丢弃，
-  文档记录的采样参数与运行时不一致——审计表格与实现对不上。
+  文档记录的采样参数与运行时不一致，审计表格跟实现对不上。
 
 **讨论共识**
 - 新建叶子包 `internal/prompt`：提示词是受版本管理的代码，不是运行时配置；
@@ -71,10 +71,10 @@
   真正透传；`resolveCallConfig` 可单测。
 - 新增「Prompt 审计」页面（版本切换/哈希/采样/变量/代码位置，只读）。
 
-**验证**：后端 777 用例全绿；前端 29 文件/185 用例；审计页截图来自真实注册表数据；
+验证结果：后端 777 用例全绿，前端 29 文件/185 用例，审计页截图取自真实注册表数据。
 codegen 幂等、契约 lint 通过。
 
-**提交**：`ea79901` + `94d8c6c`，tag `v6.3.0`。
+提交为 `ea79901` + `94d8c6c`，tag `v6.3.0`。
 
 ---
 
@@ -95,16 +95,16 @@ codegen 幂等、契约 lint 通过。
 
 **落地与清理**
 - `internal/platform/security.go`（CSP/nosniff/DENY/COOP 等，含主题引导脚本 sha256
-  与防漂移测试）；`ratelimit.go`（令牌桶、懒清理、XFF 只在回环直连时采用）。
+  与防漂移测试）；`ratelimit.go`（令牌桶、懒清理，XFF 只在回环直连时采用）。
 - `internal/knowledge/upload_validation.go`（扩展名 + 内容嗅探 + 文件名净化）。
 - `sse.go` 心跳 + 写锁 + `defer sink.Close()`。
 - `packages/api-client` 非流式请求 120s 超时。
 - SECURITY.md 扩写；docs/sse-protocol.md 心跳章节；.env.example 与 README 配置表。
 
-**验证**：Go 全绿（platform 新增 22 条测试）、前端 31 文件/205 用例、
+验证结果：Go 全绿（platform 新增 22 条测试），前端 31 文件/205 用例，
 契约版本 6.4.0 且生成物无 diff。
 
-**提交**：`7da20e5`，tag `v6.4.0`。
+提交为 `7da20e5`，tag `v6.4.0`。
 
 ---
 
@@ -128,10 +128,10 @@ codegen 幂等、契约 lint 通过。
   二分目录、a11y（role=img/status、h2、语义色 token）。
 - 新增 `lib/reader.ts` + 20 个边界单测；命令面板 6 个交互测试。
 
-**验证**：前端 32 文件/214 用例、lint 0、bundle ±0.69% 内；真实 PDF + Playwright
+验证结果：前端 32 文件/214 用例，lint 0，bundle ±0.69% 内。真实 PDF 与 Playwright
 截图（命令面板/移动端目录/bbox）入库 `docs/assets/`。
 
-**提交**：`faa0e2b`，tag `v6.5.0`。
+提交为 `faa0e2b`，tag `v6.5.0`。
 
 ---
 
@@ -147,12 +147,12 @@ codegen 幂等、契约 lint 通过。
 - `scripts/bench-gate.mjs` + `benchmarks/baseline.json`：allocs 严格、
   B/op +5%、ns/op +30% 且绝对值 >200ns 才失败（共享 runner 降噪）。
 - `ops/loadtest/stream-load.mjs`：mock SSE 压测 + 真实目标模式，
-  25/50/100 并发三档，输出 TTFB p50/p95/p99、事件吞吐、错误数、RSS。
+  25/50/100 并发三档，输出 TTFB 三个分位（p50/p95/p99）与事件吞吐，顺带记错误数和 RSS。
 
-**验证**：见交付文档中的实测表格；`make test-e2e` / `make bench-gate` /
+验证结果见交付文档中的实测表格；`make test-e2e` / `make bench-gate` /
 `make loadtest` 三条命令可复跑。
 
-**提交**：`d4d92fb`（含 E2E/bench-gate/压测），tag `v6.6.0`。
+提交为 `d4d92fb`（含 E2E/bench-gate/压测），tag `v6.6.0`。
 
 ---
 
@@ -161,7 +161,7 @@ codegen 幂等、契约 lint 通过。
 **落地**
 - `docs/deployment.md`（269 行）：生产 runbook——三份 compose 差异、16 项环境变量、
   反向代理四约束（Host 回环 / XFF 覆盖式 / 关闭缓冲 / 上传上限）、首次部署与两套
-  迁移顺序、升级与回滚、备份恢复、监控探针、9 条故障 playbook、命令级验收清单。
+  迁移顺序和升级回滚、备份恢复与监控探针，再加 9 条故障 playbook 与命令级验收清单。
 - `docs/architecture.md`（303 行）：分层与边界、包依赖图（与 arch_test 边表一致）、
   5 条关键请求流（SSE 问答/上传流水线/Agent run/提示词注册表/中间件链）、
   数据模型概要、ADR-001~010 索引、10 条关键不变式。
@@ -172,10 +172,11 @@ codegen 幂等、契约 lint 通过。
   修正 shutdown.go 里"SSE 心跳不存在"的过期注释。
 - README/CHANGELOG/契约版本收口到 6.7.0；bundle 基线刷新到最终提交。
 
-**验证**：`go test ./...`、前端 32 文件/214 用例、E2E 13 用例、`make bundle-check`、
-`make bench-gate`、`make check-changelog` 全绿；文档内命令与相对链接逐个核对。
+验证结果：`go test ./...` 全绿，前端 32 文件/214 用例与 E2E 13 用例全绿，
+`make bundle-check` 与 `make bench-gate`、`make check-changelog` 也通过；文档内
+命令与相对链接逐个核对。
 
-**提交**：见 tag `v6.7.0`。
+提交见 tag `v6.7.0`。
 
 ---
 
@@ -188,5 +189,5 @@ codegen 幂等、契约 lint 通过。
 | 6.4.0 | `v6.4.0` | 安全与异常加固 | `7da20e5` |
 | 6.5.0 | `v6.5.0` | UI/UX 与响应式 | `faa0e2b` |
 | 6.6.0 | `v6.6.0` | 自动化测试与压测 | `d4d92fb` |
-| 6.7.0 | `v6.7.0` | 部署文档与答辩材料 | `ae65bbe` + `e1cbffc` |
+| 6.7.0 | `v6.7.0` | 部署文档和答辩材料 | `ae65bbe` + `e1cbffc` |
 | 6.7.1 | `v6.7.1` | 最终验收补丁（文档/部署示例） | 见 tag `v6.7.1` |

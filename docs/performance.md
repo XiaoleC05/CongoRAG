@@ -3,10 +3,9 @@
 这份文档回答一个问题：**这次改动有没有把某条热路径的常数改坏。**
 
 它记录的是本机上可复现的微基准（micro-benchmark）与前端产物体积，
-以及一次真实优化前后的对照。它不是"系统端到端性能报告"——端到端的
-延迟（检索 SQL、模型首字延迟、SSE 渲染）需要真的数据库和模型服务才能测，
-那部分的测量方式与结果在技术文档与 `docs/evaluation/` 里，本文只覆盖
-不依赖外部服务的纯路径。
+以及一次真实优化前后的对照。它不管端到端，那要真的数据库和模型服务才能测。
+端到端的延迟（检索 SQL、模型首字延迟以及 SSE 渲染）在技术文档与
+`docs/evaluation/` 里写了测量方式与结果，本文只覆盖不依赖外部服务的纯路径。
 
 ## 环境与测法
 
@@ -32,28 +31,29 @@ go test -run "^$" -bench "DedupeNearDuplicates" -benchmem -count=4 ./internal/re
 `DedupeNearDuplicates_Top20`（大 topK 场景，只有新实现数据）与
 `DedupeNearDuplicates_LegacyReference`（旧实现，只在测试里存在，用来看优化幅度）。
 
-数字格式：中位 `ns/op` / `B/op` / `allocs/op`。粗体是与"每条请求/每份分块"
+数字格式：中位耗时 / 单次操作分配的字节 / 分配次数，依次对应 `ns/op`、`B/op`、
+`allocs/op`（表里第三列写成「次分配」）。粗体是与"每条请求/每份分块"
 直接相关的那几条，其余是防回归的护栏。
 
 | 基准 | 覆盖的路径 | 结果 |
 | --- | --- | --- |
-| `tokenize/Text_Paragraph` | worker 每分块切词（~1KB 中英混排） | **22.0 µs** / 40.6 KB / 466 allocs |
-| `tokenize/Text_Query` | 用户提问切词（~34 字） | **1.34 µs** / 2.0 KB / 31 allocs |
-| `tokenize/Tokens_Paragraph` | SimHash 用的不去重切分 | 17.9 µs / 26.0 KB / 456 allocs |
-| `tokenize/Query` | 拼 `to_tsquery` 表达式 | 2.0 µs / 2.4 KB / 33 allocs |
-| `grounding/Verify` | 回答结束时的句子级引用落地检查 | **9.15 µs** / 9.8 KB / 152 allocs |
-| `retrieval/DedupeNearDuplicates` | 近重复去重（topK=5，50 候选） | **162 µs** / 48.7 KB / 22 allocs（优化后） |
-| `retrieval/DedupeNearDuplicates_Top20` | 去重后凑 20 条（对比/写作场景） | **1.03 ms** / 218.7 KB / 92 allocs（仅有新实现，旧实现无同口径数据） |
-| `retrieval/FuseRRF` | 向量 + 词法两路 RRF 融合（各 50 条） | 16–30 µs / 33.0 KB / 134 allocs（区间受并行构建负载影响） |
-| `knowledge/ContentFingerprint` | 上传去重的 SimHash（~20KB 正文） | **305 µs** / 203.3 KB / 3,376 allocs |
-| `knowledge/ParseAndChunk` | 解析产物切分（~48KB 纯文本） | **173 µs** / 264.8 KB / 296 allocs |
-| `knowledge/BuildCitationGraph` | 20 篇论文构图 + PageRank | 1.8 µs / 4.1 KB / 14 allocs |
-| `platform/CursorRoundTrip` | keyset 游标编解码 | 227 ns / 512 B / 7 allocs |
-| `visualize/Build` | CSV（500 行）→ Mermaid/TikZ/Matplotlib + Caption | **3.1–3.4 ms** / 14.6 MB / 29,231 allocs |
+| `tokenize/Text_Paragraph` | worker 每分块切词（~1KB 中英混排） | **22.0 微秒** / 40.6 KB / 466 次分配 |
+| `tokenize/Text_Query` | 用户提问切词（~34 字） | **1.34 微秒** / 2.0 KB / 31 次分配 |
+| `tokenize/Tokens_Paragraph` | SimHash 用的不去重切分 | 17.9 微秒 / 26.0 KB / 456 次分配 |
+| `tokenize/Query` | 拼 `to_tsquery` 表达式 | 2.0 微秒 / 2.4 KB / 33 次分配 |
+| `grounding/Verify` | 回答结束时的句子级引用落地检查 | **9.15 微秒** / 9.8 KB / 152 次分配 |
+| `retrieval/DedupeNearDuplicates` | 近重复去重（topK=5，50 候选） | **162 微秒** / 48.7 KB / 22 次分配（优化后） |
+| `retrieval/DedupeNearDuplicates_Top20` | 去重后凑 20 条（对比/写作场景） | **1.03 毫秒** / 218.7 KB / 92 次分配（仅有新实现，旧实现无同口径数据） |
+| `retrieval/FuseRRF` | 向量 + 词法两路 RRF 融合（各 50 条） | 16–30 微秒 / 33.0 KB / 134 次分配（区间受并行构建负载影响） |
+| `knowledge/ContentFingerprint` | 上传去重的 SimHash（~20KB 正文） | **305 微秒** / 203.3 KB / 3,376 次分配 |
+| `knowledge/ParseAndChunk` | 解析产物切分（~48KB 纯文本） | **173 微秒** / 264.8 KB / 296 次分配 |
+| `knowledge/BuildCitationGraph` | 20 篇论文构图 + PageRank | 1.8 微秒 / 4.1 KB / 14 次分配 |
+| `platform/CursorRoundTrip` | keyset 游标编解码 | 227 纳秒 / 512 B / 7 次分配 |
+| `visualize/Build` | CSV（500 行）→ Mermaid/TikZ/Matplotlib + Caption | **3.1–3.4 毫秒** / 14.6 MB / 29,231 次分配 |
 
 读法上要注意两件事：
 
-1. **微基准不是端到端。** 例如 `tokenize/Text_Query` 的 1.34 µs 只说明切词
+1. **微基准不是端到端。** 例如 `tokenize/Text_Query` 的 1.34 微秒只说明切词
    本身很便宜，一次问答的延迟几乎全在检索 SQL 与模型首字上（技术文档里
    给的 154ms / P95 178ms 是全链路数字，只有连上数据库与模型才能复测）。
 2. **allocs/op 比 ns/op 更值得盯。** 它和机器无关，回归时也更稳定；
@@ -77,7 +77,7 @@ go test -run "^$" -bench "DedupeNearDuplicates" -benchmem -count=4 ./internal/re
 - 每个 5-rune 窗口算一个 `uint64`，排序后去重；
 - 集合交并退化成两个有序切片的双指针合并，`jaccard` 不再分配内存。
 
-**为什么碰撞可以接受**：一次去重里出现的不同 5-gram 量级约 6×10⁴，
+碰撞为什么可以接受？一次去重里出现的不同 5-gram 量级约 6×10⁴，
 两两碰撞的期望约 `C(6e4,2)/2^64 ≈ 1e-10`；而 0.85 这个阈值本身是经验值，
 差的几个百分点远大于哈希带来的误差。
 
@@ -102,7 +102,7 @@ go test -run "^$" -bench "DedupeNearDuplicates" -benchmem -count=4 ./internal/re
 `TestShingleHashes_JaccardMatchesReference` 对多组语料断言（集合大小、
 Jaccard 数值与字符串定义一致）。
 
-**没换来什么**：Top20 场景仍是毫秒级（1.03 ms）——那里真正的成本是
+没换来什么：Top20 场景仍是毫秒级（1.03 毫秒），那里真正的成本是
 `limit × 候选数` 次集合比较，属于算法层面的 O(n·k)，换表示只能改常数。
 要让大 topK 也便宜，得换成 MinHash/LSH 之类的近似方案，但那会引入新的
 误判面，暂不在本轮范围。
