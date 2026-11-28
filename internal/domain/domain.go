@@ -96,7 +96,7 @@ type Citation struct {
 
 	// 科研助手新增：引用要能"跳到论文第几页、高亮哪一块"。
 	//
-	// 这三个字段在 md/txt 文档上和 Chunk 一样是零值，前端不渲染页码按钮；
+	// 这四个字段在 md/txt 文档上和 Chunk 一样是零值，前端不渲染页码按钮；
 	// PDF 才有。见 Chunk.IsAcademic。
 	Page        int
 	PageEnd     int

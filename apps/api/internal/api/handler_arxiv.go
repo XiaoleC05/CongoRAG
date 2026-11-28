@@ -90,7 +90,7 @@ func (s *Server) SubmitArxivFeedback(c *gin.Context, id openapi_types.UUID) {
 	c.Status(http.StatusNoContent)
 }
 
-// arxivFileName 把论文标题变成安全的入库文件名。
+// arxivUnsafeNamePattern 匹配标题里需要替换成下划线的字符，用于拼入库文件名。
 var arxivUnsafeNamePattern = regexp.MustCompile(`[^\p{L}\p{Nd}._-]+`)
 
 // IngestArxivPaper 下载 arXiv PDF 并交给既有上传/解析流水线（M4 的"下钻入库"）。

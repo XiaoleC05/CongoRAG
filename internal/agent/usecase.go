@@ -1369,13 +1369,14 @@ func (u *Usecase) InterruptRunningRuns(ctx context.Context) (int, error) {
 	return len(ids), nil
 }
 
-// PruneCheckpoints 回收终态 run 的快照（issue #67 / CheckPointDeleter）。
+// checkpointRetention 是终态 run 的快照保留窗口（issue #67）。
 //
-// 保留窗口是终态之后 24 小时。它和幂等键的窗口是同一个数量级的理由：
-// 恢复要用到的快照只在"刚崩完、用户马上点恢复"这个窗口里有意义；
-// 一天之后没人会再恢复一条已经结束的运行，而快照本身也不再变化。
+// 和幂等键的窗口是同一个数量级的理由：恢复要用到的快照只在"刚崩完、
+// 用户马上点恢复"这段窗口里有意义；一天之后没人会再恢复一条已经结束
+// 的运行，而快照本身也不再变化。
 const checkpointRetention = 24 * time.Hour
 
+// PruneCheckpoints 回收终态 run 的快照（issue #67 / CheckPointDeleter）。
 func (u *Usecase) PruneCheckpoints(ctx context.Context) (int64, error) {
 	n, err := u.repo.ClearTerminalRunCheckpoints(ctx, u.db, time.Now().Add(-checkpointRetention))
 	if err != nil {

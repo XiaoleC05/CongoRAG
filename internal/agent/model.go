@@ -1,10 +1,9 @@
 // Package agent 拥有 Agent 本体、工具、执行记录（Run/Step）。
 //
 // 代码架构设计 §5.9/5.10 把工具和 Agent 主循环都放在这一个包里，
-// 三个内置工具是本包下的三个文件（tool_calculator.go/
-// tool_knowledge_search.go/tool_conversation_search.go），不是子包：
-// 子目录就是第 9 个包，而工具的构造函数（NewCalculator 等）在装配根
-// 按 agent.NewXxx() 调用，不需要单独的命名空间。
+// 内置工具是本包下的 tool_*.go（计算器、知识库检索、会话检索、arXiv
+// 检索），不单独开子包：工具的构造函数在装配根按 agent.NewXxx() 调用，
+// 不需要一层命名空间。
 package agent
 
 import (

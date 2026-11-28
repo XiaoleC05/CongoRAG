@@ -285,9 +285,10 @@ func (s *Server) DiffDocumentVersions(c *gin.Context, id openapi_types.UUID) {
 	})
 }
 
-// compareVersions 决定两份文档谁是旧版/新版。
+// versionSuffixPattern 匹配文件名末尾的 v<数字>.pdf。
 var versionSuffixPattern = regexp.MustCompile(`(?i)v(\d+)\.pdf$`)
 
+// compareVersions 决定两份文档谁是旧版/新版。
 func compareVersions(a, b *knowledge.Document) (older, newer *knowledge.Document) {
 	sa := versionSuffixPattern.FindStringSubmatch(a.Filename)
 	sb := versionSuffixPattern.FindStringSubmatch(b.Filename)
