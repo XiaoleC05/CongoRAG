@@ -70,7 +70,7 @@ gob.NewEncoder(buf).Encode(&serialization{
 编排结构，不是本项目定义的任何东西。
 
 更能说明问题的是同一份源码里那个 `preprocessADKCheckpoint` 函数：它存在的
-唯一目的是**修 gob 的跨版本不兼容**——v0.8.0–v0.8.3 的 checkpoint 把
+唯一目的是**修 gob 的跨版本不兼容**：v0.8.0–v0.8.3 的 checkpoint 把
 `*State` 注册成 `_eino_adk_react_state` 并实现了 `GobEncode`，v0.7 用同一个名字
 注册成普通 struct，gob 认为两种线格式不兼容，于是上游只能在**字节层面**改写
 名字前缀（`_eino_adk_state_v080_`，长度必须和原名一样，否则长度前缀对不上）。
@@ -80,13 +80,13 @@ gob.NewEncoder(buf).Encode(&serialization{
 > 升级后遇到旧格式 checkpoint → **明确拒绝**并提示重新发起
 
 依赖 Eino 那层的话，这条会退化成「gob 解不开」，报错内容由上游内部结构决定，
-既不可控也不可测——而且它连「拒绝」和「崩溃」都分不清楚。
+既不可控也不可测，而且它连「拒绝」和「崩溃」都分不清楚。
 
 ### 三、恢复要做的事，Eino 那层根本不知道
 
 恢复的核心判断是**业务语义**：这一步的工具是 `READ_ONLY` 还是
 `WRITE_NON_IDEMPOTENT`（`internal/agent/model.go` 的 `SideEffectLevel`）。
-Eino 的 runtime 状态里没有这个概念——它不知道 `knowledge_search` 可以重放、
+Eino 的 runtime 状态里没有这个概念。它不知道 `knowledge_search` 可以重放、
 而一个未来会写外部系统的工具不能。
 
 把恢复交给它，等于让一个不了解副作用分级的层来做副作用安全决策。
@@ -105,7 +105,7 @@ Eino 的 runtime 状态里没有这个概念——它不知道 `knowledge_search
 
 - **拿不到编排层对「这一步走到哪」的记录。** 因为不接那层，崩溃之后
   「工具进没进 `Invoke`」只能靠业务层自己留下的证据（`tool_effect_log`，
-  见 ADR-007）来推断——而不是靠 Eino 告诉我们。
+  见 ADR-007）来推断，而不是靠 Eino 告诉我们。
 - **不保证恢复「正在进行中」的 LLM 流式输出或工具调用现场**（项目文档 §9.3
   本来就明确划在不保证范围内）。恢复的粒度是 Step 边界：一步没走完，
   这一步的输出就丢掉，从这一步重来。
@@ -115,7 +115,7 @@ Eino 的 runtime 状态里没有这个概念——它不知道 `knowledge_search
 ### 如果将来要重新考虑
 
 出现真正需要「人在环中确认」的场景（比如 `WRITE_NON_IDEMPOTENT` 工具执行前
-要用户点确认）时，Eino 这套 interrupt/resume 是对的工具——那时它恢复的是
+要用户点确认）时，Eino 这套 interrupt/resume 是对的工具。那时它恢复的是
 「等确认的那次中断」，和本 ADR 的业务层恢复**各管各的场景**，
 不构成两套半残的恢复。届时应再记一篇 ADR 说明两者的分工，
 而不是把本 ADR 改掉。
@@ -124,8 +124,8 @@ Eino 的 runtime 状态里没有这个概念——它不知道 `knowledge_search
 
 > 一个 4 步的 run 在第 3 步崩溃，重启后是谁决定从第 4 步继续？
 
-**业务层**：`internal/agent` 的 Resume 入口（`Usecase.Resume`）。它读
+决策者是业务层：`internal/agent` 的 Resume 入口（`Usecase.Resume`）。它读
 `agent_runs.status` + `current_step` + `agent_run_steps` 里已完成的步骤，
 校验 `state_schema_version`，然后从「第一个未完成的 Step」重放。
 
-Eino 在这里不参与任何决策——它连那次崩溃都没记下来（理由一）。
+Eino 在这里不参与任何决策。它连那次崩溃都没记下来（理由一）。

@@ -11,7 +11,7 @@
 这个字段该怎么处理：
 
 - **它没进任何生成物。** `apps/api/internal/api/generated.go` 与
-  `packages/api-client/src/schema.d.ts` 里都搜不到它的值——
+  `packages/api-client/src/schema.d.ts` 里都搜不到它的值。
   `oapi-codegen.yaml` 没有开 `embedded-spec`。所以改它产生**零 diff**，
   不会触发 CI 里那条 `git diff --exit-code` 的生成物检查。
 - **它不被任何代码读。** 全仓唯一打开这份契约的
@@ -22,7 +22,7 @@
 - **但它确实在变。** v2.0 动过契约（新增 `Conflict` 响应与三个端点的 404
   声明），所以这不是一个「从来不变所以不用管」的字段。
 
-结论是：`0.1.0` 既不像「未定」也不像「已稳定」，v2.0 之后尤其误导——读者
+结论是：`0.1.0` 既不像「未定」也不像「已稳定」，v2.0 之后尤其误导：读者
 无法判断当前契约的稳定性。
 
 ## 决策
@@ -37,11 +37,11 @@ GitHub 里程碑名
 CHANGELOG 的小节名
 ```
 
-版本号写法以 `MAJOR.MINOR` 为主，热修才出现 `MAJOR.MINOR.PATCH`——
+版本号写法以 `MAJOR.MINOR` 为主，热修才出现 `MAJOR.MINOR.PATCH`。
 历史两次（`v1.0`、`v2.0`）都是两位，tag 名与里程碑名逐字相同。
 
 **执行机制只能放在发布脚本里**（`scripts/release.mjs`）：发布前断言
-`info.version` 等于要发布的版本号，不一致就拒绝发布。CI 做不到这件事——
+`info.version` 等于要发布的版本号，不一致就拒绝发布。CI 做不到这件事：
 它在 push-to-main 上没有 tag 上下文。
 
 ## 理由
@@ -64,11 +64,11 @@ CHANGELOG 的小节名
 - **代价**：补丁级发布也会动契约版本，「契约没变」与「产品没变」被绑在
   一起。对只有一个客户端的项目，这个代价可以接受。
 - **必须一起记住的**：**兼容性承诺的边界是路径里的 `/api/v1`，不是这个
-  版本号。** 读者不要把 `info.version` 读成稳定性保证——它标记的是
+  版本号。** 读者不要把 `info.version` 读成稳定性保证：它标记的是
   「这份契约属于哪一个产品版本」。
 - **如果将来要重新考虑**：出现独立的第三方 API 消费者时改回选项 B
   （契约有自己的语义化版本，只在破坏性变更时升 major），并在 CI 里加一条
   「契约的 paths/components 变了但版本没动就警告」的检查。注意那条检查有
   一个真陷阱：GitHub 的 run 用 `bash -eo pipefail`，
   `git diff ... | grep -q ...` 会因 grep 提前退出触发 SIGPIPE 让整条管道
-  失败——必须先把 diff 落到临时文件再 grep。
+  失败，所以必须先把 diff 落到临时文件再 grep。
