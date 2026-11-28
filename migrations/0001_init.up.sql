@@ -9,7 +9,7 @@
 -- ── 扩展 ────────────────────────────────────────────────────────
 -- halfvec 这个类型由 pgvector 提供，所以这一句必须在所有建表语句之前。
 -- 不装的话，后面用到 halfvec 的地方会报 type "halfvec" does not exist。
--- IF NOT EXISTS 是为了幂等——万一库里已经装了，不报错。
+-- IF NOT EXISTS 是为了幂等，万一库里已经装了，不报错。
 -- 装扩展需要超级用户权限；本项目默认用 postgres 连，所以没问题。
 CREATE EXTENSION IF NOT EXISTS vector;
 
@@ -48,7 +48,7 @@ CREATE INDEX documents_knowledge_base_id_idx ON documents (knowledge_base_id);
 --
 -- embedding 是 halfvec，故意不写维度：
 --   维度由用户配置的 embedding 模型决定，代码里猜不出来。
---   流程是——迁移先建一个不带维度的列，引导页探测出维度 N 之后，
+--   流程是，迁移先建一个不带维度的列，引导页探测出维度 N 之后，
 --   用 ALTER 把列改成 halfvec(N)，那时才能建向量索引。
 --   不带维度的 halfvec 能存任意维度，但建不了索引。
 --

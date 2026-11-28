@@ -60,15 +60,15 @@ No results with a severity of 'warn' or higher found!
 也就是说，除了被豁免的三条，oas 规则集里其余 50 多条全部通过。这里面包括
 几条真正有分量的：
 
-- `oas3-schema` —— 整份文档的结构校验（JSON Schema 层面）。它红的时候，
+- `oas3-schema` ， 整份文档的结构校验（JSON Schema 层面）。它红的时候，
   契约已经不是一个合法的 OpenAPI 文档了。
-- `oas3-valid-schema-example` / `oas3-valid-media-example` —— 每个 `example`
+- `oas3-valid-schema-example` / `oas3-valid-media-example` ， 每个 `example`
   与它所在 schema 的一致性。**这一条特别值**：契约里的 example 是给人看的，
   而人会照着它写前端；一个和 schema 对不上的 example 会让人写出错误的代码，
   而且错的地方离原因很远。
 - `operation-operationId-unique` / `path-params` / `no-$ref-siblings` /
   `array-items`：结构性的硬错误。
-- `oas3-unused-component` —— 定义了但没人引用的组件。现在一条都没有。
+- `oas3-unused-component` ， 定义了但没人引用的组件。现在一条都没有。
 
 ## 豁免的三条，与各自的理由
 
@@ -78,16 +78,16 @@ No results with a severity of 'warn' or higher found!
 
 | 规则 | 它想要什么 | 为什么关掉 |
 | --- | --- | --- |
-| `operation-description` | 每个 operation 同时有 summary 和 description | 27 个 operation **全部**已经有 summary（`grep -c summary:` = `grep -c operationId:` = 27，一一对应）。没有文档站时 description 只会退化成把 summary 重写一遍——27 段重复文案，而且每次改接口都要跟着改 |
+| `operation-description` | 每个 operation 同时有 summary 和 description | 27 个 operation **全部**已经有 summary（`grep -c summary:` = `grep -c operationId:` = 27，一一对应）。没有文档站时 description 只会退化成把 summary 重写一遍，27 段重复文案，而且每次改接口都要跟着改 |
 | `operation-tags` | 每个 operation 有非空的 tags 数组 | tags 的唯一作用是文档站里的分组导航。这份契约的"分组"已经由 URL 前缀（`/api/v1/agents`、`/api/v1/runs`）和注释分隔条承担了；加上 tags 会让同一个信息存在三处，而只有 tags 那一处没人读 |
-| `info-contact` | info 块里有 contact（name/url/email 之一） | 这是本地优先的单机应用，契约描述的服务跑在用户自己机器上，不存在"对外提供 API 的服务方"，也就没有一个可以被联系的对象。归属与许可在仓库根的 LICENSE，找人的入口是 issue 页——两样都在契约之外，而且都是活的 |
+| `info-contact` | info 块里有 contact（name/url/email 之一） | 这是本地优先的单机应用，契约描述的服务跑在用户自己机器上，不存在"对外提供 API 的服务方"，也就没有一个可以被联系的对象。归属与许可在仓库根的 LICENSE，找人的入口是 issue 页，两样都在契约之外，而且都是活的 |
 
 完整的理由（包括每条在什么条件下该重开）写在 `.spectral.yaml` 里每条规则的
 上方。
 
 ### 什么时候该回来重开
 
-**要发布 API 文档站了**（或者要把契约交给外部消费者阅读）——那就是读者变了，
+**要发布 API 文档站了**（或者要把契约交给外部消费者阅读），那就是读者变了，
 这三条从"重复数据"变成"缺的信息"。那时该做的是**补齐字段**，不是继续豁免。
 
 ## 这个门禁真的会咬人吗

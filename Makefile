@@ -6,7 +6,7 @@
 #   ✗  VAR=值 命令          （bash 的前缀赋值，cmd 不认）
 #   ✗  $(...)  命令替换      （bash 语法，cmd 里是 %VAR%）
 #   ✗  grep / sed / printf   （cmd 里没有）
-# 需要传环境变量用 make 自己的 `export`——它由 make 设置，跟 shell 无关。
+# 需要传环境变量用 make 自己的 `export`，它由 make 设置，跟 shell 无关。
 
 # golang-migrate 和 oapi-codegen 都由 `go install` 装进 GOPATH/bin，
 # 而这个目录在 Windows 上默认不在 PATH 里。这里自己拼出来。
@@ -14,7 +14,7 @@
 GOPATH_BIN := $(subst \,/,$(shell go env GOPATH))/bin
 
 # 【PATH 的分隔符随平台变，不能写死】Windows 用 `;`，POSIX 用 `:`。
-# 写死 `;` 的话在 Linux 上第一个条目会变成 "<gopath>/bin;/usr/local/bin"——
+# 写死 `;` 的话在 Linux 上第一个条目会变成 "<gopath>/bin;/usr/local/bin"，
 # 一个不存在的目录，后面所有条目也跟着错位，make 里调 migrate/oapi-codegen
 # 就是 "command not found"（CI 因此绕开了 make，见 .github/workflows/ci.yml）。
 # $(OS) 是 make 在 Windows 上自己设的，cmd.exe 和 bash 里都是 Windows_NT，
@@ -31,7 +31,7 @@ PG_CONTAINER := congorag-postgres
 DB_URL := postgres://postgres:postgres@127.0.0.1:5432/congorag?sslmode=disable
 
 # 【用 make 的 export 传环境变量，不用 shell 的前缀赋值】
-# 这样 cmd 和 bash 都能工作——make 在启动命令之前把变量放进环境里。
+# 这样 cmd 和 bash 都能工作，make 在启动命令之前把变量放进环境里。
 export CONGORAG_DB_URL := $(DB_URL)
 
 # 两条迁移命令在这里写一份，migrate-up / river-migrate-up 引用它们。
@@ -49,7 +49,7 @@ GO_TEST_FLAGS ?=
 # npx 的 `pkg@版本` 写法会按版本缓存到 npm 的 _npx 目录，第二次跑不重新下载。
 # 【为什么用 npx 而不是全局安装】这个项目靠的是"本机有 node"这一个前提
 # （见 ci.yml 顶部那条"工具版本全部锁死"的理由），全局安装会多出一个
-# "先跑 npm i -g"的隐性前置步骤，而它和 go install 那两个工具不一样——
+# "先跑 npm i -g"的隐性前置步骤，而它和 go install 那两个工具不一样，
 # 那两个必须全局是因为 Makefile 直接调它们，spectral 只在这一条 target 里出现。
 #
 # 【为什么加 --no-fund/--no-audit】npx 首次下载会把 npm 的赞助与漏洞提示
@@ -130,7 +130,7 @@ migrate-create:
 # 【两套迁移系统并存，不是笔误】River 自带一套迁移（管它自己的队列表：
 # river_job / river_leader / river_client 等），和上面 golang-migrate 管的
 # 业务表（knowledge_bases / documents / ...）完全独立，谁也不知道对方存在。
-# 技术方案 §二明确写了"两套并存"——省下 river 那几张表自己手写迁移的功夫，
+# 技术方案 §二明确写了"两套并存"，省下 river 那几张表自己手写迁移的功夫，
 # 代价是要分别跑两次迁移命令，这里各自留一个 target。
 river-migrate-up:
 	$(RIVER_MIGRATE_UP_CMD)
@@ -157,7 +157,7 @@ generate-ts:
 # CONGORAG_DB_URL 由上面的 export 注入，不需要在这里写。
 #
 # 【这个 target 只起后端】它不构建、也不监听前端源码。
-# :3210 发出去的前端是 go:embed 进二进制的【构建产物】——改了 web/src/ 之后
+# :3210 发出去的前端是 go:embed 进二进制的【构建产物】，改了 web/src/ 之后
 # 不重新 make build-web，:3210 上什么都不会变，而且不报错。
 # 改前端一律另开一个终端跑 make dev-web，浏览器开 :5173。
 dev:
@@ -171,14 +171,14 @@ dev-web:
 
 # worker 进程：消费文档处理任务（parse → chunk → embed → index）+
 # 孤儿文件对账周期任务。它不提供 HTTP，纯粹是 River 的消费端，
-# 起不起它不影响 api 进程本身能不能跑——只影响"上传的文档会不会被处理"。
+# 起不起它不影响 api 进程本身能不能跑，只影响"上传的文档会不会被处理"。
 dev-worker:
 	go run ./apps/worker
 
 ## ── 质量 ───────────────────────────────────────────────
 
 # 【顺序不能反】go:embed 要读 apps/api/web/，那是前端构建的产物。
-# 先跑 go build 的话那个目录里只有占位文件，或者干脆不存在——编译失败。
+# 先跑 go build 的话那个目录里只有占位文件，或者干脆不存在，编译失败。
 build: build-web build-go
 
 # build-web 拆成两步，顺序不能反：先跑 vite，再把占位文件补回来。
@@ -186,17 +186,17 @@ build: build-web build-go
 # 【为什么必须补】vite 的 emptyOutDir 会清空 outDir，而 outDir 就是 go:embed
 # 要读的 apps/api/web/（web/vite.config.ts）。那个目录里唯一被 git 跟踪的
 # 文件是 .gitkeep，而 vite 的 skip 列表只跳过字面量 .git，所以每次构建都会
-# 把它删掉——删掉之后 git 里那个路径就不存在了，新 clone 里
+# 把它删掉，删掉之后 git 里那个路径就不存在了，新 clone 里
 # `go:embed all:web` 会因为 "no matching files found" 编译失败
 #（.github/workflows/ci.yml 的 go job 就是拦这个的）。
 #
 # 【为什么拆成两个 target 而不是写在同一条 recipe 里】make 在跑第一条命令
-# 之前就把整段 recipe 展开完，所以 $(file ...) 写成 vite 后面的一行没用——
+# 之前就把整段 recipe 展开完，所以 $(file ...) 写成 vite 后面的一行没用，
 # 它在 vite 启动前就已经执行、写出来的文件随即被 emptyOutDir 擦掉（实测）。
 #
 # 【为什么用 $(file ...) 而不是 touch / echo】这个 Makefile 要同时跑在
 # cmd.exe 和 bash 里，而两者没有一个共同的"创建空文件"命令。$(file ...)
-# 是 make 自己的函数，不经过 shell——正好符合文件头那条规则。内容是什么
+# 是 make 自己的函数，不经过 shell，正好符合文件头那条规则。内容是什么
 # 无所谓（make 会补一个换行），这个文件的作用只是让目录在 git 里活下来。
 #
 # 【web/package.json 的 build 脚本里也补了一次，不是重复】直接跑
@@ -207,7 +207,7 @@ build: build-web build-go
 build-web: build-web-assets build-web-placeholder
 
 # 【这两条依赖声明不是多余的】上面那行把两个 target 并列为 build-web 的前提，
-# 单纯的并列不保证先后——串行 make 恰好按从左到右跑，所以 `make build-web` 是
+# 单纯的并列不保证先后，串行 make 恰好按从左到右跑，所以 `make build-web` 是
 # 对的；但 `make -j` 下 build-web-placeholder 可能先跑，占位文件刚写出来就被
 # vite 的 emptyOutDir 擦掉，#28 那个缺陷就静默回来了。这里把顺序写成真正的依赖。
 build-web-placeholder: build-web-assets
@@ -229,7 +229,7 @@ vet:
 # 【脚本必须是 .mjs 且不依赖 gh】本机没有装 gh；仓库根也没有 package.json，
 # .js 会被当成 CommonJS 而顶层 await 不可用。见 scripts/release.mjs 的注释。
 #
-# 缺 VERSION 用 $(error) 报错——它在 recipe 执行到那一行时才炸，不会让
+# 缺 VERSION 用 $(error) 报错，它在 recipe 执行到那一行时才炸，不会让
 # make help 也失败。
 
 release:
@@ -302,12 +302,12 @@ loadtest:
 # 容器（镜像与开发期同一个）、灌好两套迁移，跑完自动销毁。
 #
 # 在此之前它要求开发机上那个 compose Postgres 在跑，并手工重建一个独立测试库、
-# 手工跑两套迁移——四步外部状态，而 CI 用的是另一套（workflow 的 service
+# 手工跑两套迁移，四步外部状态，而 CI 用的是另一套（workflow 的 service
 # container）。现在两条路径都由 internal/testdb 保证「返回时 schema 已就绪」，
 # 差别只剩库从哪来，而那个差别写在代码里（见那个包的注释）。
 #
 # 【为什么不再需要"独立测试库"】容器是一次性的，internal/llm 那几条会 ALTER
-# 向量列类型的测试怎么改坏它都不影响任何人——而"不碰开发库"正是当初要一个
+# 向量列类型的测试怎么改坏它都不影响任何人，而"不碰开发库"正是当初要一个
 # 独立库的全部理由。
 #
 # 【要在本机也开竞态检测就加 GO_TEST_FLAGS=-race】
@@ -341,7 +341,7 @@ test-contract:
 	node scripts/contract-test.mjs $(CONTRACT_ARGS)
 
 # 前端静态检查。src/components/ui/ 和 src/hooks/use-mobile.ts 在
-# .oxlintrc.json 的 ignorePatterns 里——那是 shadcn 生成的代码，改了会被覆盖。
+# .oxlintrc.json 的 ignorePatterns 里，那是 shadcn 生成的代码，改了会被覆盖。
 lint:
 	pnpm --filter web lint
 
@@ -379,13 +379,13 @@ fmt:
 # 会把状态收拾干净，恰好绕开 resume 要处理的所有情况。只有一个不打招呼的
 # KILL 才能制造出「第 N 步跑到一半、进程没了」的真实现场。
 #
-# 【为什么不用 Ctrl-C】`docker compose up -d` 下 Ctrl-C 碰不到容器——
+# 【为什么不用 Ctrl-C】`docker compose up -d` 下 Ctrl-C 碰不到容器，
 # 它只影响发起它的那个终端；就算 api 跑在前台，Ctrl-C 走的是 SIGINT，
 # 那条路径会把它该写的终态写完再退。两条都不产生"停在 running 的行"。
 #
 # 【为什么这一条 target 只是一层壳】判据（轮询库、选时机、比对前后状态）
 # 在 scripts/crash-probe.mjs 里；Makefile 只负责转参数。理由是这个脚本要
-# 跑 SQL、要读进程表、要开 SSE 连接——这些东西在 cmd.exe 和 bash 里没有
+# 跑 SQL、要读进程表、要开 SSE 连接，这些东西在 cmd.exe 和 bash 里没有
 # 一份共同写法，而 Makefile 的头号规则是"两个 shell 都得能跑"。
 #
 # PROBE_ARGS 的用法见 node scripts/crash-probe.mjs --help。
@@ -396,7 +396,7 @@ crash-probe:
 #
 # 【这三条操作的是"启动包那套环境"，不是开发期那套】
 # 开发期只有 PostgreSQL 在 Docker 里（deployments/docker/docker-compose.yml）；
-# 下面三条走的是 deployments/startup/docker-compose.yml——api / worker / postgres
+# 下面三条走的是 deployments/startup/docker-compose.yml，api / worker / postgres
 # 三个都在容器里，用镜像分发，不要求本机有 Go 工具链。
 #
 # 【startup-package 需要本机 Docker + node】它要 build 镜像、docker save 出
@@ -413,7 +413,7 @@ startup-package:
 #
 # 【--dir 默认指到 deployments/startup】那是启动包那套 compose 所在的地方；
 # 脚本要读同目录的 .env（含 CONGORAG_VERSION 与 CONGORAG_DB_URL）。
-# 不写这个默认值的话，从仓库根跑会去找根目录的 docker-compose.yml——那里没有，
+# 不写这个默认值的话，从仓库根跑会去找根目录的 docker-compose.yml，那里没有，
 # 报出来的是"找不到 compose 文件"，而真实原因是目录不对。
 upgrade:
 	node scripts/upgrade.mjs --dir deployments/startup $(UPGRADE_ARGS)

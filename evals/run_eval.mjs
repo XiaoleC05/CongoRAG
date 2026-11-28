@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// run_eval.mjs ， 端到端 eval 的驱动。
+// run_eval.mjs，端到端 eval 的驱动。
 //
 // 它只做一件事：把 evals/corpus/ 灌进一个真的知识库，用 evals/dataset.jsonl
 // 里的问题逐条问一遍，把 SSE 流里的 citation / token 收下来，交给

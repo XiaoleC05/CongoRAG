@@ -2,7 +2,7 @@
 #
 # 【这个 Dockerfile 属于"交付形态"，不是开发形态】
 # 开发期只有 PostgreSQL 跑在容器里（deployments/docker/docker-compose.yml），
-# api / worker / 前端都在宿主机上跑——改一行代码重建一次镜像的话，反馈从
+# api / worker / 前端都在宿主机上跑，改一行代码重建一次镜像的话，反馈从
 # 1 秒变 30 秒。这个文件服务的是另一件事：让"只想用"的人不必先装 Go 工具链。
 #
 # 用法（四个 target 各自是一个可用的镜像）：
@@ -11,7 +11,7 @@
 #   docker build --target migrate -t congorag-migrate:3.0 .
 #   （startup-package 那个 target 是给打包脚本用的，产出一个带三个镜像的目录）
 #
-# 一般不用手敲上面三条——`node scripts/startup-package.mjs` 会按平台构建、
+# 一般不用手敲上面三条。`node scripts/startup-package.mjs` 会按平台构建、
 # 打 tag、docker save 成 tarball。手敲的场合是调试。
 #
 # 【为什么四个 target 而不是四个 Dockerfile】它们共用前三层（前端构建、
@@ -22,7 +22,7 @@
 #
 # 【这一层不能省，也不能挪到后面】apps/api/main.go 有
 # `//go:embed all:web`，api 的界面是**编译期**嵌进二进制的。少了这一层，
-# Go 那边要么编译失败（目录不存在），要么更糟——编译成功但界面是空的：
+# Go 那边要么编译失败（目录不存在），要么更糟，编译成功但界面是空的：
 # apps/api/web/ 里有 git 跟踪的 .gitkeep，而 `all:` 前缀会把点开头的文件
 # 也匹配上，所以 go:embed 认为"有文件"，MountSPA 启动时只打一条警告。
 # 下面那句 test -f 就是为这个"更糟"准备的。
@@ -43,7 +43,7 @@ COPY packages/api-client/package.json ./packages/api-client/
 
 RUN pnpm install --frozen-lockfile
 
-# 再拷源码。contracts/ 也要——packages/api-client 的 generate 脚本引用它，
+# 再拷源码。contracts/ 也要，packages/api-client 的 generate 脚本引用它，
 # 虽然生成的 src/schema.d.ts 已经提交进 git、构建时不需要重跑 generate，
 # 但把 contracts/ 带上能让"镜像里能不能重新生成"这个问题的答案是肯定的。
 COPY contracts ./contracts
@@ -54,12 +54,12 @@ COPY apps ./apps
 # 【为什么不是 `make build-web`】Makefile 那两条 target 里有 $(file ...) 和
 # 平台判断，是给"本机同时跑 cmd.exe 和 bash"准备的；容器里只有一个 shell，
 # 直接调 pnpm 更短也更不容易误解。代价是这里绕过了 Makefile 的
-# build-web-placeholder——所以下一句必须自己把这件事补上。
+# build-web-placeholder，所以下一句必须自己把这件事补上。
 RUN pnpm --filter web build
 
 # 【这一句是整层里最值钱的一句】它拦的正是上面说的那个坑：vite 的
 # emptyOutDir 把 apps/api/web/ 清空（连 .gitkeep 一起），如果构建因为
-# 任何原因没产出 index.html，`go build` 依然会成功——因为 .gitkeep 被
+# 任何原因没产出 index.html。`go build` 依然会成功，因为 .gitkeep 被
 # web/package.json 的 build 脚本补回来了，`go:embed all:web` 匹配得到它。
 # 那会产出一个"能跑、能健康检查通过、打开是空白页"的 api，而错误信息
 # 要等到用户访问首页才出现。宁可在构建期红一次。
@@ -99,7 +99,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
 # ── 3. 迁移 CLI ─────────────────────────────────────────────────
 #
 # 【为什么迁移工具要进镜像】用户在启动包那套环境里没有 Go 工具链，
-# `make migrate-up` 对他们不存在。而升级时**必须**跑迁移——v3.0 的
+# `make migrate-up` 对他们不存在。而升级时**必须**跑迁移，v3.0 的
 # CHANGELOG 写明了漏跑 0006 的直接后果是聊天整条路径 500。
 # 所以镜像自带这两个 CLI，compose 里有一个一次性的 migrate 服务。
 #
@@ -111,7 +111,7 @@ FROM golang:1.26-bookworm AS tools
 # 【CGO_ENABLED=0 在这里是必需的，不是顺手抄上面的】
 # golang 基础镜像和 runtime 基础镜像的 libc 不是同一个：前者是 debian 的
 # glibc，后者是 alpine 的 musl。开着 cgo 编译出来的二进制动态链接到
-# /lib64/ld-linux-x86-64.so.2，那个文件在 alpine 里不存在——而**报错信息
+# /lib64/ld-linux-x86-64.so.2，那个文件在 alpine 里不存在，而**报错信息
 # 是 `migrate: not found`**，看起来像"文件没拷进去"。实测踩过一次：
 # `ls -l /usr/local/bin/` 里三个文件都在、都有执行位、入口脚本也是 LF，
 # 但 `migrate up` 依然 exit 127。（api / worker 那两个没这个毛病，
@@ -127,7 +127,7 @@ RUN go install github.com/riverqueue/river/cmd/river@v0.47.0
 #
 # 【为什么是 alpine 而不是 distroless】应用要往卷里写东西
 #（/data/documents、master.key、tiktoken 词表缓存），而 distroless 的
-# 非 root 用户配合宿主机的命名卷很容易变成"写不进去"——那类故障的表现
+# 非 root 用户配合宿主机的命名卷很容易变成"写不进去"，那类故障的表现
 # 是上传文档报 500，排查要绕一大圈。alpine 带 shell，出问题时
 # `docker compose exec api sh` 能进去看一眼，这个可诊断性在交付形态里
 # 比省下的那 5MB 值钱。
@@ -135,7 +135,7 @@ FROM alpine:3.22 AS runtime
 
 # ca-certificates：api 要出网访问 LLM 提供方（https）。没有它，
 # Go 的 TLS 客户端会以 "x509: certificate signed by unknown authority"
-# 失败——而错在配置层，看起来像 key 填错了。
+# 失败，而错在配置层，看起来像 key 填错了。
 # tzdata：日志与 created_at 的可读显示。
 RUN apk add --no-cache ca-certificates tzdata
 
@@ -170,14 +170,14 @@ COPY --from=build /out/api /usr/local/bin/api
 
 # 【监听地址必须由 compose 显式给成 0.0.0.0:3210】config.go 的默认值是
 # 127.0.0.1:3210（安全考虑，见那里的注释）。容器里绑回环的话，宿主机的
-# 端口映射转发不进来——容器会正常启动、日志照常打印 listening，但外面
+# 端口映射转发不进来，容器会正常启动、日志照常打印 listening，但外面
 # 连不进来。这里**不**设默认值：设了就等于把那个坑藏进镜像里，而
 # 漏配这件事必须在下一次 docker compose config 时就看得见。
 # 见 deployments/startup/docker-compose.yml 与 deployments/startup/.env.example。
 EXPOSE 3210
 
 # 【健康检查用 wget 而不是 curl】alpine 自带 busybox wget，没有 curl；
-# 为一条健康检查再装一个包不值。127.0.0.1 在容器内始终可用——容器内部
+# 为一条健康检查再装一个包不值。127.0.0.1 在容器内始终可用，容器内部
 # 的分组是 0.0.0.0，回环自然也在里面。
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \
     CMD wget -qO- http://127.0.0.1:3210/healthz || exit 1
@@ -188,7 +188,7 @@ ENTRYPOINT ["/usr/local/bin/api"]
 #
 # 【没有 EXPOSE、没有 HEALTHCHECK】它不提供 HTTP（apps/worker/main.go 的
 # 注释写明"这个进程没有 go:embed，也不内嵌前端"）。给它挂一个端口探针
-# 会得到一个永远 unhealthy 的容器——而它只要在消费 River 队列就是健康的。
+# 会得到一个永远 unhealthy 的容器，而它只要在消费 River 队列就是健康的。
 # 这一条刻意的缺失写在这里，免得下一个人以为漏了。
 FROM runtime AS worker
 

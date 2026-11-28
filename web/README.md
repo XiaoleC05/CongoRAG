@@ -57,7 +57,7 @@ web/
 | 无副作用的纯函数 | `lib/` |
 | 一个路由的入口，默认导出 | `pages/` |
 | 布局路由用的壳 | `layouts/` |
-| 布局专用的常量（导航表之类） | `layouts/` 下的独立 `.ts`——和组件放同一个文件会打断 Fast Refresh |
+| 布局专用的常量（导航表之类） | `layouts/` 下的独立 `.ts`，和组件放同一个文件会打断 Fast Refresh |
 | 业务组件（某个域专用） | `components/<域>/` |
 | 跨域通用组件 | `components/` 根下 |
 | 图片等不经构建的静态文件 | `public/` |
@@ -138,8 +138,8 @@ import { ErrorText } from '@/components/ErrorText'
 | `not_found` | 404 | 资源不存在，或引用的父资源不存在 |
 | `conflict_duplicate_key` | 409 | 唯一约束冲突 |
 | `conflict` | 409 | 状态冲突：非法的状态迁移、并发修改，以及"重新索引一份已经在排队的文档" |
-| `embedding_change_requires_reindex` | 409 | **换 embedding 模型需要先确认清空重建**——引导页与设置页按它弹确认框，用户确认后带 `allowEmbeddingReset` 重发 |
-| `state_schema_version_mismatch` | 409 | **这条 run 的快照是旧版本的代码写的**——恢复被明确拒绝，提示重新发起（issue #65） |
+| `embedding_change_requires_reindex` | 409 | **换 embedding 模型需要先确认清空重建**，引导页与设置页按它弹确认框，用户确认后带 `allowEmbeddingReset` 重发 |
+| `state_schema_version_mismatch` | 409 | **这条 run 的快照是旧版本的代码写的**，恢复被明确拒绝，提示重新发起（issue #65） |
 | `tool_effect_already_applied` | 409 | **这一步的副作用可能已经生效**，平台不能替你决定重不重放（issue #63 / ADR-007） |
 | `replay_unsafe` | 409 | **这一步的工具不允许被自动重放**（`WRITE_NON_IDEMPOTENT` 或 `retry_policy = never`） |
 | `upstream_llm_error` | 502 | 上游模型服务出错 |
@@ -190,7 +190,7 @@ const clientError = validateName(name)
 2. `contracts/openapi.yaml` 的 `maxLength`（给客户端看的声明）
 3. `lib/validation.ts` 的 `MAX_NAME_LEN`（提交前的客户端校验）
 
-**按字符数算，不按字节数**——中文一个字三字节，按字节算限制会随语言变化。
+**按字符数算，不按字节数**，中文一个字三字节，按字节算限制会随语言变化。
 
 ### 7. 写操作要清掉上一次的错误
 
@@ -221,7 +221,7 @@ const [formSeq, setFormSeq] = useState(0)
 <div className="max-w-3xl p-6">
 ```
 
-**颜色只用语义 token**（`bg-background` / `text-muted-foreground` / `border-border` / `bg-card` / `text-destructive`…），不要写 `text-gray-500`、`bg-[#1a1a1a]` 这类硬编码色值——那样浅色模式下就废了。
+**颜色只用语义 token**（`bg-background` / `text-muted-foreground` / `border-border` / `bg-card` / `text-destructive`…），不要写 `text-gray-500`、`bg-[#1a1a1a]` 这类硬编码色值，那样浅色模式下就废了。
 
 需要新颜色时，在 `src/index.css` 的 `:root` / `.dark` 里加变量，再用 `@theme inline` 桥接成类名。
 
@@ -229,7 +229,7 @@ const [formSeq, setFormSeq] = useState(0)
 
 - `<html>` 默认带 `class="dark"`（写死在 `index.html`）
 - 浅色只在用户切换后生效，存在 `localStorage` 的 `congorag-theme`
-- **不要在组件里读系统偏好**——`dark:` 变体已经被 `@custom-variant` 改成类驱动，不跟系统走
+- **不要在组件里读系统偏好**。`dark:` 变体已经被 `@custom-variant` 改成类驱动，不跟系统走
 - 防闪白靠 `index.html` 里那段**同步内联脚本**，不要挪进 React
 
 ### 11. 日期显示用 `lib/format.ts`
@@ -246,7 +246,7 @@ formatDateTime(kb.updatedAt)
 ### 12. 一个页面一个 `h1`，标题层级不许跳
 
 - 页面有且只有一个 `h1`，它就是页面的主标题；下面的分组标题依次 `h2` / `h3`，不跳级。
-- **不许用样式类伪造层级**。`<div className="text-xl font-semibold">` 不会出现在读屏软件的大纲里——很多用户靠快捷键在标题之间跳转，跳级和缺级都会让大纲断层。层级是标签的事，字号是排版的事，两者不必一致：引导页的 `h2` 字号比 `h1` 小，这是允许的。
+- **不许用样式类伪造层级**。`<div className="text-xl font-semibold">` 不会出现在读屏软件的大纲里，很多用户靠快捷键在标题之间跳转，跳级和缺级都会让大纲断层。层级是标签的事，字号是排版的事，两者不必一致：引导页的 `h2` 字号比 `h1` 小，这是允许的。
 - 例外只有一个：**对话页（`ConversationPage.tsx`）有意不设标题**。它主体是一列消息，页面没有"这一页叫什么"这个信息（契约里会话没有标题字段），而且进来就该在输入框里打字。**加例外之前先问：是真的不需要，还是忘了写。**
 - 404 页的 `404` 那一行保持 `<p>`：它是状态码不是标题，做成标题只会让大纲里冒出两个同级标题。
 - 判据：`src/pages/headingStructure.test.ts` 读 `src/pages/*.tsx` 检查这件事，例外清单在那个文件里；清单和现实对不上（页面补了 `h1` 却没从清单里删掉）也会红。
@@ -267,18 +267,18 @@ formatDateTime(kb.updatedAt)
 ### 14. 键盘与焦点
 
 - 交互元素必须是真控件（`button` / `a` / Radix 组件）。可点击的 `div` 要配齐 `role`、`tabIndex={0}` 和 `onKeyDown`（先例：`KnowledgeCard.tsx`）。
-- 只有图标的按钮必须有可访问名，而且带上对象名——`aria-label="删除 报告.md"`，而不是 `aria-label="删除"`（读屏软件念一串"删除"等于没说）。
-- **路由切换后把焦点搬到新页面**：`AppLayout.tsx` 的 `RouteFocus` 在页面内容挂载后聚焦页面的 `h1`（页面没有 `h1` 时聚焦那个内容容器——它是 `div[tabindex="-1"]`）。它挂在 `<Suspense>` **里面**，chunk 没到就不会挂载——所以焦点不会先落在骨架上、再也没机会播报标题。
+- 只有图标的按钮必须有可访问名，而且带上对象名。`aria-label="删除 报告.md"`，而不是 `aria-label="删除"`（读屏软件念一串"删除"等于没说）。
+- **路由切换后把焦点搬到新页面**：`AppLayout.tsx` 的 `RouteFocus` 在页面内容挂载后聚焦页面的 `h1`（页面没有 `h1` 时聚焦那个内容容器，它是 `div[tabindex="-1"]`）。它挂在 `<Suspense>` **里面**，chunk 没到就不会挂载，所以焦点不会先落在骨架上、再也没机会播报标题。
 - 焦点落点用 `tabIndex={-1}`（只能被脚本聚焦，不进 Tab 序列），聚焦框由 `index.css` 里那条 `[tabindex='-1']:focus` 去掉。**不要给可操作元素写 `outline-none`**：那会违反"焦点必须可见"。
 - **不抢用户已经拿到的焦点**：页面自己 `autoFocus` 的元素（对话页、Agent 详情页的输入框）优先，`RouteFocus` 会跳过。
-- 页面抛错时走 `RouteErrorBoundary`，那一帧 `RouteFocus` 已经不在了（连页面一起被换掉），播报靠报错 `Alert` 自己的 `role="alert"`——这条路径不需要焦点管理，别去给它补。
-- **加载态也要有 `h1`**：焦点是在页面挂载那一刻找标题的，标题还没渲染出来就只能落在内容容器上（Agent 详情页就是这样——它的标题是 agent 的名字，名字还没拉回来）。这不是缺陷，但新页面尽量先把标题渲染出来（静态文案，或者像知识库详情页那样用占位），播报才稳定。
-- **整个页面只留一个 `main` 地标**：shadcn 的 `SidebarInset` 自己就是 `<main>`，所以 `AppLayout` 里的滚动容器是 `div`——再套一个就有两个 main，读屏软件按地标跳转的人会撞见两个"主要内容区"（这个重复是 issue #94 顺手修掉的，`AppLayout.test.tsx` 有断言钉住）。
+- 页面抛错时走 `RouteErrorBoundary`，那一帧 `RouteFocus` 已经不在了（连页面一起被换掉），播报靠报错 `Alert` 自己的 `role="alert"`，这条路径不需要焦点管理，别去给它补。
+- **加载态也要有 `h1`**：焦点是在页面挂载那一刻找标题的，标题还没渲染出来就只能落在内容容器上（Agent 详情页就是这样，它的标题是 agent 的名字，名字还没拉回来）。这不是缺陷，但新页面尽量先把标题渲染出来（静态文案，或者像知识库详情页那样用占位），播报才稳定。
+- **整个页面只留一个 `main` 地标**：shadcn 的 `SidebarInset` 自己就是 `<main>`，所以 `AppLayout` 里的滚动容器是 `div`，再套一个就有两个 main，读屏软件按地标跳转的人会撞见两个"主要内容区"（这个重复是 issue #94 顺手修掉的。`AppLayout.test.tsx` 有断言钉住）。
 - 判据：`AppLayout.test.tsx` 的焦点用例有三条（进入页面、切换路由、不抢输入框焦点）。手工验收：Tab 到侧栏 → 回车 → 下一次 Tab 应该从新页面的内容开始。
 
 ### 15. 响应式：每一页都要显式决定窄屏行为
 
-- 逐页决定"什么消失、什么折叠、什么变成抽屉、什么从表格变卡片"，并且写下来。**反对把桌面布局直接缩小**——那既不是设计，窄屏上也不可用。
+- 逐页决定"什么消失、什么折叠、什么变成抽屉、什么从表格变卡片"，并且写下来。**反对把桌面布局直接缩小**，那既不是设计，窄屏上也不可用。
 - 不要用文本长度决定布局，不要魔法像素值。
 - **悬停交互必须有手指的等价物**：鼠标能悬停看到的东西，触屏上要能点开或长按。
 
@@ -314,7 +314,7 @@ formatDateTime(kb.updatedAt)
 用 `lg:hidden` / `hidden lg:table` 切换，重复的内容抽成行内小件（`FilenameCell` /
 `StatusCell` / `ModelCell` / `ModelRowActions` / `KindBadge`）。
 
-- **为什么不用 `matchMedia` 选一个渲染**：首帧必然是初始分支，effect 跑完才换——
+- **为什么不用 `matchMedia` 选一个渲染**：首帧必然是初始分支，effect 跑完才换，
   窄屏上会先闪一下六列表格。两套都在 DOM 里、由 CSS 决定谁出现，没有这一帧。
 - **代价（要如实知道）**：jsdom 不解析 Tailwind 类名，两套都在测试的 DOM 里，
   所以按文件名 `getByText` 会撞上两个节点；`KnowledgeBaseDetailPage.test.tsx` 里
@@ -332,7 +332,7 @@ formatDateTime(kb.updatedAt)
 不换成 `Popover` 是因为 `HoverCard` 在聚焦时本来就会开，换掉等于把桌面上的悬停体验
 和键盘可达一起丢。跟三件事有关的实测：
 
-- **触屏**：390px 下 `touchscreen.tap` 角标——改动前卡片数 `0`（打不开，正是这条
+- **触屏**：390px 下 `touchscreen.tap` 角标，改动前卡片数 `0`（打不开，正是这条
   issue 报的），改动后 `1`，再点一下回到 `0`。
 - **命中区**：Tailwind 的 preflight 把 `sup` 设成 `line-height: 0`（"上标不影响行高"），
   角标的盒子高度实测是 **0px**。0 高的盒子没有命中面积，能点中靠的是文字的字形盒
@@ -348,10 +348,10 @@ formatDateTime(kb.updatedAt)
 §2 讲的是页面渲染哪几种状态，这一条讲"用户怎么知道事情在发生"：
 
 - **加载**：按钮要 `disabled` 并改文案（"保存并开始" → "探测中…"），防重复提交；列表区放骨架，不要留白。
-- **成功**：下一步要能看见结果——写操作靠 `invalidateQueries`（§3），别只弹一个 toast 报喜。
+- **成功**：下一步要能看见结果，写操作靠 `invalidateQueries`（§3），别只弹一个 toast 报喜。
 - **失败**：形式由 `lib/errors.ts` 的 `errorPresentation()` 决定，**不要在页面里自己判断**。写操作失败走 toast（`useErrorToast`），查询失败留在页内 `Alert`。
 - **空**：和加载态分开（§2）。
-- 「加载更多」在没有下一页时**整个不渲染**，不要渲染成禁用——禁用会让人以为等一下就有了。
+- 「加载更多」在没有下一页时**整个不渲染**，不要渲染成禁用，禁用会让人以为等一下就有了。
 - 判据：任何一个返回 Promise 的操作，界面上都找得到"正在做 / 做完了 / 失败了"三种可见证据。
 
 ### 17. AI / Agent 界面要暴露什么
@@ -360,9 +360,9 @@ formatDateTime(kb.updatedAt)
 - 流式过程中必须看得见"还在生成"：正文末尾的光标块（`MessageBubble.tsx` 的 `pending`）。
 - 工具调用要显示工具名 + 在跑还是跑完了；参数与结果默认收起（`ToolCallCard.tsx`）。
 - 失败要说清是**哪一轮**失败，"这一轮"的记录留在页面上（流式失败不 toast，理由在「已经做完的」一节）。
-- 判据：**流式进行中，同一个按钮位置要变成"停止"**（`ConversationPage.tsx`）——BYOK 产品里每一个 token 都在花用户自己的额度，"能随时后悔"是流式体验里最贵的一课。
-- 判据：**状态的中文映射与配色只有一处**（`components/agent/runStatus.ts` 的 `RUN_STATUS_LABEL`）。它用 `Record<RunStatus, …>` 而不是 `Record<string, …>`——契约加第七态时直接编译不过，不会静默漏一档。
-- 判据：**重试与重新生成都要换一个新的幂等键**，不能复用上一轮那个。复用会命中服务端已有的记录、把那一轮**已经记下来的终态**（失败时就是那条 error 帧）补发一遍——用户再看到同一个错误，等于什么都没做。前者是"这一次没成功、再来一次"，后者是"换一次采样"，两者都不是"同一次尝试的重传"。
+- 判据：**流式进行中，同一个按钮位置要变成"停止"**（`ConversationPage.tsx`），BYOK 产品里每一个 token 都在花用户自己的额度。"能随时后悔"是流式体验里最贵的一课。
+- 判据：**状态的中文映射与配色只有一处**（`components/agent/runStatus.ts` 的 `RUN_STATUS_LABEL`）。它用 `Record<RunStatus, …>` 而不是 `Record<string, …>`，契约加第七态时直接编译不过，不会静默漏一档。
+- 判据：**重试与重新生成都要换一个新的幂等键**，不能复用上一轮那个。复用会命中服务端已有的记录、把那一轮**已经记下来的终态**（失败时就是那条 error 帧）补发一遍，用户再看到同一个错误，等于什么都没做。前者是"这一次没成功、再来一次"，后者是"换一次采样"，两者都不是"同一次尝试的重传"。
 - 判据：**重试 / 重新生成进行中，入口撤掉**（不是禁用），并在**用户刚点的那一行**显示"重试中…"，否则用户不知道点的是哪一条。
 
 ### 18. RAG 界面的文档状态
@@ -370,16 +370,16 @@ formatDateTime(kb.updatedAt)
 - 文档行要能回答三个问题：它是什么（文件名）、它现在怎么了（状态）、我能做什么（重新索引 / 删除）。
 - 状态与后端的文档状态机一一对应（`queued / processing / ready / failed`），前端**不自己发明状态**，也不自己判断"这个状态能不能重试"。
 - 「处理中」必须有"还在动"的指示（旋转图标 + 文字，见 `DocumentStatusBadge.tsx`），只给一个图标等于没说。
-- 换 embedding 模型这类会清空向量的操作，用确认框解释代价（`OnboardingPage` 的 `AlertDialog`），不要做成一条红字报错——前者是"请你确认"，后者是"你做错了"。
+- 换 embedding 模型这类会清空向量的操作，用确认框解释代价（`OnboardingPage` 的 `AlertDialog`），不要做成一条红字报错，前者是"请你确认"，后者是"你做错了"。
 - 判据：新增一个文档状态时，`DocumentStatusBadge` 是唯一要改的地方。
 
 ### 19. 表格与列表
 
 - 表头写清列名；每行的操作按钮要有可访问名，并且带上对象名。
-- 每行最多一个主操作，其余进溢出菜单——**不要在每行堆一排按钮**（文档行的"重新索引 / 删除"已经是上限）。
+- 每行最多一个主操作，其余进溢出菜单，**不要在每行堆一排按钮**（文档行的"重新索引 / 删除"已经是上限）。
 - 分页统一用「加载更多」按钮，不做滚动自动加载（结论见「还没做的」）。
-- **排序与过滤时要连带给出"筛完没有结果"的空态**——它和"这里本来就没有东西"不是同一个空态，文案与出口都不一样（前者给"清除筛选"，后者给"去创建 / 去上传"）。两个列表现成的例子：`DocumentListToolbar.tsx` + `KnowledgeBaseDetailPage.tsx` 的两种空态、`RunListToolbar.tsx` + `AgentDetailPage.tsx` 的同样一对。
-- **筛选控件用一排 `aria-pressed` 开关，不用下拉**：取值少、一屏可见、一次点击；另有一条测试环境的理由——`shadcn Select` 在 jsdom 下打不开（`target.hasPointerCapture is not a function`），`DropdownMenu` 在一个测试文件里只能开一次。
+- **排序与过滤时要连带给出"筛完没有结果"的空态**，它和"这里本来就没有东西"不是同一个空态，文案与出口都不一样（前者给"清除筛选"，后者给"去创建 / 去上传"）。两个列表现成的例子：`DocumentListToolbar.tsx` + `KnowledgeBaseDetailPage.tsx` 的两种空态、`RunListToolbar.tsx` + `AgentDetailPage.tsx` 的同样一对。
+- **筛选控件用一排 `aria-pressed` 开关，不用下拉**：取值少、一屏可见、一次点击；另有一条测试环境的理由。`shadcn Select` 在 jsdom 下打不开（`target.hasPointerCapture is not a function`）。`DropdownMenu` 在一个测试文件里只能开一次。
 - 窄屏下表格要有降级路径（表格转卡片），见 §15。
 
 ### 20. 弹窗、抽屉、页面：选哪个
@@ -393,22 +393,22 @@ formatDateTime(kb.updatedAt)
 ### 21. 动画与减弱动态
 
 - 动画只用来表达"状态变了"（进出场、进行中、追加中），不做装饰性动效。
-- **必须尊重系统的「减弱动态效果」**：`src/index.css` 里那条 `@media (prefers-reduced-motion: reduce)` 是全局的，`animation-duration` 压到 0.01ms 且只跑一遍。它**必须留在 `@layer` 外面**——Tailwind 的工具类在 `@layer utilities` 里，分层样式比的是层不是选择器优先级，放进 `@layer base` 会被工具类压住、静默失效。
+- **必须尊重系统的「减弱动态效果」**：`src/index.css` 里那条 `@media (prefers-reduced-motion: reduce)` 是全局的。`animation-duration` 压到 0.01ms 且只跑一遍。它**必须留在 `@layer` 外面**，Tailwind 的工具类在 `@layer utilities` 里，分层样式比的是层不是选择器优先级，放进 `@layer base` 会被工具类压住、静默失效。
 - **压停不等于删掉**，状态必须静止可辨。逐条判据：
-  - 靠旋转图标表达"进行中"的，旁边必须有文字（"处理中""运行中…"）——图标停住、文字还在；
+  - 靠旋转图标表达"进行中"的，旁边必须有文字（"处理中""运行中…"），图标停住、文字还在；
   - 流式光标是唯一"只靠动画表达"的元素，压停后停在**实心块**上（`.animate-pulse` 那条单独规则）；
   - 骨架屏压停后是静止的灰块，仍然看得出"这里是空的"；
   - 弹窗 / 抽屉 / 下拉靠 `animationend` 卸载（Radix 的 Presence），所以只能压时长、**不能写 `animation: none`**；
   - toast 的降级由 sonner 自己处理（它对 toast 直接 `animation/transition: none`）。
 - 新增任何"用动画表达状态"的元素时，回到上面这几条问一句：**把动画关掉之后，状态还在不在。**
-- 工具上怎么确认：`tw-animate-css` 的 `.animate-in` / `.animate-out` 最终写的是 `animation` 属性，主题变量在 `node_modules/tw-animate-css/dist/tw-animate.css`。读它，别凭记忆——shadcn 的弹窗、抽屉、下拉全都靠它。
+- 工具上怎么确认：`tw-animate-css` 的 `.animate-in` / `.animate-out` 最终写的是 `animation` 属性，主题变量在 `node_modules/tw-animate-css/dist/tw-animate.css`。读它，别凭记忆，shadcn 的弹窗、抽屉、下拉全都靠它。
 - 手工验收不用改系统设置：Chrome DevTools → Rendering → **Emulate CSS media feature `prefers-reduced-motion`** 选 `reduce`，然后过一遍主要交互（开弹窗、删知识库、发一条消息、等文档从"处理中"变"就绪"），逐条对上面的判据看状态是不是还认得出来。
 
 ### 已达标项（判据在这里，别再重复审计）
 
 | 项 | 判据 | 怎么复核 |
 | --- | --- | --- |
-| 零硬编码颜色 | 业务代码里没有 `#hex` / `rgb()` / `hsl()` 字面量，颜色只用语义 token（`bg-background` / `text-muted-foreground` …）或带 `dark:` 变体的调色板类 | 在 `web/src` 里搜色值字面量（`#` 开头、`rgb(`、`hsl(`），排除 `components/ui/`——**字面量为零**；非语义 token 的调色板类有两处（`DocumentStatusBadge` 的 `emerald`/`sky`，都带 `dark:` 变体）。新代码请用语义 token，别再加第三处 |
+| 零硬编码颜色 | 业务代码里没有 `#hex` / `rgb()` / `hsl()` 字面量，颜色只用语义 token（`bg-background` / `text-muted-foreground` …）或带 `dark:` 变体的调色板类 | 在 `web/src` 里搜色值字面量（`#` 开头、`rgb(`、`hsl(`），排除 `components/ui/`，**字面量为零**；非语义 token 的调色板类有两处（`DocumentStatusBadge` 的 `emerald`/`sky`，都带 `dark:` 变体）。新代码请用语义 token，别再加第三处 |
 | 破坏性操作走 `AlertDialog` | 知识库删除是 `AlertDialog`，注释写明为什么不是 `Dialog` | `components/knowledge/DeleteKnowledgeDialog.tsx` |
 | `role="alert"` 与 `aria-live` 的分工 | `ErrorToast` 用 `role="alert"` 且**不**同时写 `aria-live`；`PageFallback` 用 `role="status"` + `aria-busy` | `ErrorToast.test.tsx` 有断言，两个组件都有注释 |
 | `<html lang="zh-CN">` 与深色优先 | `index.html` 写死 `lang="zh-CN"` + `class="dark"`，防闪白脚本同步执行、排在 `main.tsx` 之前 | 读 `web/index.html` 与 §10 |
@@ -428,7 +428,7 @@ formatDateTime(kb.updatedAt)
 1. `src/pages/XxxPage.tsx` — 默认导出，页面里要有且只有一个 `h1`（§12；`headingStructure.test.ts` 会检查，真要例外就把它写进那个文件的清单并说明理由）
 2. 在 `src/hooks/` 加数据 hook（不要直接在页面里调 `api.*`）
 3. 在 `src/router.tsx` 的布局路由下加一条 `<Route path="xxx" element={<XxxPage />} />`
-4. 在 `src/layouts/nav.ts` 的 `NAV` 里加入口；还没实现的模块加 `soon: '尚未实现'`，会渲染成禁用项（**写事实，不要写里程碑编号**——编号会过期，见 `nav.ts` 里的注释）
+4. 在 `src/layouts/nav.ts` 的 `NAV` 里加入口；还没实现的模块加 `soon: '尚未实现'`，会渲染成禁用项（**写事实，不要写里程碑编号**，编号会过期，见 `nav.ts` 里的注释）
 5. 接口变了先改 `contracts/openapi.yaml` 再 `make generate`
 6. `make check` 确认类型、构建、lint 都过
 
@@ -455,7 +455,7 @@ npx --yes shadcn@latest add <组件>  # 加 shadcn 组件
 
 **`:3210` 是构建产物**，改了源码不重新 build 不会变。两个端口都能开，但它们不是同一份东西。
 
-**加 shadcn 组件之后要跑一次 `make check`**——生成的组件可能带 lint 告警。`src/components/ui/` 和 `src/hooks/use-mobile.ts` 已经在 `.oxlintrc.json` 的 `ignorePatterns` 里，新增的文件如果也有告警，加进去（那是生成代码，改了会被覆盖）。
+**加 shadcn 组件之后要跑一次 `make check`**，生成的组件可能带 lint 告警。`src/components/ui/` 和 `src/hooks/use-mobile.ts` 已经在 `.oxlintrc.json` 的 `ignorePatterns` 里，新增的文件如果也有告警，加进去（那是生成代码，改了会被覆盖）。
 
 ---
 
@@ -489,7 +489,7 @@ npx --yes shadcn@latest add <组件>  # 加 shadcn 组件
 
 | 项 | 现在的状态 |
 | --- | --- |
-| 前端自动化测试 | vitest + jsdom + Testing Library，CI 的 web job 会跑 `pnpm --filter web test`。9 个 hook 里 `useTheme` 那条是真回归测试（先红后修）；其余几条是**契约固定测试**，钉的是缓存 key 与响应形状，不是缺陷回归——别把它们当"修复前会失败"的证据 |
+| 前端自动化测试 | vitest + jsdom + Testing Library，CI 的 web job 会跑 `pnpm --filter web test`。9 个 hook 里 `useTheme` 那条是真回归测试（先红后修）；其余几条是**契约固定测试**，钉的是缓存 key 与响应形状，不是缺陷回归，别把它们当"修复前会失败"的证据 |
 | 写操作的失败提示 | 写操作失败走 **toast**；**查询失败与流式生成失败保留页内 Alert**（前者失败后页面本来就没内容，后者是"这一轮失败了"的持久记录）。判据落在 `lib/errors.ts` 的 `errorPresentation()` 里，不要在页面里自己判断 |
 | 按路由拆包 | 6 个页面 `React.lazy`，另加 `RouteErrorBoundary`（懒加载 chunk 失败时给"刷新页面"按钮，而不是白屏）。落地页与 404 页保持静态导入 |
 | 静态资源缓存头 | `assets/` 下是 immutable，`index.html` 与 favicon 是 `no-cache`，错误响应是 `no-store`（见 `apps/api/internal/api/spa.go`） |
@@ -498,11 +498,11 @@ npx --yes shadcn@latest add <组件>  # 加 shadcn 组件
 
 | 项 | 说明 |
 | --- | --- |
-| 无限滚动 | **issue #84 的结论：继续用「加载更多」按钮，不做滚动自动加载。** v4.0 把这三个列表都重做过（会话列表新建、文档列表补了状态与分块数、运行历史补了排序筛选与折叠卡片），所以当初那句"收益不抵成本"的成本结构已经变了，因此重估了一次。结论仍然是按钮，三条理由：① **文档列表是表格**，它的滚动容器与"到底了"的判定和卡片列表不是一回事，两条路要分别实现；② **会话消息是升序列表**（最新在底部），自动加载的方向感与两个倒序列表相反，而它已经有"滚到底部"这个行为，两者叠在一起会互相抢滚动；③ 自动加载需要 `IntersectionObserver` 加一道"正在加载时别在同一个哨兵上重复触发"的闸，而按钮天然不会重复触发。**代价如实记着**：用户要多点一次。三个列表的交互是一致的——同一套 `<Button variant="ghost" size="sm">`、没有下一页时**整个不渲染**（禁用会让用户以为"等一下就有了"）、加载中改文案「加载中…」。位置随排序方向走（升序的在顶部、两个倒序的在底部），那不是不一致，方向本身就相反 |
+| 无限滚动 | **issue #84 的结论：继续用「加载更多」按钮，不做滚动自动加载。** v4.0 把这三个列表都重做过（会话列表新建、文档列表补了状态与分块数、运行历史补了排序筛选与折叠卡片），所以当初那句"收益不抵成本"的成本结构已经变了，因此重估了一次。结论仍然是按钮，三条理由：① **文档列表是表格**，它的滚动容器与"到底了"的判定和卡片列表不是一回事，两条路要分别实现；② **会话消息是升序列表**（最新在底部），自动加载的方向感与两个倒序列表相反，而它已经有"滚到底部"这个行为，两者叠在一起会互相抢滚动；③ 自动加载需要 `IntersectionObserver` 加一道"正在加载时别在同一个哨兵上重复触发"的闸，而按钮天然不会重复触发。**代价如实记着**：用户要多点一次。三个列表的交互是一致的，同一套 `<Button variant="ghost" size="sm">`、没有下一页时**整个不渲染**（禁用会让用户以为"等一下就有了"）、加载中改文案「加载中…」。位置随排序方向走（升序的在顶部、两个倒序的在底部），那不是不一致，方向本身就相反 |
 | 响应式 | issue #86 已做：逐页的窄屏策略与三档宽度写在 §15，三张表有卡片降级路径，引用角标补了点击。**还有一处没做**：`640–1023` 这一档三张表仍然是卡片（六列表格放不下，实测），没有专门为平板调过列宽 |
-| 会话列表的「当前会话高亮」 | `/conversations` 是一页独立列表，列表里没有"正在看的那一个"。要做到得给 `conversations/:id` 套一层"左列表 + `<Outlet/>`"的布局壳——那会动 `AppLayout`/路由结构，当时没做（issue #78 的验收里这一条未达成） |
+| 会话列表的「当前会话高亮」 | `/conversations` 是一页独立列表，列表里没有"正在看的那一个"。要做到得给 `conversations/:id` 套一层"左列表 + `<Outlet/>`"的布局壳，那会动 `AppLayout`/路由结构，当时没做（issue #78 的验收里这一条未达成） |
 | Agent 的「绑定模型」 | 后端**没有** per-agent 的模型绑定：一次运行用的是全局当前生效的 chat 模型（`LatestByKind` 决定）。设置页只读展示它，表单里没有这一项（issue #81） |
-| provider 的编辑 / 删除 | 契约里 `/api/v1/providers` 只有 `GET` / `POST`——换 Key 用 `POST` 覆盖即可，"删掉一个接入点"会连带删掉它下面的模型与用量记录，所以没有提供（issue #83） |
+| provider 的编辑 / 删除 | 契约里 `/api/v1/providers` 只有 `GET` / `POST`，换 Key 用 `POST` 覆盖即可。"删掉一个接入点"会连带删掉它下面的模型与用量记录，所以没有提供（issue #83） |
 
 ---
 

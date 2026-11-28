@@ -60,9 +60,9 @@ export function errorType(err: unknown): string | undefined {
 /**
  * 错误该以什么形式呈现给用户。
  *
- *   'page'   ， 这次失败之后，当前这个视图没有东西可渲染了（整页占位）
- *   'inline' ， 用户必须改这个字段才能重试（错误要显示在输入框旁边）
- *   'toast'  ， 界面还是完整的，重试一次就行（一闪而过的提示足够）
+ *   'page'，这次失败之后，当前这个视图没有东西可渲染了（整页占位）
+ *   'inline'，用户必须改这个字段才能重试（错误要显示在输入框旁边）
+ *   'toast'，界面还是完整的，重试一次就行（一闪而过的提示足够）
  */
 export type ErrorPresentation = 'page' | 'inline' | 'toast'
 

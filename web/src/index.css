@@ -88,7 +88,7 @@
        "零硬编码色值"判据拦下。这里只定义"角色"，把角色映射到 hljs 类名
        放在下面 .hljs-* 那段；换主题 = 改这里的几个变量。
        【为什么和其余 token 不同、不进 @theme inline】只有 .hljs-* 那几条
-       CSS 用它，没有组件需要 text-syntax-keyword 这样的类名——桥接过去
+       CSS 用它，没有组件需要 text-syntax-keyword 这样的类名，桥接过去
        就是一段没人引用的死配置。等真有组件要用时再加也不迟。 */
     --syntax-comment: oklch(0.55 0.02 265);
     --syntax-keyword: oklch(0.48 0.17 300);
@@ -134,7 +134,7 @@
     --sidebar-ring: oklch(0.62 0.12 28);
 
     /* 深色下的语法高亮：同样的角色、更高的亮度。深色是默认主题，
-       所以这一组是实际最常被看到的——对比度按深色底调过。 */
+       所以这一组是实际最常被看到的，对比度按深色底调过。 */
     --syntax-comment: oklch(0.62 0.02 265);
     --syntax-keyword: oklch(0.78 0.13 300);
     --syntax-string: oklch(0.81 0.12 150);
@@ -166,7 +166,7 @@
 
   /* 路由切换后 AppLayout 会把焦点搬到页面主内容上（见 layouts/AppLayout.tsx
      的 RouteFocus）。落点用 tabindex="-1" 标出来：不进 Tab 序列，只能被脚本
-     聚焦。既然键盘用户走不到它，给它画聚焦框就没有意义——只会让人以为
+     聚焦。既然键盘用户走不到它，给它画聚焦框就没有意义，只会让人以为
      "这里能按"。用透明描边而不是 outline:none，是为了在强制高对比度模式
      （Windows 高对比度等）下仍留一个可见的框，那类模式下透明会被换成实际颜色。 */
   [tabindex='-1']:focus {
@@ -180,7 +180,7 @@
  *
  * 【为什么不写在组件里】Tailwind 的 preflight 把所有元素的 margin 清零、
  * 去掉 ul/ol 的 list-style。不补回来的话 Markdown 的输出会挤成一坨、
- * 列表连圆点都没有——那是"渲染了但看不出是 Markdown"。而"行内 code"和
+ * 列表连圆点都没有，那是"渲染了但看不出是 Markdown"。而"行内 code"和
  * "代码块里的 code"需要两条一进一出的规则，写成 JSX 里的 [&_code]:… 任意
  * 变体时两者特异度相同，谁赢取决于 Tailwind 生成顺序，是个会随版本漂移的
  * 静默 bug；写成 CSS 选择器（.chat-markdown pre code 比 .chat-markdown code
@@ -202,7 +202,7 @@
   /*
    * 【不用再补一条"最后一块去掉下边距"】Tailwind 的 space-y-3 生成的是
    * `> :not(:last-child) { margin-block-end: 12px }`（在编译产物里核过），
-   * 最后一块本来就没有下边距——气泡自己的 py-2.5 就是底边距，不会出现
+   * 最后一块本来就没有下边距，气泡自己的 py-2.5 就是底边距，不会出现
    * "底部比顶部厚"。多写一条是没人会走的死规则。
    */
 
@@ -248,7 +248,7 @@
 
   /* 代码块里的 code 复位：背景、内边距、圆角都由 CodeBlock 的外壳负责，
      这里再画一遍会变成"框里套框"。字号也在这里定死，不再跟着 0.85em
-     缩——代码块本身已经比正文小一档了。 */
+     缩，代码块本身已经比正文小一档了。 */
   .chat-markdown pre code {
     @apply bg-transparent p-0 font-mono text-xs;
   }
@@ -262,7 +262,7 @@
    * 本仓库实际产出的 HTML 对过的，不是照抄某个主题的 CSS。
    *
    * 【没写的类名】hljs-params / hljs-subst / hljs-punctuation / hljs-operator
-   * 故意不配色——它们是代码的骨架，跟着正文前景色走更安静。
+   * 故意不配色，它们是代码的骨架，跟着正文前景色走更安静。
    */
   .hljs-comment,
   .hljs-quote {
@@ -351,12 +351,12 @@
  *   - shadcn 组件的进出场动画来自 tw-animate-css：它定义 --animate-in / --animate-out
  *     两个主题变量（动画名 enter / exit，时长取 var(--tw-duration)），再由
  *     .animate-in / .animate-out 工具类写成 animation 属性。它们同样是 animation，
- *     所以同样被这条规则压住——不需要去改 src/components/ui/ 下的生成代码
+ *     所以同样被这条规则压住，不需要去改 src/components/ui/ 下的生成代码
  *     （改了也会被下次 shadcn 生成覆盖）。
  *
  * 【为什么压时长而不是写 animation: none】两个原因：
  *   1. Radix 的 Presence（弹窗、下拉、tooltip 什么时候真正卸载）是听 animationend
- *      决定的。没有动画名它只能立刻卸载——功能上不算错，但等于让"有动画"和
+ *      决定的。没有动画名它只能立刻卸载，功能上不算错，但等于让"有动画"和
  *      "没动画"走两条不同的代码路径，以后踩坑只会踩在其中一条上。
  *   2. 0.01ms 的动画仍然会走完一遍，元素最后停在【终态】。终态就是状态本身：
  *      弹窗在、toast 在、光标在。"点了没反应"恰恰是把动画直接删掉的结果。

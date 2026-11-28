@@ -531,7 +531,7 @@ async function main() {
   }
 
   step('没有覆盖到的端点')
-  for (const [endpoint, why] of NOT_COVERED) info(`${endpoint} ， ${why}`)
+  for (const [endpoint, why] of NOT_COVERED) info(`${endpoint}，${why}`)
 
   console.log('\n✓ 契约测试通过\n')
 }

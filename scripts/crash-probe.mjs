@@ -351,7 +351,7 @@ if (delayMs > 0) {
   info(`第 ${step} 步已经开始（current_step=${caught.currentStep}），再等 ${delayMs}ms 动手`)
   await sleep(delayMs)
 }
-info(`动手 ， ${killedWith}`)
+info(`动手，${killedWith}`)
 
 // 6. 杀。
 const diedCleanly = await killHard(target)
@@ -423,7 +423,7 @@ console.log(`status        ${afterRun.status}`)
 console.log(`current_step  ${afterRun.currentStep}`)
 console.log(`output 长度   ${afterRun.outputLen} 字符（崩溃时已经流出去的内容）`)
 console.log(`已落库 step   ${steps.length ? steps.map((s) => `${s.seq}/${s.type}/${s.status}`).join('  ') : '（一条都没有）'}`)
-console.log(`在飞的那一步  seq=${inFlightSeq} ， ${inFlightShape}`)
+console.log(`在飞的那一步  seq=${inFlightSeq}，${inFlightShape}`)
 
 console.log('\n════════ 判据 ════════')
 let allOk = true
@@ -484,7 +484,7 @@ function renderRecord({ killedWith, step, caught, afterRun, steps, checks, allOk
     '',
     '## 判据',
     '',
-    ...checks.map((c) => `- [${c.ok ? 'x' : ' '}] ${c.name} ， \`${c.got}\``),
+    ...checks.map((c) => `- [${c.ok ? 'x' : ' '}] ${c.name}，\`${c.got}\``),
     '',
     '## 怎么拿这份记录做对照',
     '',

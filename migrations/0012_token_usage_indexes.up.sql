@@ -5,7 +5,7 @@
 --   model_id   ... ON DELETE CASCADE
 --   message_id ... ON DELETE SET NULL
 --
--- 引用列没有索引时，Postgres 执行级联动作【只能对该表做全表扫描】——不是
+-- 引用列没有索引时，Postgres 执行级联动作【只能对该表做全表扫描】，不是
 -- "慢一点"，而是"删一个模型、删一个会话都要扫完整张用量表"：
 --   * 删会话 → 级联删 messages 的每一行，每删一行扫一遍 token_usage
 --   * DeleteModel（internal/llm/usecase.go）做的是同一件事
@@ -13,7 +13,7 @@
 -- Seq Scan。而这是全库唯一一张【每调用一次模型涨一行、必然越来越大】的表。
 --
 -- message_id 上的索引同时也是"按消息反查用量"的入口。这里只按最直接的形状
--- 建，不做 (message_id, created_at) 之类的复合索引——现在没有那种查询。
+-- 建，不做 (message_id, created_at) 之类的复合索引，现在没有那种查询。
 --
 -- ── 顺手把 created_at 的索引一起加上 ─────────────────────────────
 -- UsageSummary 按 created_at 做左闭右开区间过滤，一直没有对应索引。

@@ -159,7 +159,7 @@ codegen 幂等、契约 lint 通过。
 ## R6 · 部署文档与答辩材料（v6.7.0）
 
 **落地**
-- `docs/deployment.md`（269 行）：生产 runbook——三份 compose 差异、16 项环境变量、
+- `docs/deployment.md`（269 行）：生产 runbook，三份 compose 差异、16 项环境变量、
   反向代理四约束（Host 回环 / XFF 覆盖式 / 关闭缓冲 / 上传上限）、首次部署与两套
   迁移顺序和升级回滚、备份恢复与监控探针，再加 9 条故障 playbook 与命令级验收清单。
 - `docs/architecture.md`（303 行）：分层与边界、包依赖图（与 arch_test 边表一致）、

@@ -1,4 +1,4 @@
-// delivery-lib.test.mjs ， 交付形态共用工具的单元测试（issue #104）。
+// delivery-lib.test.mjs，交付形态共用工具的单元测试（issue #104）。
 //
 // 【为什么这一层值得单独测】upgrade.mjs 与 rollback.mjs 是仓库里代价最高的
 // 两条路径（回滚会 DROP DATABASE + 清空 /data），而它们的执行机会**只有用户

@@ -32,7 +32,7 @@ export async function writeClipboard(text: string): Promise<void> {
   // 【必须显式判断，不能靠 try/catch】非安全上下文（http，且不是 localhost）
   // 下 navigator.clipboard 是 undefined，不是"调用会抛"。直接
   // navigator.clipboard.writeText(...) 抛的是 TypeError: Cannot read
-  // properties of undefined ， 用户看到的是一句和剪贴板毫无关系的报错。
+  // properties of undefined，用户看到的是一句和剪贴板毫无关系的报错。
   // 交付期前端由 Go 内嵌在 :3210 上提供，默认就是 http，这条路径是真会走到的。
   if (typeof navigator === 'undefined' || !navigator.clipboard) {
     throw {

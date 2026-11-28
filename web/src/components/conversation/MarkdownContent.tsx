@@ -84,23 +84,23 @@ type LanguageFn = NonNullable<Parameters<(typeof import('lowlight'))['createLowl
  * 【挑的依据】两个来源的交集：这个仓库自己的技术栈，和模型答代码题时
  * 实际会写出来的东西。
  *   - go / typescript / javascript / python / sql / json / yaml / markdown
- *     ， 项目本体就是 Go 后端 + React/TS 前端 + Postgres，YAML 供给
+ *，项目本体就是 Go 后端 + React/TS 前端 + Postgres，YAML 供给
  *     compose 与 CI，Markdown 是本仓库的文档格式；这几种同时也在模型
  *     输出里出现得最频繁。
- *   - xml ， 前端话题里 HTML/SVG 很常见；另外 javascript 与 typescript
+ *   - xml，前端话题里 HTML/SVG 很常见；另外 javascript 与 typescript
  *     的 JSX 分支把 `xml` 当 subLanguage（读过 grammar 源码），不注册
  *     的话 tsx 代码块里标签那一段会退化成纯文本。
- *   - bash / shell ， 本地优先的部署问答里"贴一段命令"是最高频的形态。
+ *   - bash / shell，本地优先的部署问答里"贴一段命令"是最高频的形态。
  *     两者是不同文法（bash 管 `sh`/`zsh`，shell 管带提示符的会话），
  *     加起来 7 KB。
- *   - diff / dockerfile / makefile / ini ， 这个仓库自带 Dockerfile 和
+ *   - diff / dockerfile / makefile / ini，这个仓库自带 Dockerfile 和
  *     Makefile，改配置、看 patch 是本地部署场景的常见问题；ini 顺带
  *     覆盖 toml 一类的配置样例。
- *   - plaintext ， ```text``` 这类围栏本来就不该着色，注册它免得每次
+ *   - plaintext，```text``` 这类围栏本来就不该着色，注册它免得每次
  *     走一遍"不认识"的异常路径。
  *
  * 【明确砍掉的大块头】css（19 KB）、scss/less（各 ~20 KB）、swift（22 KB）、
- * php/cpp/ruby/java/rust/… ， 项目自身不写这些，模型在"本地 RAG 平台"
+ * php/cpp/ruby/java/rust/…，项目自身不写这些，模型在"本地 RAG 平台"
  * 这个问题域里也极少写。css 是这里唯一稍有争议的（它在 js/ts 里也是
  * subLanguage），但它是除 js/ts 之外最大的一块，且这份前端的样式全走
  * Tailwind，取舍下来仍以砍掉为先。

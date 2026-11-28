@@ -561,7 +561,7 @@ func (u *Usecase) lookupExistingRun(ctx context.Context, agentID uuid.UUID, key,
 // 【为什么把它从 execute 里抽出来】因为**注册必须早于"把 run 标成 running"
 // 那一步**，而 Start 与 Resume 的这一步在各自不同的位置：
 //
-//	Start ：建 run 行（本身就是 running）→ 注册 → 执行
+//	Start：建 run 行（本身就是 running）→ 注册 → 执行
 //	Resume：注册 → CAS（interrupted → running）→ 执行
 //
 // Resume 的顺序是被一次真实的交错定出来的：先 CAS 再注册的话，中间有一个
@@ -763,9 +763,9 @@ func (u *Usecase) Cancel(ctx context.Context, runID uuid.UUID) (*Run, error) {
 	} else {
 		// 【在途表里没有它，也要真的写下去】两种情形都落到这里：
 		//
-		//   running     ：上个进程被 KILL 留下的孤儿（启动扫描还没跑到），
+		//   running：上个进程被 KILL 留下的孤儿（启动扫描还没跑到），
 		//                  这一条是"把卡住的行收掉"；
-		//   interrupted ：用户放弃一条没跑完的运行。**这条边在状态机里是
+		//   interrupted：用户放弃一条没跑完的运行。**这条边在状态机里是
 		//                  合法的**（`runTransitions` 明写了 interrupted →
 		//                  cancelled），但早先的代码只处理了 running，于是
 		//                  对一条 interrupted 的 run 调取消会**一个写操作都

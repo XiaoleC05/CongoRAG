@@ -43,9 +43,9 @@ data: {}
 **唯一的例外：`id` 可以缺席。** 有两条路径会发出没有 `id` 的 error 帧，
 共同点是**这一帧没有对应的持久化事件**：
 
-1. **事件没能落库**——分配 `event_id` 的那一步失败了（见
+1. **事件没能落库**，分配 `event_id` 的那一步失败了（见
    `apps/api/internal/api/sse.go` 的写失败兜底分支）。
-2. **运行根本没开始**——空输入、Agent 不存在、当前没有可用的聊天模型、
+2. **运行根本没开始**，空输入、Agent 不存在、当前没有可用的聊天模型、
    模型不支持工具调用。这些失败发生在分配 `run_id` 之前，`run_events`
    里没有可挂的行（见 `internal/agent/usecase.go` 的 `emitUnpersisted`）。
 
@@ -59,7 +59,7 @@ data: {}
 事件的号。两张计数器表（`conversation_counters` / `run_counters`）的
 `next_event_id` 都从 1 开始。
 
-**一帧可能跨两次 `read()`**——TCP 不保证一次 `read` 刚好读到一个完整帧的边界。
+**一帧可能跨两次 `read()`**，TCP 不保证一次 `read` 刚好读到一个完整帧的边界。
 解析器必须维护一个缓冲区，按 `\n\n` 切出完整帧，切不出来的部分留到下一次
 `read()` 再拼。开发文档已经点过这个坑：先 `curl -N` 看裸流，再写解析代码。
 
@@ -126,7 +126,7 @@ ON CONFLICT (conversation_id) DO UPDATE
 RETURNING next_event_id;
 ```
 
-### 事务回滚会在 event_id 序列里留下空洞——这是接受的取舍
+### 事务回滚会在 event_id 序列里留下空洞，这是接受的取舍
 
 计数器递增和它所属的那次写库操作在同一个事务里。如果事务回滚，
 已经分配出去的号不会被下一次操作复用（不会有另一个事件顶着相同的
@@ -173,7 +173,7 @@ RETURNING next_event_id;
 得到的结果是一样的。要看某一轮后续的内容，走「幂等与断线的闭环」那一节
 的补发路径。
 
-**`Last-Event-ID` 请求头不会被浏览器自动带上**——那是 `EventSource` 的行为，
+**`Last-Event-ID` 请求头不会被浏览器自动带上**，那是 `EventSource` 的行为，
 `fetch` 什么都不会替你做。重连循环、记录 `lastEventId`、拼进请求 URL，
 三件事都是前端自己的代码要做的（见 `web/src/lib/streamChat.ts`）。
 
@@ -183,7 +183,7 @@ RETURNING next_event_id;
 （契约里已声明）。同一个会话带同一个键重复提交时，服务端**不重新执行**
 生成，而是把那一轮已经记录的事件补发出来。
 
-**这就是 `fetch` 而非 `EventSource` 的主要理由**——`EventSource` 发不了
+**这就是 `fetch` 而非 `EventSource` 的主要理由**。`EventSource` 发不了
 自定义请求头（见本文开头）。
 
 Agent 运行那一侧是同一个机制：`POST /api/v1/agents/{id}/runs` 也接受
@@ -238,7 +238,7 @@ Agent 运行那一侧是同一个机制：`POST /api/v1/agents/{id}/runs` 也接
 
 ## 服务端实现要点
 
-- 每条事件写出后立刻 `Flush()`——不 flush 的话事件会攒在 Go 的
+- 每条事件写出后立刻 `Flush()`，不 flush 的话事件会攒在 Go 的
   buffered writer 里，客户端要等缓冲区满或连接关闭才收得到，流式体验
   变成假的
 - 响应头：`Content-Type: text/event-stream`、`Cache-Control: no-cache`、

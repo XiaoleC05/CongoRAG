@@ -300,7 +300,7 @@ func TestEmbedChunks_NoEmbeddingModelConfigured(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// EmbedChunks + ReplaceChunks ， 先删后插的幂等性 + 落库内容
+// EmbedChunks + ReplaceChunks，先删后插的幂等性 + 落库内容
 // ════════════════════════════════════════════════════════════════
 
 func TestEmbedThenReplace_Success(t *testing.T) {
@@ -537,7 +537,7 @@ func TestDeleteByDocument_PropagatesError(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// Search ， conversation.ChunkSearcher 的实现
+// Search，conversation.ChunkSearcher 的实现
 // ════════════════════════════════════════════════════════════════
 
 func TestSearch_Success(t *testing.T) {

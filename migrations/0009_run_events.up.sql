@@ -8,7 +8,7 @@
 --
 -- ── 为什么是两张并存的表，不是把会话那张扩一列 ────────────────
 -- v3.0 的断线续传是【会话维度】的：GET /api/v1/conversations/{id}/events 按
--- after_event_id 补发会话事件。Agent 的一次运行不共享会话的编号空间——
+-- after_event_id 补发会话事件。Agent 的一次运行不共享会话的编号空间，
 -- event_id 按会话发号，run 的事件混在里面就没有边界，「这次 run 推到哪了」
 -- 在协议层答不出来。§8.6 定的方案是两张表并存、各自独立编号，不搬迁、
 -- 不合并。所以这张表是照 conversation_events 的形状新建的，
@@ -32,7 +32,7 @@ CREATE TABLE run_events (
     PRIMARY KEY (run_id, event_id)
 );
 
--- next_event_id 是"下一个要分配的 id"，从 1 开始——发号逻辑见
+-- next_event_id 是"下一个要分配的 id"，从 1 开始，发号逻辑见
 -- internal/agent/postgres.go 的 NextRunEventID。
 CREATE TABLE run_counters (
     run_id        uuid   PRIMARY KEY REFERENCES agent_runs(id) ON DELETE CASCADE,

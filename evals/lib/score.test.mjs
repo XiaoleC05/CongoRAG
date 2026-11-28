@@ -1,4 +1,4 @@
-// score.test.mjs ， 指标算术和 SSE 解析的单元测试。
+// score.test.mjs，指标算术和 SSE 解析的单元测试。
 //
 // 这些测试就是 CI 里跑的那一半（见 evals/README.md）：输入是 evals/fixtures/
 // 下手写的 .sse 帧序列，全程不碰网络、不碰数据库、不调模型，所以它们

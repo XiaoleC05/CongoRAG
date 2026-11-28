@@ -5,7 +5,7 @@
 --
 --   run_events       按 created_at < cutoff 删。主键是 (run_id, event_id)，
 --                    服务的是按 run 续传那条读路径，对 created_at 一点忙
---                    帮不上——没有这条索引，每次剪枝都是**全表顺序扫描**。
+--                    帮不上，没有这条索引，每次剪枝都是**全表顺序扫描**。
 --   tool_effect_log  按"它那一步所属的 run 已经终态且够久"删，驱动表是
 --                    agent_runs（同一个 WHERE 形状 ClearTerminalRunCheckpoints
 --                    每小时已经在跑一次），再经 agent_run_steps(run_id) 与

@@ -11,7 +11,7 @@
 //
 // 【门控】和同包的 postgres_integration_test.go 共用 requireTestDB。
 //
-// 【这一条覆盖不到的】`COALESCE(SUM(...), 0)` ， 两个 token 列都是
+// 【这一条覆盖不到的】`COALESCE(SUM(...), 0)`，两个 token 列都是
 // NOT NULL，分组求和在"组里至少有一行"时不可能为 NULL，所以那个 COALESCE
 // 在当前 schema 下是不可达的防御。这里不假装测了它。
 package llm

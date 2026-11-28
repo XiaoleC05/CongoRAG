@@ -1,7 +1,7 @@
 # 发布流程
 
 > 这份文档是给**发布者**（维护者）的：怎么把一个版本发出去。
-> 给**用户**的是 [`upgrading.md`](upgrading.md)——怎么把一个已经发出去的版本
+> 给**用户**的是 [`upgrading.md`](upgrading.md)，怎么把一个已经发出去的版本
 > 装起来、升级、回滚。两边混在一起写过一次，结果是发布者以为用户会自己跑
 > 迁移，而用户以为升级是自动的。
 
@@ -35,7 +35,7 @@ issue 归到**将要发布它的版本**，不是发现它的版本：v1.0 的�
    `0008_list_pagination_indexes`，漏跑 0006 的直接后果是聊天整条路径 500。
 4. 跑一遍门禁：`make check`（Go 的 build/vet/test + 前端 lint/test），
    以及 `make test-integration`（需要真库，见 `docs/testing.md`）。
-5. 工作区干净、在 `main` 上、与 `origin/main` 一致——脚本会检查这三条。
+5. 工作区干净、在 `main` 上、与 `origin/main` 一致，脚本会检查这三条。
 
 ## 发布
 
@@ -46,10 +46,10 @@ make release VERSION=3.0       # 真的发布
 
 脚本按顺序做三件事：
 
-1. `git tag -a v3.0 -F <临时文件>`——**tag 消息就是 CHANGELOG 那一节**。
+1. `git tag -a v3.0 -F <临时文件>`，**tag 消息就是 CHANGELOG 那一节**。
    用 `-F` 传文件而不是 `-m "<正文>"`：正文几千字，Windows 上有 argv 长度与
    换行转义的风险。
-2. `git push origin refs/tags/v3.0`——推具体 ref，不要 `--tags`。
+2. `git push origin refs/tags/v3.0`，推具体 ref，不要 `--tags`。
 3. `POST /releases`；如果这个 tag 已经有 Release 就改成 `PATCH`。
 
 **第 3 步是幂等的，这一点是刻意的。** 脚本先推 tag 再调 API，而 API 可能失败
@@ -119,9 +119,9 @@ node scripts/release.mjs 1.0 --allow-existing-tag
 
 1. **Release 正文 == CHANGELOG 小节 + compare 链接**（脚本自动拼）。
 2. **tag 指向的 commit 就是 `main` 顶端**：`git rev-parse 'v3.0^{commit}' main` 两行相同。
-   **`^{commit}` 不能省**——两个 tag 都是 annotated，`git rev-parse v3.0` 给的
+   **`^{commit}` 不能省**，两个 tag 都是 annotated。`git rev-parse v3.0` 给的
    是 tag 对象自己的 sha，不是它指向的 commit，不加会得到两个不同的哈希。
-3. **CI 全绿。** 不写死 job 数量——它加过两次（`spec`、`docker`），而写死的数字
+3. **CI 全绿。** 不写死 job 数量，它加过两次（`spec`、`docker`），而写死的数字
    没人会回来改。清单的唯一真相是 `.github/workflows/ci.yml`。
    注意 tag push **不触发** CI（`ci.yml` 的 `on` 只有
    `push[main]` / `pull_request` / `workflow_dispatch`），所以这一条要去看
@@ -137,5 +137,5 @@ node scripts/release.mjs 1.0 --allow-existing-tag
 
 - **不自动生成 CHANGELOG。** 从提交信息里凑出来的更新日志读起来像流水账，
   而读者要的是「升级之后我会遇到什么」。
-- **不自动 bump 契约版本。** 脚本只断言，不改文件——发布前那一次修改是一个
+- **不自动 bump 契约版本。** 脚本只断言，不改文件，发布前那一次修改是一个
   需要人看一眼的动作，而不是一次静默的字符串替换。

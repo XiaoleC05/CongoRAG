@@ -6,12 +6,12 @@
 
 -- ── 会话 ────────────────────────────────────────────────────────
 --
--- knowledge_base_id 可空——这是方案文档没有明确定义、这一轮实现时
+-- knowledge_base_id 可空，这是方案文档没有明确定义、这一轮实现时
 -- 补上的决策：一个会话【可选】关联一个知识库。关联了，Send 时会用它
 -- 做检索增强；没关联，就是一次不带 RAG 的纯对话。
 --
 -- 【ON DELETE SET NULL 不是 CASCADE】删除一个知识库不应该删掉引用过它
--- 的历史会话——那些对话记录本身还有价值（用户可能还想回看），只是
+-- 的历史会话，那些对话记录本身还有价值（用户可能还想回看），只是
 -- 之后再发消息不会再检索到已删除知识库的内容。这和 knowledge_base
 -- 删除文档时的级联硬删（那是知识库内部的从属关系）是不同的关系性质。
 CREATE TABLE conversations (
@@ -26,7 +26,7 @@ CREATE INDEX conversations_knowledge_base_id_idx ON conversations (knowledge_bas
 
 -- ── 消息 ────────────────────────────────────────────────────────
 -- sequence_no 是消息在会话内的逻辑顺序，由 PG advisory lock 内分配
---（代码架构设计 §5.8）——锁保证同一会话不并发写，sequence_no 保证顺序
+--（代码架构设计 §5.8），锁保证同一会话不并发写，sequence_no 保证顺序
 -- 是数据库事实，不是"谁先抢到锁"这件事本身。
 --
 -- status 三态：streaming（正在流式生成）→ completed / failed。
@@ -46,7 +46,7 @@ CREATE TABLE messages (
     token_usage     jsonb,
     created_at      timestamptz NOT NULL DEFAULT now(),
 
-    -- 同一会话内序号唯一——这是"顺序是数据库事实"这句话的强制点，
+    -- 同一会话内序号唯一，这是"顺序是数据库事实"这句话的强制点，
     -- advisory lock 保证的是不并发分配，这条约束保证万一锁被绕过
     -- （代码写错了），数据库自己会拒绝而不是静默接受重复序号。
     CONSTRAINT messages_conversation_sequence_unique UNIQUE (conversation_id, sequence_no)
@@ -57,7 +57,7 @@ CREATE INDEX messages_conversation_id_idx ON messages (conversation_id);
 -- ── 幂等键 ──────────────────────────────────────────────────────
 -- 代码架构设计 §9.2：23505 按约束名分流,这张表的主键名
 -- （PRIMARY KEY (endpoint, idempotency_key) 默认生成 idempotency_keys_pkey）
--- 被 internal/platform/pgerr.go 的 wrapPgErr 直接引用——改表名或约束名
+-- 被 internal/platform/pgerr.go 的 wrapPgErr 直接引用，改表名或约束名
 -- 要同步改那边的 constraintIdempotencyKey 常量。
 --
 -- resource_type / resource_id 是"这个幂等键最终对应哪个资源"，
@@ -73,7 +73,7 @@ CREATE TABLE idempotency_keys (
 );
 
 -- ── Token 用量 ──────────────────────────────────────────────────
--- provider_id / model_id 记录这次调用花的是哪个 provider 的哪个模型——
+-- provider_id / model_id 记录这次调用花的是哪个 provider 的哪个模型，
 -- 换模型之后历史用量不会被覆盖或混淆，GET /api/v1/usage（M5）按它们聚合。
 --
 -- message_id 可空：不是每一次计量都对应一条已经落库的消息
@@ -107,11 +107,11 @@ CREATE TABLE conversation_events (
     PRIMARY KEY (conversation_id, event_id)
 );
 
--- next_event_id 是"下一个要分配的 id"，从 1 开始——发号逻辑见
+-- next_event_id 是"下一个要分配的 id"，从 1 开始，发号逻辑见
 -- internal/conversation/postgres.go 的 NextEventID。
 --
 -- 【id 会因为事务回滚而出现空洞,这是接受的取舍】计数和写消息在同一个
--- 事务里递增，事务回滚时已经分配出去的 id 不会被复用到下一次——
+-- 事务里递增，事务回滚时已经分配出去的 id 不会被复用到下一次，
 -- 见 docs/sse-protocol.md 的说明。
 CREATE TABLE conversation_counters (
     conversation_id uuid   PRIMARY KEY REFERENCES conversations(id) ON DELETE CASCADE,

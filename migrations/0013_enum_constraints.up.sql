@@ -23,7 +23,7 @@
 -- ACCESS EXCLUSIVE 锁扫一遍表；这几张表在当前规模下都是瞬时的。已实测过
 -- 开发库里的现有值全部落在合法集合内（documents.status 只有 ready/failed、
 -- agent_runs.status 只有 completed/interrupted 等），所以这条迁移不会因为
--- 历史数据跑不过。不用 NOT VALID / VALIDATE 两步走——那是给"表大到扫不完、
+-- 历史数据跑不过。不用 NOT VALID / VALIDATE 两步走，那是给"表大到扫不完、
 -- 又不能让新写入漏过校验"准备的，现在没有这个前提，多出来的两步只是
 -- 让"约束到底生效没有"多一个中间态。
 --
@@ -60,7 +60,7 @@ ALTER TABLE agent_run_steps
 
 -- ── 2. 删掉被唯一约束完全覆盖的索引 ───────────────────────────────
 -- messages_conversation_sequence_unique 是 UNIQUE (conversation_id, sequence_no)，
--- 它的最左前缀就是 messages_conversation_id_idx 的全部内容——后者被完全覆盖。
+-- 它的最左前缀就是 messages_conversation_id_idx 的全部内容，后者被完全覆盖。
 -- 所有按会话过滤的查询都同时带 conversation_id（RecentMessages /
 -- ListMessagesPage / MessagesAfter / MAX(sequence_no) / 删会话时的级联查找），
 -- 走唯一索引的最左前缀即可，删除消息行也一样（唯一索引反而能顺带服务）。

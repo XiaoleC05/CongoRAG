@@ -1105,7 +1105,7 @@ func TestCreateConversation_EmptyTitleIsAllowed(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// Send ， 正常路径
+// Send，正常路径
 // ════════════════════════════════════════════════════════════════
 
 func TestSend_Success_WritesMessagesInOrder(t *testing.T) {
@@ -1260,7 +1260,7 @@ func TestSend_EventsArePersisted(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// Send ， RAG（知识库关联）
+// Send，RAG（知识库关联）
 // ════════════════════════════════════════════════════════════════
 
 func TestSend_WithKnowledgeBase_SearchesAndEmitsCitations(t *testing.T) {
@@ -1318,7 +1318,7 @@ func TestSend_SearchFails_ChatStillSucceeds(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// Send ， 失败路径：每一步失败都必须把 assistant 消息标记 failed
+// Send，失败路径：每一步失败都必须把 assistant 消息标记 failed
 // ════════════════════════════════════════════════════════════════
 
 func TestSend_ActiveModelResolutionFails_MarksFailed(t *testing.T) {
@@ -1538,7 +1538,7 @@ func TestSend_EmitFailsMidway_PreservesPartialContent(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// itemsToLLMMessages ， 纯函数，七类来源怎么摊平成对话历史
+// itemsToLLMMessages，纯函数，七类来源怎么摊平成对话历史
 // ════════════════════════════════════════════════════════════════
 
 func TestItemsToLLMMessages_ClassifiesBySource(t *testing.T) {
@@ -1649,7 +1649,7 @@ func TestItemsToLLMMessages_StripsDelimiterTokensFromContent(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// Send ， 交给 chatModel.Stream 的完整消息列表（角色 + 顺序 + 条数）
+// Send，交给 chatModel.Stream 的完整消息列表（角色 + 顺序 + 条数）
 //
 // 【为什么单独一组】fakeChatModel.lastMessages 一直只写不读，于是三个
 // 同源缺陷在这份列表上叠着却谁也看不见：历史被倒序交给模型（最新的一条

@@ -81,12 +81,12 @@ func memProbeVectorLiteral(dim int) string {
 
 // 【这条测试造的五种形状，前四种按"换模型之后真实库里会长什么样"来排】
 //
-//  1. embedding IS NULL、embedding_model = 旧模型名 ， 切换事务里
+//  1. embedding IS NULL、embedding_model = 旧模型名，切换事务里
 //     clearStaleEmbeddings 清掉向量的结果，是最常见的一种；
-//  2. 两列都是 NULL ， 从来没算过向量的记忆（比如引导还没做完时写的）；
-//  3. 向量还在、模型标记是旧模型 ， 进程在"清空"和"重算"之间被打断时留下的；
-//  4. 向量与模型标记都是当前模型 ， **已经算好的那批，必须不返回**；
-//  5. 向量非空、embedding_model 为 NULL ， 见下面那段说明。
+//  2. 两列都是 NULL，从来没算过向量的记忆（比如引导还没做完时写的）；
+//  3. 向量还在、模型标记是旧模型，进程在"清空"和"重算"之间被打断时留下的；
+//  4. 向量与模型标记都是当前模型，**已经算好的那批，必须不返回**；
+//  5. 向量非空、embedding_model 为 NULL，见下面那段说明。
 //
 // 【为什么必须造第 5 行】判据 `embedding IS NULL OR embedding_model IS
 // DISTINCT FROM $1` 里，只有第 5 行能区分 `IS DISTINCT FROM` 和 `<>`：

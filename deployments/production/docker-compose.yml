@@ -4,7 +4,7 @@
 #   · deployments/docker/docker-compose.yml   开发期依赖（只有 postgres）
 #   · deployments/startup/docker-compose.yml  交付形态（postgres+migrate+api+worker）
 #   · 这一份                                   再多一个 **pdf-service**
-#     （PDF 学术解析 sidecar），并把 api/worker 指向它——参赛作品的核心能力
+#     （PDF 学术解析 sidecar），并把 api/worker 指向它，参赛作品的核心能力
 #     （页码/坐标/章节）依赖它，缺了它 PDF 上传会 failed。
 #
 # 【怎么用】

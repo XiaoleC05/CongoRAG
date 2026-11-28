@@ -128,7 +128,7 @@ func TestBuildBudgetLadder(t *testing.T) {
 					},
 				}
 			},
-			// 固定区 40，两个 chunk 共 40，memory 20，可压缩区压不动还是 20 ， 总 120。
+			// 固定区 40，两个 chunk 共 40，memory 20，可压缩区压不动还是 20，总 120。
 			// 预算 100：压缩后（compressor 返回原样，不压）仍然超（120>100），
 			// 丢掉 memory-1（20）之后总量变成 100，不再超过预算，
 			// 两个 chunk 都应该保留，不需要再丢 chunk。
@@ -153,7 +153,7 @@ func TestBuildBudgetLadder(t *testing.T) {
 					Memories: []domain.Memory{{Content: "memory-1"}},
 				}
 			},
-			// 固定区 40，两个 chunk 各 20 共 40，memory 20 ， 总 100。
+			// 固定区 40，两个 chunk 各 20 共 40，memory 20，总 100。
 			// 预算 70：丢掉 memory（剩 80）还超，接着丢 chunk 尾部（剩 60）才够。
 			compressor:   &fakeCompressor{resultTokens: 0},
 			budgetInput:  70,

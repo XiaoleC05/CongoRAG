@@ -3,31 +3,31 @@ name: Release
 # 打 tag 时构建产物并挂到对应的 Release 上（issue #72 / #73）。
 #
 # ══════════════════════════════════════════════════════════════════
-# 【谁负责断言，谁负责构建——这一条是刻意划开的】
+# 【谁负责断言，谁负责构建，这一条是刻意划开的】
 #
 #   scripts/release.mjs   ← **断言**。它是人手里的那一个入口：
 #                             CHANGELOG 有对应小节、契约 info.version 与版本号
 #                             一致、工作区干净、在 main 上、tag 还不存在。
-#                             断言全部发生在**推 tag 之前**——那是唯一能拦住
+#                             断言全部发生在**推 tag 之前**，那是唯一能拦住
 #                             一次错误发布的时刻。
 #
 #   这个工作流             ← **构建**。它一个断言都不做：不打 tag、不改文件、
 #                             不碰仓库状态，只把产物建出来挂上去。
 #
 # 【为什么不把这个工作流也做成发布入口】它跑在 tag 已经推上去之后，
-# 那时"版本号对不对""CHANGELOG 写没写"已经没有意义了——tag 已经在了。
+# 那时"版本号对不对""CHANGELOG 写没写"已经没有意义了，tag 已经在了。
 # 让两处都做断言的结果是：两边迟早不一致，而人只会看那个绿的。
 #
 # 【为什么也不让 release.mjs 去等这个工作流】那样发布脚本就要轮询 Actions
 # API、要处理"工作流排队""runner 挂了"这些和发布无关的状态。现在的分工是：
 # release.mjs 推完 tag 就结束，产物由这个工作流异步补齐。两者唯一的耦合是
-# 下面 publish job 里那个"等 Release 出现"的循环——方向是单向的。
+# 下面 publish job 里那个"等 Release 出现"的循环，方向是单向的。
 # ══════════════════════════════════════════════════════════════════
 on:
   push:
     tags: ['v*']
   # 【为什么还要留一个手动的入口】构建失败（网络、runner 抽风）时，
-  # 重新推一次 tag 是唯一能把产物补出来的办法——而删 tag 再推会让
+  # 重新推一次 tag 是唯一能把产物补出来的办法，而删 tag 再推会让
   # Release 与 tag 的关系变得可疑。用它重跑：tag 必须已经存在。
   workflow_dispatch:
     inputs:
@@ -55,12 +55,12 @@ jobs:
   # ── 1. 前端产物（整个发布只构建一次）─────────────────────────────
   #
   # 【为什么单独一个 job】静态资源与平台无关，而下面 binaries 是一个
-  # 六条腿的 matrix。把 vite build 放进 matrix 里就是同样的活干六遍——
+  # 六条腿的 matrix。把 vite build 放进 matrix 里就是同样的活干六遍，
   # 那是几分钟乘以六。
   #
   # 【为什么必须先有它】apps/api/main.go 有 `//go:embed all:web`，api 的
   # 界面是**编译期**嵌进二进制的。少了这一步，go build 要么失败（目录不存在），
-  # 要么产出一个"能跑但没有界面"的二进制——后者更危险，见下面那句断言。
+  # 要么产出一个"能跑但没有界面"的二进制，后者更危险，见下面那句断言。
   web-bundle:
     name: Web bundle (go:embed 的输入)
     runs-on: ubuntu-latest
@@ -81,13 +81,13 @@ jobs:
 
       # 这一步就是 ci.yml 的 web job 里那一条，逐字相同。
       # 它同时负责把 apps/api/web/.gitkeep 补回来（web/package.json 的
-      # build 脚本里做了这件事）——vite 的 emptyOutDir 会连它一起擦掉。
+      # build 脚本里做了这件事），vite 的 emptyOutDir 会连它一起擦掉。
       - name: Build web
         run: pnpm --filter web build
 
       # 【这一句和 Dockerfile 里那句是同一道断言，两个入口都要有】
       # `//go:embed all:web` 的 `all:` 前缀会把点开头的文件也匹配上，而
-      # apps/api/web/.gitkeep 是 git 跟踪的——所以"目录里有东西"这件事
+      # apps/api/web/.gitkeep 是 git 跟踪的，所以"目录里有东西"这件事
       # 是靠 .gitkeep 成立的。构建失败时会得到一个能编译、能启动、
       # 打开是空白页的 api。宁可在构建期红一次。
       - name: Assert the embedded assets are real
@@ -107,7 +107,7 @@ jobs:
           path: apps/api/web
           # 【不能省】.gitkeep 是隐藏文件，v4 默认不打包隐藏文件。这里
           # 真正要的是 index.html 与 assets/，所以就算漏了它也不影响
-          # 产物——但下面 binaries 会再去断言一次，两道保险各管一段。
+          # 产物，但下面 binaries 会再去断言一次，两道保险各管一段。
           include-hidden-files: true
           retention-days: 7
 
@@ -116,7 +116,7 @@ jobs:
   # matrix 是 issue #72 要求的那六条腿：linux/darwin/windows × amd64/arm64。
   #
   # 【为什么六条腿都跑在 ubuntu 上，而不是各用各的原生 runner】这个项目
-  # 的依赖全是纯 Go 的，CGO_ENABLED=0 之后交叉编译就是原生的——不需要
+  # 的依赖全是纯 Go 的，CGO_ENABLED=0 之后交叉编译就是原生的，不需要
   # 目标平台的工具链，更不需要 macOS/windows runner（那两个的计费倍率
   # 分别是 10× 和 2×，而我们在这条流水线上**不跑测试**，只要产物）。
   # 要跑测试的话就得换回来：交叉编译出来的二进制不能在 runner 上执行。
@@ -127,7 +127,7 @@ jobs:
     needs: web-bundle
     strategy:
       # 【一条腿失败不取消其它腿】六大平台里坏一个（比如某个 GOARCH 上
-      # 某个依赖编不过）时，剩下的产物仍然有用——用户可能只关心自己那个平台。
+      # 某个依赖编不过）时，剩下的产物仍然有用，用户可能只关心自己那个平台。
       # 但整个 job 仍然是红的，不会让坏掉的产物被当成好的。
       fail-fast: false
       matrix:
@@ -147,7 +147,7 @@ jobs:
           path: apps/api/web
 
       # 【两道保险的第二道】上面 web-bundle 已经断言过一次，这里再断言
-      # 一次是因为中间隔了一次 artifact 的打包与解包——那一步有自己的
+      # 一次是因为中间隔了一次 artifact 的打包与解包，那一步有自己的
       # 排除规则（隐藏文件、符号链接）。断言放在**真正要用它的地方**，
       # 失败信息才能指向真正的原因。
       - name: Assert the embedded assets arrived
@@ -170,7 +170,7 @@ jobs:
           cp LICENSE dist/
           ls -l dist
 
-      # linux/darwin 给 tar.gz、windows 给 zip——两边的用户各自习惯哪个就给哪个。
+      # linux/darwin 给 tar.gz、windows 给 zip，两边的用户各自习惯哪个就给哪个。
       - name: Package
         shell: bash
         run: |
@@ -197,7 +197,7 @@ jobs:
   #
   # 【为什么这里要按架构各构建一次，而不是交叉编译】镜像是 docker build
   # 出来的，Go 那层靠 TARGETARCH 自动交叉编译（见 Dockerfile），但镜像里
-  # 还有 alpine 的 apk 包、node 的前端构建——那些必须原生跑。arm64 那条腿
+  # 还有 alpine 的 apk 包、node 的前端构建，那些必须原生跑。arm64 那条腿
   # 因此走 QEMU 模拟，会明显慢一些。
   #
   # 【为什么不推 registry 而是 docker save】issue #73 要求的就是 tarball：
@@ -229,7 +229,7 @@ jobs:
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
       # 三个 target 共用前三层（前端构建、Go 编译、CLI 工具），同一个
-      # builder 的层缓存让它们只在第一次真正构建——不显式开 GHA 缓存是因为
+      # builder 的层缓存让它们只在第一次真正构建，不显式开 GHA 缓存是因为
       # 这里的复用发生在同一个 job 内，跨 job 缓存省下的那点时间不值得多一个
       # 会失效的配置项。
       - name: Build images
@@ -244,7 +244,7 @@ jobs:
           done
 
       # 【镜像一个一个 save 还是三个一起 save】三个一起：docker save 接受
-      # 多个 tag，而分层是共享的——分开 save 会把公共层各存一份。
+      # 多个 tag，而分层是共享的，分开 save 会把公共层各存一份。
       # 直接接 gzip 不落中间文件（那个 tar 有几百 MB）。
       - name: Save images to a tarball
         run: |
@@ -255,18 +255,18 @@ jobs:
             | gzip -6 > "congorag-images-linux-${{ matrix.arch }}.tar.gz"
           ls -lh "congorag-images-linux-${{ matrix.arch }}.tar.gz"
 
-      # 【这一步查什么，不查什么】它**不**再验一次前端产物在不在——那是
+      # 【这一步查什么，不查什么】它**不**再验一次前端产物在不在，那是
       # Dockerfile 里 `RUN test -f apps/api/web/index.html` 的活，而且那一道
       # 在 go build 之前，位置更对。这里查的是另一件事：这个镜像里的二进制
       # 能不能在**目标架构**上真的跑起来。
       #
       # 为什么这件事需要单独查：arm64 那条腿是在 amd64 runner 上用 QEMU 模拟
-      # 构建的，而"构建成功"不代表"跑得起来"——层缓存、binfmt、某个 apk 包
+      # 构建的，而"构建成功"不代表"跑得起来"，层缓存、binfmt、某个 apk 包
       # 装错架构，都会让一个跑不起来的镜像顺利构建完。等用户 docker load 之后
       # 才发现的话，那条报错（exec format error）和他做的事完全联系不上。
       #
       # /healthz 不碰数据库（它是存活探针，不是就绪探针），所以这里给一个
-      # 连不上的 DB URL 也没关系——LoadConfig 只要求它非空。
+      # 连不上的 DB URL 也没关系，LoadConfig 只要求它非空。
       - name: Smoke-test the api image on the target architecture
         run: |
           set -euo pipefail
@@ -317,7 +317,7 @@ jobs:
       # 【这里只做装配，不构建镜像】镜像已经由上面的 matrix 建好了
       #（--images-archive 就是这个意思）。两条路走同一个装配逻辑，
       # 所以 CI 出来的包和本地 `node scripts/startup-package.mjs` 出来的
-      # 结构完全一致——本地验过的包长什么样，用户拿到的就是什么样。
+      # 结构完全一致，本地验过的包长什么样，用户拿到的就是什么样。
       - name: Assemble package
         run: |
           set -euo pipefail
@@ -340,7 +340,7 @@ jobs:
   # 【为什么要"等"】release.mjs 先推 tag、再建 Release（见那个脚本的注释：
   # 那两件事都可能失败，而幂等让重跑能补齐）。tag 推上去的那一刻这个工作流
   # 就被触发了，而 Release 对象可能几秒之后才被创建。构建要几分钟，
-  # 所以正常情况下等不到——但"正常情况下不会发生"和"不会发生"是两回事，
+  # 所以正常情况下等不到，但"正常情况下不会发生"和"不会发生"是两回事，
   # 这个循环就是那几秒的保险。超时之后放弃并报错，不静默地少传文件。
   publish:
     name: Publish assets
@@ -386,7 +386,7 @@ jobs:
           exit 1
 
       # 【为什么这里可以用 gh】本机开发环境没有装 gh（那是 scripts/release.mjs
-      # 不依赖它的原因），但 GitHub 托管的 runner 预装了它——而这一步是
+      # 不依赖它的原因），但 GitHub 托管的 runner 预装了它，而这一步是
       # "把文件挂到 Release 上"，用 curl 手写 multipart 上传只会多出一段
       # 没人愿意维护的代码。
       #

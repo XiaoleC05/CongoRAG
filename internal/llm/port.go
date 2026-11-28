@@ -228,7 +228,7 @@ type UsageRepo interface {
 type UsageByModel struct {
 	ProviderID       uuid.UUID
 	ModelID          uuid.UUID
-	ModelName        string // llm_models.model_id ， 用户在引导页里敲的那个名字
+	ModelName        string // llm_models.model_id，用户在引导页里敲的那个名字
 	Kind             Kind
 	Calls            int64
 	PromptTokens     int64

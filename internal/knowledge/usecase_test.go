@@ -903,7 +903,7 @@ func TestErrorsAreWrappedNotSwallowed(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// CanTransition ， 纯函数，状态迁移表
+// CanTransition，纯函数，状态迁移表
 // ════════════════════════════════════════════════════════════════
 
 func TestStatus_CanTransition(t *testing.T) {
@@ -936,7 +936,7 @@ func TestStatus_CanTransition(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// parseAndChunk ， 纯函数，切分逻辑
+// parseAndChunk，纯函数，切分逻辑
 // ════════════════════════════════════════════════════════════════
 
 func TestParseAndChunk_SplitsOnBlankLines(t *testing.T) {
@@ -995,7 +995,7 @@ func TestParseAndChunk_NormalizesWindowsLineEndings(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// Upload ， 写路径的顺序和事务边界
+// Upload，写路径的顺序和事务边界
 // ════════════════════════════════════════════════════════════════
 
 func TestUpload_Success(t *testing.T) {
@@ -1125,7 +1125,7 @@ func TestUpload_TxFails_FileBecomesOrphan(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// Delete ， 现在要清磁盘了
+// Delete，现在要清磁盘了
 // ════════════════════════════════════════════════════════════════
 
 func TestDelete_SchedulesCleanupForOwnedDocuments(t *testing.T) {
@@ -1158,7 +1158,7 @@ func TestDelete_NoDocuments_SchedulesEmptyCleanup(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// ProcessDocument ， worker 侧的状态机 + 重试安全性
+// ProcessDocument，worker 侧的状态机 + 重试安全性
 //
 // 第三个参数 isLastAttempt 由 worker 按 River 的 job.Attempt/MaxAttempts
 // 算好传进来（见 river.go 的 Work），所以这里用 true/false 直接覆盖两个分支。
@@ -1372,7 +1372,7 @@ func TestProcessDocument_NonUTF8Content_MarksFailed(t *testing.T) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// StartReconciler ， 孤儿对账
+// StartReconciler，孤儿对账
 // ════════════════════════════════════════════════════════════════
 
 func TestStartReconciler_RemovesOnlyOldUnknownFiles(t *testing.T) {

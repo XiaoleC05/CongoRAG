@@ -54,7 +54,7 @@ const residual = (err: unknown) =>
  * 界面引用方案 §2.2 / §2.6 要的是 ChatGPT 式布局：左边一列会话、右边消息区，
  * 且"会话列表为主体"。要做到那个形态有两条路，两条都走不通：
  *
- *   1. 塞进 AppLayout 的侧栏 ， AppLayout.tsx 不在本批次允许改动的文件清单里，
+ *   1. 塞进 AppLayout 的侧栏，AppLayout.tsx 不在本批次允许改动的文件清单里，
  *      而且侧栏现在是"导航 + 主题切换"的固定结构，把可滚动的会话列表塞进
  *      导航组会把知识库/Agent 那两个入口挤下去。
  *   2. 在 `conversations/:id` 外面套一层布局路由（左列表 + 右 <Outlet/>），

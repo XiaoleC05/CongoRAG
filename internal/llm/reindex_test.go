@@ -77,7 +77,7 @@ func TestBootstrap_NothingResetDoesNotRequeue(t *testing.T) {
 	q := &fakeQuerier{
 		columnTypes:  map[string]string{"document_chunks": "halfvec(768)", "memories": "halfvec(768)"},
 		vectorCounts: map[string]int{"document_chunks": 12, "memories": 4},
-		// 没有 foreign 向量、列类型也对 ， 现有向量就是新模型产生的。
+		// 没有 foreign 向量、列类型也对，现有向量就是新模型产生的。
 	}
 	uc := newTestUsecase(repo, &fakeSecretBox{}, reg, q)
 	reindexer := &fakeReindexer{n: 12}

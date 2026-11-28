@@ -75,7 +75,7 @@ flowchart LR
 限流（v6.4.0 起，`internal/platform/ratelimit.go`）：
 
 - 负数/非整数/"速率>0 但 burst=0"都会让 **api 拒绝启动**（四项全校验）。手滑配置不能静默变成"全拒"或"不限"。
-- **容器部署要改 compose，不只是 .env**：仓库自带的两份应用 compose 的 `environment:` 只透传列出的变量（没有 `env_file`）。限流四项、`CONGORAG_RETRIEVAL_DEDUP`、`CONGORAG_MASTER_KEY` 等未列出的项，加进 `.env` **不会**进容器——要在 `apps/api` 的 `environment:` 里加对应行（或给它加 `env_file: .env`），再 `docker compose up -d api`。本地 `make dev` 则直接 export 环境变量。
+- **容器部署要改 compose，不只是 .env**：仓库自带的两份应用 compose 的 `environment:` 只透传列出的变量（没有 `env_file`）。限流四项、`CONGORAG_RETRIEVAL_DEDUP`、`CONGORAG_MASTER_KEY` 等未列出的项，加进 `.env` **不会**进容器，要在 `apps/api` 的 `environment:` 里加对应行（或给它加 `env_file: .env`），再 `docker compose up -d api`。本地 `make dev` 则直接 export 环境变量。
 - 两档桶互相独立；expensive 关闭时昂贵端点回落 general；两档都 0 时 /api/ 不限流。
 - 只对 `/api/` 前缀生效。静态资源、SPA 路由、/healthz、/readyz 不计入。
 - 计数在**进程内存**，重启清零；不支持多副本。
@@ -287,7 +287,7 @@ docker run --rm -v congorag_congorag-data:/data:ro -v "$PWD":/backup \
 | --- | --- | --- | --- |
 | 页面/接口普遍失败，/readyz 503 `unavailable` | `docker compose ps postgres`/logs、api 日志 `readiness probe failed`、`pg_isready`、`CONGORAG_DB_URL` | postgres 不健康或连接串错（容器里写 127.0.0.1 是常见错） | 修 postgres/卷；确认用服务名 postgres；数据库恢复后 /readyz 自动转 200，无需重启 api |
 | 聊天/写作/翻译 502 `upstream_llm_error`（REST 或 SSE error 帧） | api 日志 `request failed`/`send message failed` 的 error 链；设置页 providers/models | Key 失效、余额/配额、base URL 错、模型名不存在、代理不通 | 设置页更新 Key/模型；用 curl 直接打 provider /models 排除网络；配置读库，修好无需重启。**区分**：应用 429 是 `type=rate_limited`+Retry-After；provider 429 归成 `upstream_llm_error` |
-| 429 `rate_limited` + Retry-After | 响应体（中间件当前**不打日志**）、是否同一 client key、反代 XFF 是否覆盖 | 超过 general/expensive 档；或 XFF 追加式透传导致限流键不对 | 等 N 秒；误伤就调大 `CONGORAG_RATE_LIMIT_*`——**容器部署要改 compose 的 api `environment:`（见 §2 的说明，只改 .env 不会传进容器）**，本地 dev 直接 export；计数在内存、重启清零；紧急可先设 0；同时修反代 XFF |
+| 429 `rate_limited` + Retry-After | 响应体（中间件当前**不打日志**）、是否同一 client key、反代 XFF 是否覆盖 | 超过 general/expensive 档；或 XFF 追加式透传导致限流键不对 | 等 N 秒；误伤就调大 `CONGORAG_RATE_LIMIT_*`，**容器部署要改 compose 的 api `environment:`（见 §2 的说明，只改 .env 不会传进容器）**，本地 dev 直接 export；计数在内存、重启清零；紧急可先设 0；同时修反代 XFF |
 | 磁盘满：上传 500、文档 failed、postgres 报 `No space left on device` | 宿主机 `df -h`、`docker system df`、各容器日志 | `pgdata`/`congorag-data` 所在盘满，或镜像/日志占满 | 扩盘/迁移卷；清无用旧镜像与悬空卷（**不要 down -v**）；绝不要删 master.key |
 | SSE 到一半断流（浏览器 `ERR_INCOMPLETE_CHUNKED_ENCODING`，无 done 帧），服务端日志正常 | 反代 error log（nginx `upstream timed out`）、`proxy_buffering`/`proxy_read_timeout`、服务端心跳是否 15s 一条 | 反代缓冲/超时掐了长连接；或网络中断 | 按 §4 改反代后 reload；客户端刷新后用 `GET /conversations/{id}/events?after_event_id=N` 或带 `Idempotency-Key` 重发补事件 |
 | 文档一直 `queued`/`processing`，或 worker 报错 | `docker compose logs -f worker`、文档状态、`SELECT state, kind, count(*) FROM river_job GROUP BY state, kind;`（字段以本地 River 版本为准） | worker 没起/挂了 → 全 queued；PDF sidecar 不通或 URL 空 → pdf failed；模型未配/配额不足 → embedding 失败重试；单文档超 30 分钟 → 超时 | 先修根因，再重新索引：界面「重新索引」或 `POST /api/v1/documents/{id}/reindex`、`POST /api/v1/knowledge-bases/{id}/reindex`（202，真正干活的是 worker）。最后一次 attempt 失败才落 failed |

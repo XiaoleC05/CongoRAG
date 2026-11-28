@@ -1,4 +1,4 @@
-# CongoRAG 启动包 —— docker compose 一键部署（issue #73）
+# CongoRAG 启动包，docker compose 一键部署（issue #73）
 #
 # 【它和 deployments/docker/docker-compose.yml 是两个东西，别拿错】
 #   · deployments/docker/docker-compose.yml  ← 开发期依赖服务，**只有 postgres**，
@@ -31,7 +31,7 @@ services:
     environment:
       POSTGRES_USER: postgres
       # 默认值和 .env.example 里的是同一个。改了 .env 里的这个值之后，
-      # **已经初始化过的卷不会跟着变**——POSTGRES_PASSWORD 只在首次初始化
+      # **已经初始化过的卷不会跟着变**，POSTGRES_PASSWORD 只在首次初始化
       # 数据目录时生效。要改密码得进容器 ALTER USER，别指望重启。
       POSTGRES_PASSWORD: ${CONGORAG_PG_PASSWORD:-congorag}
       POSTGRES_DB: congorag
@@ -40,11 +40,11 @@ services:
       # 【路径是 /var/lib/postgresql，不是 .../data】PG 18 把 PGDATA 改成了
       # /var/lib/postgresql/18/docker，所以要挂它的上一级。挂到旧的 .../data
       # 路径时，全新安装不报错，但真正的 PGDATA 会被镜像声明的 VOLUME 落到
-      # 一个匿名卷里——数据不在你以为的地方。理由与开发期那份逐字相同。
+      # 一个匿名卷里，数据不在你以为的地方。理由与开发期那份逐字相同。
       - pgdata:/var/lib/postgresql
 
     # 【这个端口是给人排障用的，不是必需的】给成 127.0.0.1 前缀是刻意的：
-    # 写成 "5432:5432" 会绑 0.0.0.0，把数据库暴露给整个局域网——而这是
+    # 写成 "5432:5432" 会绑 0.0.0.0，把数据库暴露给整个局域网，而这是
     # 方案 §1 的安全基线明确不要的。不需要从宿主机连库的话，整段删掉更干净。
     ports:
       - "127.0.0.1:${CONGORAG_PG_PORT:-5432}:5432"
@@ -65,7 +65,7 @@ services:
   # service_completed_successfully）。`docker compose up -d` 会把它跑一遍、
   # 停留在 Exited(0) 状态，这是正常的，不是崩溃。
   #
-  # 【升级时单独调用它】`docker compose run --rm migrate` —— issue #74 的
+  # 【升级时单独调用它】`docker compose run --rm migrate`，issue #74 的
   # 升级脚本靠的就是"备份成功才跑这一条"，顺序由脚本保证，不由 compose 保证。
   migrate:
     image: congorag-migrate:${CONGORAG_VERSION:?CONGORAG_VERSION 没有设——见 .env.example}
@@ -97,7 +97,7 @@ services:
       # 这是刻意的安全选择（那边的注释：绑 0.0.0.0 会把端口对局域网打开，
       # 而安全性不该全压在一个中间件上）。
       #
-      # 但在容器里，那个默认值意味着"只监听容器自己的回环"——宿主机的
+      # 但在容器里，那个默认值意味着"只监听容器自己的回环"，宿主机的
       # 端口映射（下面的 3210:3210）**转发不进来**。表现是：
       #   · 容器正常启动；
       #   · 日志照常打印 `listening addr=127.0.0.1:3210`，没有任何报错；
@@ -125,7 +125,7 @@ services:
       CONGORAG_RATE_LIMIT_LLM_BURST: ${CONGORAG_RATE_LIMIT_LLM_BURST:-8}
 
     ports:
-      # 只绑宿主机回环。局域网上的其他机器连不进来——方案 §1 的安全基线。
+      # 只绑宿主机回环。局域网上的其他机器连不进来，方案 §1 的安全基线。
       # 写成 "3210:3210" 会绑 0.0.0.0，那才是暴露。
       - "127.0.0.1:${CONGORAG_PORT:-3210}:3210"
 
@@ -133,7 +133,7 @@ services:
       # 【原始文件 + 主密钥 + tiktoken 缓存三样都在这里】
       # 三者必须待在同一个卷里：主密钥丢了的话，库里那些用它加密的
       # provider api key 全部作废，用户得重新配一遍所有模型。
-      # 备份时这个卷和数据库要一起备（issue #74）——只备数据库会导致
+      # 备份时这个卷和数据库要一起备（issue #74），只备数据库会导致
       # 文档记录和 data/documents 里的原始文件对不上。
       - congorag-data:/data
       # 【没有挂 apps/api/web】界面是 go:embed 在**编译期**嵌进 api 二进制的，
@@ -152,7 +152,7 @@ services:
   #
   # 【它没有 ports、没有 healthcheck】worker 不提供 HTTP，是 River 的消费端
   # （文档处理：parse → chunk → embed → index，加上孤儿文件对账）。
-  # 起不起它不影响 api 能不能跑，只影响"上传的文档会不会被处理"——
+  # 起不起它不影响 api 能不能跑，只影响"上传的文档会不会被处理"，
   # 所以它和一个不健康的容器长得像，但它只要在消费就是健康的。
   worker:
     image: congorag-worker:${CONGORAG_VERSION:?CONGORAG_VERSION 没有设——见 .env.example}
@@ -177,7 +177,7 @@ services:
 
 volumes:
   # 命名卷。`docker compose down` 默认保留（不加 -v 就不会删），
-  # 所以数据能活过容器重建——这条也是升级流程的前提。
+  # 所以数据能活过容器重建，这条也是升级流程的前提。
   pgdata:
   # 原始文件 / 主密钥 / tiktoken 缓存。升级时它必须和 pgdata 一起备份。
   congorag-data:

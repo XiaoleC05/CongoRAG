@@ -346,7 +346,7 @@ func TestPgIdempotencyStore_ReserveAndHit(t *testing.T) {
 // 【这条测试的形状就是当初漏掉它的原因】同一个效果会被算两次：
 //
 //	执行工具时，参数来自 Eino 的事件，是**原始字节**
-//	恢复时    ，参数从 `agent_run_steps.tool_args` 读回来，而那是 **jsonb**
+//	恢复时，参数从 `agent_run_steps.tool_args` 读回来，而那是 **jsonb**
 //	             （Postgres 会重写它：冒号/逗号后加空格、键按长度重排）
 //
 // 早先 `EffectKey` 直接哈希原始字节，于是两侧算出的键必然不同，

@@ -1,6 +1,6 @@
 -- 幂等键重放（issue #37）。
 --
--- idempotency_keys 这张表 0003 就建好了，但一直没有写入者——全仓没有任何
+-- idempotency_keys 这张表 0003 就建好了，但一直没有写入者，全仓没有任何
 -- INSERT 语句，表是空的。这一条把它接上。
 --
 -- ── 为什么补 first_event_id ────────────────────────────────────
@@ -19,7 +19,7 @@ ALTER TABLE idempotency_keys ADD COLUMN first_event_id bigint NOT NULL DEFAULT 0
 
 -- ── 为什么补 request_fingerprint ───────────────────────────────
 -- 请求正文的 sha256 十六进制。同一个键配不同的正文时必须报错，而不是把
--- 上一轮的回答重放给用户——否则用户新敲的那句话既没落库、也不会报错，
+-- 上一轮的回答重放给用户，否则用户新敲的那句话既没落库、也不会报错，
 -- 界面上只是旧答案又出现了一遍。这与本项目最忌讳的那类「静默丢数据」
 -- 是同一个形状。
 ALTER TABLE idempotency_keys ADD COLUMN request_fingerprint text NOT NULL DEFAULT '';

@@ -23,7 +23,7 @@ type Config struct {
 	// 【还没有任何 compose 覆盖它】现在的 deployments/docker/docker-compose.yml
 	// 里只有 postgres 一个服务，api 跑在宿主机上，回环默认值正好。
 	// 将来写交付期 compose（api 进容器）时必须显式设
-	// CONGORAG_LISTEN_ADDR=0.0.0.0:3210 ， 容器内绑回环的话，
+	// CONGORAG_LISTEN_ADDR=0.0.0.0:3210，容器内绑回环的话，
 	// 宿主机的端口映射转发不进来，表现是连接被拒绝。
 	//
 	// 【为什么没有 CONGORAG_PORT 字段】那个变量属于**交付期的 compose**

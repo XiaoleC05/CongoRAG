@@ -5478,7 +5478,7 @@
     0.5061
    ],
    "type": "reference",
-   "text": "[24]David McClosky, Eugene Charniak, and Mark Johnson. Effective self-training for parsing. In Proceedingsof theHumanLanguageTechnologyConferenceof theNAACL,MainConference， pages 152-159. ACL, June 2006.",
+   "text": "[24]David McClosky, Eugene Charniak, and Mark Johnson. Effective self-training for parsing. In Proceedingsof theHumanLanguageTechnologyConferenceof theNAACL,MainConference，pages 152-159. ACL, June 2006.",
    "section_path": [
     "References"
    ]
@@ -8218,7 +8218,7 @@
   },
   {
    "ref_no": 24,
-   "raw": "[24]David McClosky, Eugene Charniak, and Mark Johnson. Effective self-training for parsing. In Proceedingsof theHumanLanguageTechnologyConferenceof theNAACL,MainConference， pages 152-159. ACL, June 2006.",
+   "raw": "[24]David McClosky, Eugene Charniak, and Mark Johnson. Effective self-training for parsing. In Proceedingsof theHumanLanguageTechnologyConferenceof theNAACL,MainConference，pages 152-159. ACL, June 2006.",
    "page": 11
   },
   {

@@ -13,7 +13,7 @@
 #   1. api 和 worker 都要等迁移完成，放在 api 里的结果是 worker 先起来、
 #      撞上还不存在的表（river_job），然后开始刷错误日志；
 #   2. 升级时"备份成功才迁移"这条顺序（issue #74）需要一个**独立可寻址的
-#      步骤**——`docker compose run --rm migrate` 就是它。挤在 api 的启动
+#      步骤**。`docker compose run --rm migrate` 就是它。挤在 api 的启动
 #      路径里的话，升级脚本只能靠"起 api 然后祈祷"。
 #
 # 【为什么不存在"迁移失败时跳过"的分支】set -e 让任何一条失败即以非零退出，
@@ -21,7 +21,7 @@
 # 不会启动。这是刻意的：迁移失败还继续起服务，等于让应用对着半截 schema 跑。
 #
 # 【两条命令都要跑，缺一不可】业务表由 golang-migrate 管（migrations/ 目录，
-# 这个镜像里在 /migrations），River 自己的队列表由 river CLI 管——river 的
+# 这个镜像里在 /migrations），River 自己的队列表由 river CLI 管，river 的
 # 迁移文件嵌在它自己的二进制里，所以那一行没有路径参数。两套系统互相不知道
 # 对方存在（见 Makefile 里同名的注释）。少跑一套的表现是 worker 起来后一直报
 # `relation "river_job" does not exist`。

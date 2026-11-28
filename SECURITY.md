@@ -25,7 +25,7 @@ CongoRAG 默认只监听 `127.0.0.1`，没有登录和权限系统。把 API 直
 | --- | --- | --- |
 | 监听边界 | 默认只绑回环；`OriginCheck` 校验 Host 头与 Origin 头，拒绝 DNS rebinding 与跨站请求 | `internal/platform/middleware.go` |
 | 安全响应头 | `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: no-referrer`、`Permissions-Policy`、`Cross-Origin-Opener-Policy`、CSP（`frame-ancestors 'none'`、`script-src 'self'`、`worker-src 'self' blob:`） | `internal/platform/security.go` |
-| 限流 | 两档令牌桶：general 240/min（burst 60）覆盖全部 `/api/`；expensive 30/min（burst 8）覆盖 14 个会调模型/embedding 或触发大规模重索引的 POST（含 `POST /knowledge-bases/{id}/search`）。静态资源、SPA 页面与健康检查**不计数**——否则打开一次页面就会吃掉配额。超限返回 429 `rate_limited` + `Retry-After` | `internal/platform/ratelimit.go` |
+| 限流 | 两档令牌桶：general 240/min（burst 60）覆盖全部 `/api/`；expensive 30/min（burst 8）覆盖 14 个会调模型/embedding 或触发大规模重索引的 POST（含 `POST /knowledge-bases/{id}/search`）。静态资源、SPA 页面与健康检查**不计数**，否则打开一次页面就会吃掉配额。超限返回 429 `rate_limited` + `Retry-After` | `internal/platform/ratelimit.go` |
 | 上传 | 扩展名白名单 + **内容嗅探**（PDF 必须 `%PDF-`、文本必须无 NUL 且是合法 UTF-8）+ 文件名净化（去路径、去控制字符）+ 请求体上限（默认 32 MiB） | `internal/knowledge/upload_validation.go`、`handler_knowledge.go` |
 | 流式连接 | SSE 空闲 15s 发一条 `: keep-alive` 注释帧（客户端按规范忽略），避免反代掐断长任务；所有写帧入口共用一把锁，防止心跳与事件交错 | `apps/api/internal/api/sse.go` |
 | 前端请求 | 非流式请求 120s 超时（连接假死不会让界面永远转圈）；流式请求单独处理，不受影响 | `packages/api-client/index.ts` |
@@ -41,7 +41,7 @@ CongoRAG 默认只监听 `127.0.0.1`，没有登录和权限系统。把 API 直
 | `CONGORAG_RATE_LIMIT_LLM_PER_MINUTE` | 30 | expensive 档每分钟令牌数；0 关闭 |
 | `CONGORAG_RATE_LIMIT_LLM_BURST` | 8 | expensive 档桶容量 |
 
-非法值（负数、开启档位但 burst 为 0）会让进程**拒绝启动**——限流是防线，配置错了不能静默失效。
+非法值（负数、开启档位但 burst 为 0）会让进程**拒绝启动**，限流是防线，配置错了不能静默失效。
 
 客户端识别：直连时按 `RemoteAddr`；当 `RemoteAddr` 是回环地址（生产 nginx 反代场景）时取 `X-Forwarded-For` 第一跳。**不盲信** XFF：外部请求如果伪造它，来源地址不是回环，XFF 会被忽略。
 

@@ -6,7 +6,7 @@
 
 -- ── 工具目录 ────────────────────────────────────────────────────
 -- 【为什么是种子数据表,不是纯 Go 常量】创建 Agent 的表单要展示"当前
--- 有哪些工具可选"——这件事如果只活在 Go 代码里,前端没有端点可查。
+-- 有哪些工具可选"，这件事如果只活在 Go 代码里,前端没有端点可查。
 -- 真正的工具实现（Invoke 那部分）仍然是 Go 代码（internal/agent/tool_*.go），
 -- 这张表只是"目录"，不是"实现"。
 CREATE TABLE tools (
@@ -24,7 +24,7 @@ INSERT INTO tools (name, description, side_effect_level) VALUES
 -- ── Agent 本体 ──────────────────────────────────────────────────
 -- 【tool_names 是数组列,不是 agent_tools junction 表】v1.0 的工具集
 -- 很小（3 个），Agent 对工具的选择是"这几个名字里选几个"，用数组列
--- 存被选中的工具名，比多一张纯粹为了多对多关系存在的表更直接——
+-- 存被选中的工具名，比多一张纯粹为了多对多关系存在的表更直接，
 -- 这个规模下建 junction 表的收益（比如查"哪些 Agent 用了这个工具"）
 -- 目前没有任何调用点需要。
 CREATE TABLE agents (
@@ -39,13 +39,13 @@ CREATE TABLE agents (
 
 -- ── 执行记录 ────────────────────────────────────────────────────
 -- 【没有 message_id 列】代码架构设计 §5.10 的 Run 结构体原稿带一个
--- MessageID字段,隐含"每次 Agent 执行都从一条会话消息触发"的假设——
+-- MessageID字段,隐含"每次 Agent 执行都从一条会话消息触发"的假设，
 -- 但这一轮的契约是独立的 POST /agents/{id}/runs,不经过 conversation
 -- 包,没有对应的消息可挂。Agent 执行嵌入聊天流程是本轮范围之外的整合,
 -- 这里不为一个不存在的调用点造一个用不上的外键。
 --
 -- state_snapshot / state_schema_version 这一轮就写(每步执行完更新),
--- 但读它的 Resume 入口是 M4-C 才做——见 internal/agent/port.go 的
+-- 但读它的 Resume 入口是 M4-C 才做，见 internal/agent/port.go 的
 -- CheckpointStore 注释。
 CREATE TABLE agent_runs (
     id                   uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -64,7 +64,7 @@ CREATE INDEX agent_runs_agent_id_idx ON agent_runs (agent_id);
 
 -- ── 执行步骤 ────────────────────────────────────────────────────
 -- type 只有两种:llm(模型生成这一轮的输出/工具调用请求)、
--- tool(某一次工具调用的执行)。status 五态,没有 cancelled——
+-- tool(某一次工具调用的执行)。status 五态,没有 cancelled，
 -- 取消这个动作发生在 run 维度,不是某一步自己被取消
 -- （代码架构设计 §5.10 原话:"cancelled 在 run 上,不在 step 上"）。
 CREATE TABLE agent_run_steps (

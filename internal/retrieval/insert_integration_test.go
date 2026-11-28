@@ -36,7 +36,7 @@ import (
 // requireTestDB 拿一个连上真库的池，并**把向量列设成本包假 embedder 的维度**。
 //
 // 【为什么必须自己设，不能假设列的现状】internal/llm 的集成测试会把
-// document_chunks.embedding ALTER 成 halfvec(768) ， 那个文件自己记着这条
+// document_chunks.embedding ALTER 成 halfvec(768)，那个文件自己记着这条
 // 全局副作用（"会动全局 schema，且这个副作用曾经真的咬过一次"）。而本包的
 // cappedEmbedder 返回的是 1 维向量（见 usecase_test.go 的 Dim()）。
 //

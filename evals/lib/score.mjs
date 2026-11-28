@@ -1,4 +1,4 @@
-// score.mjs ， eval 的"打分"层：SSE 帧解析 + 全部指标计算。
+// score.mjs，eval 的"打分"层：SSE 帧解析 + 全部指标计算。
 //
 // 这个文件里没有一行 IO：输入是已经收到的帧和文本，输出是数字。这样做的
 // 直接好处是 CI 只需要跑这一层的单测（用手写的 .sse fixture 当输入），
@@ -317,8 +317,8 @@ function metric(block, value, direction, numerator, denominator) {
 // summarise 把一批单题记录折成指标表。
 //
 // 分成两个 block：
-//   retrieval ， 确定性的，只跟语料、embedding 模型、检索参数有关
-//   generation ， 随机的，跟模型的采样有关
+//   retrieval，确定性的，只跟语料、embedding 模型、检索参数有关
+//   generation，随机的，跟模型的采样有关
 // 外加 block: "info" 的几条上下文数字，它们不参与好坏判断。
 export function summarise(records, opts = {}) {
   const kValues = opts.kValues ?? DEFAULT_K_VALUES;

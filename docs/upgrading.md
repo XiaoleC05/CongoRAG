@@ -46,7 +46,7 @@ docker load -i images/congorag-images-linux-amd64.tar.gz
 ### 3. 把 compose 与脚本更新到新包的版本
 
 用新包里的 `docker-compose.yml`、`upgrade.mjs`、`rollback.mjs` 覆盖旧的。
-**`.env` 不要覆盖**——那是你配的东西。新版本新增了环境变量的话，
+**`.env` 不要覆盖**，那是你配的东西。新版本新增了环境变量的话，
 `.env.example` 里会有，对照着补（脚本读不到某个变量时会告诉你）。
 
 > 仓库里跑的话，这几样就是 `deployments/startup/docker-compose.yml` 和
@@ -113,7 +113,7 @@ node rollback.mjs --dir . --yes              # 真的回滚
 
 | # | 做什么 | 只做一半会怎样 |
 | --- | --- | --- |
-| 1 | 还原数据库（DROP + CREATE + pg_restore） | —— |
+| 1 | 还原数据库（DROP + CREATE + pg_restore） | ， |
 | 2 | 清空数据卷并解包回去 | 只还原数据库 → 文档记录指向已经不存在的原始文件 |
 | 3 | 把 `.env` 的 `CONGORAG_VERSION` 改回备份时那个号，重启 | 只退镜像 → 旧二进制对着新 schema |
 
@@ -125,11 +125,11 @@ node rollback.mjs --dir . --yes              # 真的回滚
 
 `backups/<时间戳>/` 下的三样：
 
-- `database.dump` —— `pg_dump -Fc` 的自定义格式。带完整性校验、压缩过，
+- `database.dump` ， `pg_dump -Fc` 的自定义格式。带完整性校验、压缩过，
   用 `pg_restore -l` 可以列出内容而不能直接看文本。**向量和分块都在这里。**
-- `data-volume.tar.gz` —— 整个 `/data` 卷：`documents/`（原始文件）、
+- `data-volume.tar.gz` ， 整个 `/data` 卷：`documents/`（原始文件）、
   `master.key`、`tiktoken-cache/`。
-- `manifest.json` —— 上面两个文件的 sha256 与大小、备份时的版本、卷名、
+- `manifest.json` ， 上面两个文件的 sha256 与大小、备份时的版本、卷名、
   容器名。**回滚脚本读它**，所以别单独删它。
 
 ### 为什么备份的是整个卷，而不是只备份 `data/documents`
@@ -182,4 +182,4 @@ docker compose up -d --wait
 | 升级后聊天整条 500 | 迁移没跑完。`docker compose run --rm migrate` 再跑一次（幂等） |
 | `database congorag is being accessed by other users` | 还有连接连着库。`docker compose stop api worker`，必要时连带掐掉自己开的 psql |
 | api 容器起来了但外面连不进来 | `docker-compose.yml` 里 `CONGORAG_LISTEN_ADDR` 是不是 `0.0.0.0:3210`（见启动包的 README） |
-| 每个模型都报认证失败 | 数据卷里的主密钥和数据库对不上——多半是只还原了数据库没还原卷 |
+| 每个模型都报认证失败 | 数据卷里的主密钥和数据库对不上，多半是只还原了数据库没还原卷 |

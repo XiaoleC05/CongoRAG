@@ -192,7 +192,7 @@ B/op 191,001 → 48,664（−74.5%）、allocs/op 3,354 → 22（−99.3%）。
 - **结构校验 `Validate`**：用 `go test -overlay` 注入变异体（不改仓库），验证 8 类错误都能被抓到：
   Active 指错版本、模板占位符未声明，变量声明但模板未用、key 重名，缺代码位置、版本号不连续，
   缺变更原因、空 key。干净注册表通过。api 启动装配处调用它，失败拒绝启动。
-- **`/prompts` 数据完整性**：overlay 注入的 handler 探针验证——17 条全量、chat.system 两个历史版本
+- **`/prompts` 数据完整性**：overlay 注入的 handler 探针验证，17 条全量、chat.system 两个历史版本
   齐全、采样参数（translate 0.1 / writing 0.3）与指标（grounding.valid, n=2）正确透传、
   变量与代码位置存在、activeVersion 指向最后一版；每个版本哈希与 `prompt.Catalog()` 一致。
   另外核对 19 条 `codeRefs` 的 file 存在且 symbol 能在该文件里找到（19/19）。
@@ -261,5 +261,5 @@ R2 的本机可验证部分**通过**（§3 全绿、§7 门禁通过，§9 的�
   取值范围；属于契约打磨，建议随 R3 契约加固一起做。
 - benchmark 无自动门禁、bundle-check 未接进 CI、覆盖率无门禁、Playwright 仍是外部冒烟脚本。
   按计划由 R4/R5 接手。
-- 32 条集成测试、`-race`、契约测试、镜像/迁移只能 CI —— 见 §10，R2 不对此下结论。
-- `evals/baseline.json` 仍是占位（真实评测需要模型服务）—— 见 `evals/README.md`。
+- 32 条集成测试、`-race`、契约测试、镜像/迁移只能 CI ， 见 §10，R2 不对此下结论。
+- `evals/baseline.json` 仍是占位（真实评测需要模型服务）， 见 `evals/README.md`。

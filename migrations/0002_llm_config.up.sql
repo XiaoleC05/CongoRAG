@@ -4,7 +4,7 @@
 --   llm_providers   一个厂商接入（Base URL + 加密后的 Key）
 --   llm_models      挂在某个 provider 下的一个模型（chat 或 embedding）
 --
--- 这一步不 ALTER document_chunks / memories 的 embedding 列——
+-- 这一步不 ALTER document_chunks / memories 的 embedding 列，
 -- 那是探测出真实维度 N 之后才做的事（代码架构设计 §5.2 的 BootstrapEmbedding），
 -- 迁移只管建表，不管探测。
 
@@ -34,7 +34,7 @@ CREATE TABLE llm_providers (
 --
 -- embedding_dim 只对 kind = 'embedding' 的行有意义，默认 0 表示"还没探测"。
 -- 【这是维度的唯一存放处】document_chunks / memories 的 embedding 列本身会被
--- ALTER 成 halfvec(N)，维度已经在列类型里了，行内再存一次是冗余——
+-- ALTER 成 halfvec(N)，维度已经在列类型里了，行内再存一次是冗余，
 -- 这里的 embedding_dim 记的是"探测结果"这个事实，不是给检索用的。
 CREATE TABLE llm_models (
     id                uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -49,7 +49,7 @@ CREATE TABLE llm_models (
     embedding_dim     int         NOT NULL DEFAULT 0,
     created_at        timestamptz NOT NULL DEFAULT now(),
 
-    -- kind 只有两个合法值，数据库层面挡住第三种——
+    -- kind 只有两个合法值，数据库层面挡住第三种，
     -- 应用层校验漏了的话，这一条兜底。
     CONSTRAINT llm_models_kind_check CHECK (kind IN ('chat', 'embedding'))
 );

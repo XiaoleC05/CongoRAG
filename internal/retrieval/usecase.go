@@ -354,7 +354,7 @@ func (u *Usecase) DeleteByDocument(ctx context.Context, q platform.Querier, docI
 
 // activeEmbeddingModel 找出当前配置的 embedding 模型。
 //
-// "当前"的定义、为什么选"最近创建的" ， 见 llm.LatestByKind 的注释，
+// "当前"的定义、为什么选"最近创建的"，见 llm.LatestByKind 的注释，
 // 那才是这条判据唯一的定义处，这里不重复。
 func (u *Usecase) activeEmbeddingModel(ctx context.Context, q platform.Querier) (*llm.Model, error) {
 	models, err := u.llmRepo.ListModels(ctx, q)

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// compare_baselines.mjs ， 同一份评测集上的对照实验。
+// compare_baselines.mjs，同一份评测集上的对照实验。
 //
 // 【它回答的问题】evals/run_eval.mjs 给的是"CongoRAG 这个产品"的分数。一个
 // 分数单独存在没有意义：0.9 是好还是不好，取决于"什么都不做"能拿多少。这个

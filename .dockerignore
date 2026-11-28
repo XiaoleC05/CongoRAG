@@ -3,15 +3,15 @@
 # 【这个文件不是可选的】Dockerfile 里有 `COPY web ./web` 和 `COPY . .`，
 # 而这两个目录里在开发机上存在一批**绝不能进镜像**的东西：
 #
-#   · web/node_modules、packages/*/node_modules —— pnpm 装的是 Windows 平台的
+#   · web/node_modules、packages/*/node_modules，pnpm 装的是 Windows 平台的
 #     链接与二进制。它们进了镜像会盖掉容器里刚 install 出来的那份，
 #     表现为 vite 报一个和代码无关的模块解析错误。而且它有几万个文件，
 #     每次构建都要先打包上传给 Docker 守护进程。
-#   · .git —— 一个几百 MB 的历史，镜像里用不到。
-#   · data/ —— 开发库的原始文档与**主密钥**。主密钥进镜像等于把开发机上
+#   · .git，一个几百 MB 的历史，镜像里用不到。
+#   · data/，开发库的原始文档与**主密钥**。主密钥进镜像等于把开发机上
 #     加密过的那些 api key 一起发了出去。
-#   · helperDoc/ —— 本地设计文档，本来就在 .gitignore 里。
-#   · extract-verify.exe —— 41 MB 的调试产物。
+#   · helperDoc/，本地设计文档，本来就在 .gitignore 里。
+#   · extract-verify.exe，41 MB 的调试产物。
 #
 # 【排除的是"构建不需要的"，不是"敏感的"】哪怕只是慢一点也该排掉：
 # 构建上下文是被完整打包发给守护进程的，几万个 node_modules 文件会让

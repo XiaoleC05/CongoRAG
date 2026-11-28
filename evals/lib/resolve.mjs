@@ -1,4 +1,4 @@
-// resolve.mjs ， eval 的"真相校对"层：把数据集里的人写锚点，落到语料的具体文件上。
+// resolve.mjs，eval 的"真相校对"层：把数据集里的人写锚点，落到语料的具体文件上。
 //
 // 【为什么锚点不是 chunk_id】分块的 id 是每行 uuid.New() 现生成的
 // （internal/retrieval/postgres.go），而重建索引走的是"先删后插"

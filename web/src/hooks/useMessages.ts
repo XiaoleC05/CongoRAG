@@ -143,8 +143,8 @@ export type TurnSource = { messageId: string; kind: 'retry' | 'regenerate' }
  * 【重试 / 重新生成走的是同一条 POST】契约里没有"重新生成这一轮"的端点
  * （只有 POST /conversations/{id}/messages），所以两者都是"把同一句提问
  * 再发一次"。这有两个后果，都写在代码里而不是留给用户猜：
- *   1. 旧回答留在会话里 ， 前端标出「已被重新生成」，不假装它没存在过；
- *   2. 后端会为这次重发再写一条用户消息 ， 界面上因此会出现两条同样的
+ *   1. 旧回答留在会话里，前端标出「已被重新生成」，不假装它没存在过；
+ *   2. 后端会为这次重发再写一条用户消息，界面上因此会出现两条同样的
  *      提问，那正是"保留为一条分支"的字面样子。
  */
 export function useSendMessage(conversationId: string) {
