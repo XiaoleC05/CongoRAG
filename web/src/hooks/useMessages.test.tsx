@@ -23,7 +23,7 @@ const getMock = api.GET as unknown as Mock
 
 const CONVERSATION_ID = 'c-1'
 
-/** 后端在 error 帧之前已经把用户这条消息落库了——重新拉取应该能拿到它。 */
+/** 后端在 error 帧之前已经把用户这条消息落库了，重新拉取应该能拿到它。 */
 const persistedUserMessage: Message = {
   id: '22222222-2222-4222-8222-222222222222',
   conversationId: CONVERSATION_ID,
@@ -72,7 +72,7 @@ function renderChat(queryClient: QueryClient) {
 }
 
 // 分页（issue #45）之后缓存形状是 {pages, pageParams}，每一页是
-// {items, nextCursor}。读的时候摊平——断言仍然只看「消息数组」这一件事。
+// {items, nextCursor}。读的时候摊平，断言仍然只看「消息数组」这一件事。
 function cachedMessages(queryClient: QueryClient) {
   const data = queryClient.getQueryData<InfiniteData<Page<Message>>>(messagesKey(CONVERSATION_ID))
   return data ? data.pages.flatMap((page) => page.items) : []
@@ -106,7 +106,7 @@ describe('useSendMessage', () => {
   })
 
   // 回归：error 帧之后后端已经把用户消息落库（只把 assistant 那条标 failed），
-  // 修复前只有 done 分支作废缓存，失败路径永不重取——界面只剩一句"生成失败"，
+  // 修复前只有 done 分支作废缓存，失败路径永不重取，界面只剩一句"生成失败"，
   // 用户刚说过的话在屏幕上凭空消失、在库里却存在。
   it('生成失败也要作废消息缓存，重新拉取后用户那条消息仍在', async () => {
     let persisted: Message[] = []
@@ -115,7 +115,7 @@ describe('useSendMessage', () => {
     )
     vi.mocked(streamChat).mockImplementation(async (_id, _text, _key, callbacks) => {
       // 模拟后端：先落库用户消息，再发 error 帧。
-      // 那一帧没有 id——它对应的失败发生在"分配 event_id"之前，
+      // 那一帧没有 id，它对应的失败发生在"分配 event_id"之前，
       // 正是 ADR-005 说的那条路径。
       persisted = [persistedUserMessage]
       callbacks.onEvent({
@@ -142,13 +142,13 @@ describe('useSendMessage', () => {
   })
 
   // 幂等键（issue #37）：每一次 send 都要带一个非空的键，且两次 send 的键
-  // 必须不同——键写死的话，第二次提问会命中第一次的记录，服务端不生成新
+  // 必须不同，键写死的话，第二次提问会命中第一次的记录，服务端不生成新
   // 回答、直接把上一轮的答案补发回来，用户看到的是"发了消息但答案没变"。
   //
   // 【两次发送要一次一次来，不能并发】hook 里加了一道"同时只允许一条流"的
   // 闸（issue #90 的防重复触发）：两条流并发会共用同一份 streamingContent /
   // isStreaming，互相覆盖之后界面只是"答案看起来串了"，不报错。原来这条
-  // 用例在同一个 act 里连发两次，第二次现在会被那道闸挡掉——所以改成
+  // 用例在同一个 act 里连发两次，第二次现在会被那道闸挡掉，所以改成
   // 前一次结束之后再发下一条。断言本身一个字没动。
   it('每次发送都带一个新的、非空的幂等键', async () => {
     getMock.mockResolvedValue({ data: { items: [], nextCursor: null }, error: undefined })
@@ -196,7 +196,7 @@ describe('useSendMessage', () => {
   // 回归（issue #101）：页是按「越往后越旧」加载的，pages[0] 才是最新那页
   // （见 lib/pagination.ts 的 flattenPagesChronologically）。翻过历史之后再
   // 发消息，往 pages 数组末尾追加会让摊平出来的提问落在聊天记录的**中间**
-  // ——屏幕上什么都没多出来，而下面的回答照常在涨。
+  // 屏幕上什么都没多出来，而下面的回答照常在涨。
   it('翻过历史之后，乐观消息仍然落在聊天记录的最末尾', async () => {
     // 后台重取一直不落地：这条用例要看的正是"重取之前"缓存里的样子。
     getMock.mockImplementation(() => new Promise(() => {}))
@@ -238,7 +238,7 @@ describe('useSendMessage', () => {
   })
 
   // 回归（issue #102）：组件卸载（离开页面、切换会话）之后，fetch 与
-  // ReadableStream 不会跟着结束——服务端会把这一轮跑完，**每个 token 都在
+  // ReadableStream 不会跟着结束，服务端会把这一轮跑完，**每个 token 都在
   // 花用户自己配的额度**，而屏幕上的「停止」按钮已经跟着页面消失了。
   it('卸载时中止在途的流', async () => {
     getMock.mockResolvedValue({ data: { items: [], nextCursor: null }, error: undefined })

@@ -24,11 +24,11 @@ import { formatDateTime } from '@/lib/format'
  *
  * 【流式时间线和执行轨迹页是两个不同的东西】这个页面展示的是"正在
  * 发生"的过程（本地状态,SSE 事件驱动),历史运行列表里每一项点进去
- * 看到的是 RunTracePage——从数据库读回来的、已经落库的 Step 记录。
+ * 看到的是 RunTracePage，从数据库读回来的、已经落库的 Step 记录。
  * 两者故意不合并成一个组件：当前运行结束后,历史列表会通过 query
  * 失效自动出现这次运行,用户想回看时走的是同一条"查历史"路径,
  * 不需要为"这次刚跑完的" 特殊处理。
- * （工具卡片本身是共用的——同一批步骤在两边都该长成同一张卡。）
+ * （工具卡片本身是共用的，同一批步骤在两边都该长成同一张卡。）
  */
 export default function AgentDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -36,7 +36,7 @@ export default function AgentDetailPage() {
 
   const { data: agent, isPending, error } = useAgent(agentId)
   // 【三态都要取】只取 data 的话，加载中与请求失败都会落到"runs.length === 0"
-  // 那一支，于是历史运行区写的是「还没有运行过」——打开这一页时它几乎必然闪一下
+  // 那一支，于是历史运行区写的是「还没有运行过」，打开这一页时它几乎必然闪一下
   // （runs 的响应比 agent 大），而请求失败时这句会**一直留着**：一个跑过 30 次
   // 的 Agent，界面断言它从没跑过，页面上也没有任何"读取失败"的迹象。
   const {
@@ -135,7 +135,7 @@ export default function AgentDetailPage() {
           <ScrollArea className="flex-1">
             <div className="space-y-3 pr-4">
               {/* 本次运行的状态徽章。它只在这次页面会话里存在过运行时有意义
-                  ——没跑过任何一次时不渲染，免得留一个空的"本次运行"标头。 */}
+                  ，没跑过任何一次时不渲染，免得留一个空的"本次运行"标头。 */}
               {status !== null && (
                 <div className="flex items-center gap-2 text-xs">
                   <span className="text-muted-foreground">本次运行</span>
@@ -192,7 +192,7 @@ export default function AgentDetailPage() {
 
                 【拿不到 runId 时按钮是禁用的】runId 只来自流的首帧
                 run_started。首帧还没到的那一帧里没有 id 可发，禁用比发一个
-                假请求或静默失败都诚实——而这个窗口只有一帧。首帧永远不来
+                假请求或静默失败都诚实，而这个窗口只有一帧。首帧永远不来
                 只有一种情况：这次运行根本没开始（空输入、Agent 不存在、
                 没有可用模型），那时也没有东西需要取消，页面上给的是错误
                 提示而不是取消按钮。
@@ -271,7 +271,7 @@ export default function AgentDetailPage() {
                   </div>
                 )}
                 {/* 【加载更多放在列表下方】默认顺序是 created_at 倒序，更旧的在下面。
-                    hasNextPage 为假时整个不渲染——禁用会让用户以为等一下就有了。
+                    hasNextPage 为假时整个不渲染，禁用会让用户以为等一下就有了。
                     【筛完没结果时它也要在】没加载到的页不参与客户端的筛选，
                     所以要留一条"继续往后翻"的路，否则用户会以为这个 Agent
                     真的没跑过失败的运行。 */}
@@ -293,7 +293,7 @@ export default function AgentDetailPage() {
         </>
       )}
 
-      {/* 编辑表单（issue #81）。agent 还没加载回来时不渲染——它的初始值
+      {/* 编辑表单（issue #81）。agent 还没加载回来时不渲染，它的初始值
           就是这条 Agent 的当前配置。 */}
       {agent && (
         <AgentFormDialog
@@ -348,7 +348,7 @@ function RunNoMatchState({
   )
 }
 
-/** 历史运行还在拉。骨架而不是"还没有运行过"——后者是**断言**，而这时还不知道。 */
+/** 历史运行还在拉。骨架而不是"还没有运行过"，后者是**断言**，而这时还不知道。 */
 function RunListSkeleton() {
   return (
     <div className="space-y-2">

@@ -2,7 +2,7 @@
 //
 // 长期记忆放在这个包（不是独立包）的理由见代码架构设计 §5.6：
 // 上一版 memory 是独立包时需要 MemoryRetriever / PreferenceExtractor
-// 两个 port；合并进 conversation 后，这两个 port 直接消失——记忆
+// 两个 port；合并进 conversation 后，这两个 port 直接消失，记忆
 // 现在是包内的事，不需要跨包声明"我需要什么"。
 package conversation
 
@@ -41,7 +41,7 @@ type Message struct {
 
 	// Citations / Grounding 是这一轮回答的引用与引用落地检查结果
 	//（科研助手，migration 0017）。刷新页面后前端靠它们渲染可点击的引用角标
-	// 与"已溯源/部分未溯源"徽标——SSE 只负责当轮实时性，持久化负责回看。
+	// 与"已溯源/部分未溯源"徽标，SSE 只负责当轮实时性，持久化负责回看。
 	Citations []domain.Citation
 	Grounding *grounding.Report
 }
@@ -64,7 +64,7 @@ type Conversation struct {
 // migrations/0004_conversation_summaries.up.sql。
 //
 // 【一个会话最多一行，不是历史版本序列】MaintainSummary 每次触发都整体
-// 替换 Summary 和 CoveredUntilSequenceNo，不追加新行——旧摘要的价值
+// 替换 Summary 和 CoveredUntilSequenceNo，不追加新行，旧摘要的价值
 // 已经被"合并进新摘要"这个动作吸收了，单独保留没有意义。
 type Summary struct {
 	ConversationID         uuid.UUID
@@ -98,7 +98,7 @@ type SummaryCandidate struct {
 // Event 是随流下发、同时持久化的一条 SSE 事件，字段对应
 // docs/sse-protocol.md 定义的线路格式。
 //
-// Payload 是已经序列化好的 JSON——本包不需要认识每种 event 类型的具体
+// Payload 是已经序列化好的 JSON，本包不需要认识每种 event 类型的具体
 // 结构（token/citation/tool_call/...），那些形状由调用方
 // （conversation.Usecase.Send）在构造 Event 时决定，本包只管存和转发。
 type Event struct {
@@ -110,7 +110,7 @@ type Event struct {
 // 幂等键指向的资源类型。目前只有一种：那一轮生成的 assistant 消息。
 //
 // 单独定义成常量而不是散在 SQL 里，是为了命中时有东西可以判断
-// 「这行记录说的是哪种资源」——将来如果别端点也用上这张表，
+// 「这行记录说的是哪种资源」，将来如果别端点也用上这张表，
 // 这里会出现第二种取值，而补发逻辑必须能区分。
 const resourceTypeAssistantMessage = "assistant_message"
 
@@ -122,7 +122,7 @@ type IdempotencyRecord struct {
 	// "POST /api/v1/conversations/<uuid>/messages"。
 	//
 	// 【为什么把会话 id 编进这一列】表的主键是 (endpoint, idempotency_key)，
-	// 把会话 id 写进 endpoint 就等于把作用域收窄到会话——同一个键在另一个
+	// 把会话 id 写进 endpoint 就等于把作用域收窄到会话，同一个键在另一个
 	// 会话里不会命中。这样既不用改主键（pgerr.go 的 23505 分流依赖
 	// idempotency_keys_pkey 这个约束名），也不用动表结构。
 	//

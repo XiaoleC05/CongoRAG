@@ -13,7 +13,7 @@ import (
 
 var _ platform.PeriodicScheduler = (*fakeScheduler)(nil)
 
-// fakeScheduler 不真的定时跑，只记住注册的函数——测试可以直接调用它来
+// fakeScheduler 不真的定时跑，只记住注册的函数，测试可以直接调用它来
 // 模拟"这一轮周期任务被触发了"，不需要真的等 6 小时。
 type fakeScheduler struct {
 	registered map[string]func(ctx context.Context) error
@@ -27,7 +27,7 @@ func (f *fakeScheduler) RegisterPeriodic(name string, every time.Duration, fn fu
 	f.registered[name] = fn
 }
 
-// 剪枝任务必须真的被注册到调度器上——没有这一条，"事件表有了回收路径"
+// 剪枝任务必须真的被注册到调度器上，没有这一条，"事件表有了回收路径"
 // 就只是代码里写着一个没人调用的函数（issue #98）。
 func TestStartMemoryMaintenance_RegistersEventPrune(t *testing.T) {
 	d := newTestUsecase()
@@ -72,7 +72,7 @@ func TestPruneExpiredEvents_DeletesOnlyEventsOlderThanRetention(t *testing.T) {
 	assert.Empty(t, d.repo.events[conv.ID], "窗口之外的事件必须被回收")
 }
 
-// 截止时刻必须是「现在 - 保留窗口」，由 Go 侧算好再传进 SQL——写成别的值
+// 截止时刻必须是「现在 - 保留窗口」，由 Go 侧算好再传进 SQL，写成别的值
 // （比如 now()）会把整张表删空，而且没有任何东西会报错。
 func TestPruneExpiredEvents_CutoffIsNowMinusRetention(t *testing.T) {
 	d := newTestUsecase()
@@ -89,7 +89,7 @@ func TestPruneExpiredEvents_CutoffIsNowMinusRetention(t *testing.T) {
 	assert.False(t, cutoff.After(wantTo), "截止时刻不能晚于 now - eventsRetention")
 }
 
-// 删了东西要记日志——这是本包唯一一条真的会丢数据的操作，静默的批量删除
+// 删了东西要记日志，这是本包唯一一条真的会丢数据的操作，静默的批量删除
 // 之后没人能回答"我昨天的事件怎么没了"。这里只钉住"删了/没删"这条分支
 // 不会 panic（真正去看日志是人的事），以及幂等：连删两次不报错。
 func TestPruneExpiredEvents_IsIdempotent(t *testing.T) {
@@ -106,7 +106,7 @@ func TestPruneExpiredEvents_IsIdempotent(t *testing.T) {
 	assert.Empty(t, d.repo.events[conv.ID])
 }
 
-// 剪枝失败必须上报（由 River 重试），不能吞掉——静默失败会让这张表在
+// 剪枝失败必须上报（由 River 重试），不能吞掉，静默失败会让这张表在
 // 用户机器上继续无限增长，而所有判据都显示"任务在跑"。
 func TestPruneExpiredEvents_ReportsFailure(t *testing.T) {
 	d := newTestUsecase()

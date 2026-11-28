@@ -15,7 +15,7 @@ import (
 // 重新索引（issue #39）
 //
 // 在 #39 之前，"换 embedding 模型"只能得到 409，应用内没有任何清空或重建
-// 入口——用户唯一的办法是手工连库删向量。这一组钉的是恢复路径本身。
+// 入口，用户唯一的办法是手工连库删向量。这一组钉的是恢复路径本身。
 // ════════════════════════════════════════════════════════════════
 
 // addKB 往假 KB repo 里塞一个知识库，供"整库重建"的用例当目标。
@@ -38,7 +38,7 @@ func TestReindexDocument_ReadyBecomesQueuedAndEnqueues(t *testing.T) {
 	assert.Equal(t, []uuid.UUID{docID}, d.enq.enqueued)
 }
 
-// 已经在排队里的文档再点一次重建没有意义——返回冲突而不是静默成功，
+// 已经在排队里的文档再点一次重建没有意义，返回冲突而不是静默成功，
 // 用户才知道"这次没排新的"。
 func TestReindexDocument_AlreadyQueuedReturnsConflict(t *testing.T) {
 	d := newFullTestUsecase()
@@ -55,7 +55,7 @@ func TestReindexDocument_AlreadyQueuedReturnsConflict(t *testing.T) {
 //
 // 【这条钉的是事务性】真实实现里状态标记与入队在同一个事务里，入队报错
 // 会让整个事务回滚。假实现不模拟回滚（见 fakeTxManager 的注释），所以这里
-// 只钉"错误传上来了"——那是回滚能发生的前提。
+// 只钉"错误传上来了"，那是回滚能发生的前提。
 func TestReindexDocument_EnqueueFailurePropagates(t *testing.T) {
 	d := newFullTestUsecase()
 	docID := uuid.New()

@@ -5,7 +5,7 @@ import { expect, expectLoaded, mockApi, test } from './fixtures'
  *
  * 【为什么 E2E 而不是单测】备案号是渲染在 AppLayout 页脚里的：单测要挂一整个
  * 路由树才能看到它；而"图标真的能加载（naturalWidth > 0）"这种性质只有真浏览器
- * 才量得出来。图标文件缺失时 <img> 依然在 DOM 里，文本断言会绿——所以必须查
+ * 才量得出来。图标文件缺失时 <img> 依然在 DOM 里，文本断言会绿，所以必须查
  * naturalWidth。
  */
 test.describe('页面底部备案信息', () => {

@@ -14,7 +14,7 @@
  * apps/api/internal/api/problem.go 的 classify() 一一对应（README 的错误约定
  * 里写明了），塞一个纯前端的 type 进去会破坏这个对应关系，而且没人会想到
  * 去后端找它。用一个表里没有的 type：errorMessage 会回退到 detail，
- * 而 detail 正是要给用户看的那句话——这条回退路径本身有测试钉着
+ * 而 detail 正是要给用户看的那句话，这条回退路径本身有测试钉着
  * （ErrorToast.test.tsx 的"认不出的 type 回退到后端原文"）。
  *
  * 【为什么文案里要带"怎么做"】剪贴板失败只有两种原因，用户能采取的行动
@@ -32,7 +32,7 @@ export async function writeClipboard(text: string): Promise<void> {
   // 【必须显式判断，不能靠 try/catch】非安全上下文（http，且不是 localhost）
   // 下 navigator.clipboard 是 undefined，不是"调用会抛"。直接
   // navigator.clipboard.writeText(...) 抛的是 TypeError: Cannot read
-  // properties of undefined —— 用户看到的是一句和剪贴板毫无关系的报错。
+  // properties of undefined ， 用户看到的是一句和剪贴板毫无关系的报错。
   // 交付期前端由 Go 内嵌在 :3210 上提供，默认就是 http，这条路径是真会走到的。
   if (typeof navigator === 'undefined' || !navigator.clipboard) {
     throw {

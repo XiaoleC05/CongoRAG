@@ -67,7 +67,7 @@ func TestOriginCheck_AllowsLoopbackHosts(t *testing.T) {
 
 // DNS rebinding：攻击者把一个自己控制的域名解析到 127.0.0.1，
 // 用户浏览器访问那个域名时，请求会真的打到本机服务上。
-// 拦点是 Host 头——它带的是用户输入的域名，不是解析后的 IP。
+// 拦点是 Host 头，它带的是用户输入的域名，不是解析后的 IP。
 func TestOriginCheck_RejectsNonLoopbackHosts(t *testing.T) {
 	r := newMiddlewareRouter(OriginCheck(&Config{}))
 
@@ -79,7 +79,7 @@ func TestOriginCheck_RejectsNonLoopbackHosts(t *testing.T) {
 		"localhost.evil.com:3210", // 前缀像 localhost，但不是
 		"127.0.0.1.evil.com:3210", //
 		"notlocalhost:3210",       //
-		"[2001:db8::1]:3210",      // 是 IPv6 但不是回环——不能因为"认 IPv6"就放行
+		"[2001:db8::1]:3210",      // 是 IPv6 但不是回环，不能因为"认 IPv6"就放行
 		"2001:db8::1",             //
 	} {
 		w := doReq(r, host, "")
@@ -133,7 +133,7 @@ func TestOriginCheck_MissingOriginIsAllowed(t *testing.T) {
 	assert.Equal(t, http.StatusOK, w.Code)
 }
 
-// Host 不合法时【不该再看 Origin】——先拒绝，理由是 forbidden_host。
+// Host 不合法时【不该再看 Origin】，先拒绝，理由是 forbidden_host。
 // 两个检查的顺序决定了报错信息指向哪个原因。
 func TestOriginCheck_HostCheckedBeforeOrigin(t *testing.T) {
 	r := newMiddlewareRouter(OriginCheck(&Config{}))
@@ -144,7 +144,7 @@ func TestOriginCheck_HostCheckedBeforeOrigin(t *testing.T) {
 	assert.Contains(t, w.Body.String(), "forbidden_host")
 }
 
-// 被拒的请求不能到达 handler。只看状态码测不出来——
+// 被拒的请求不能到达 handler。只看状态码测不出来，
 // 中间件忘了 return 的话，handler 仍会执行（可能已经改了数据），
 // 只是响应体被覆盖掉。
 func TestOriginCheck_RejectedRequestDoesNotReachHandler(t *testing.T) {
@@ -167,7 +167,7 @@ func TestOriginCheck_RejectedRequestDoesNotReachHandler(t *testing.T) {
 // ────────────────────────────────────────────────────────────────
 
 // 上面那条只断言了 body 里含 forbidden_host，断言不到形状。而老实现用的是
-// AbortWithStatusJSON：媒体类型 application/json、body 里没有 status 字段——
+// AbortWithStatusJSON：媒体类型 application/json、body 里没有 status 字段，
 // 契约（Problem 的 required: [type, status]、媒体类型 application/problem+json）
 // 两样都要，前端按 type 分支的代码在中间件这条路径上会失效。
 func TestOriginCheck_RejectionBodyIsProblem(t *testing.T) {
@@ -186,7 +186,7 @@ func TestOriginCheck_RejectionBodyIsProblem(t *testing.T) {
 }
 
 // 每个错误响应都要带 no-store：403 会被浏览器缓存吗不重要，
-// 重要的是这条策略只有一处实现——哪天它只在 handler 那条路径上生效，
+// 重要的是这条策略只有一处实现，哪天它只在 handler 那条路径上生效，
 // 中间件拒掉的请求就会留下一个可缓存的 403。
 func TestOriginCheck_RejectionIsNotCacheable(t *testing.T) {
 	r := newMiddlewareRouter(OriginCheck(&Config{}))
@@ -228,7 +228,7 @@ func TestRecovery_ResponseNotStarted_WritesProblem(t *testing.T) {
 // SSE 已经开始时，panic 只能补一条 error 帧。
 //
 // 【为什么这条必须存在】老实现无条件 AbortWithStatusJSON：那段 JSON 会被
-// 【追加进 text/event-stream 的正文】——它没有 \n\n 收尾，不是合法 SSE 帧，
+// 【追加进 text/event-stream 的正文】，它没有 \n\n 收尾，不是合法 SSE 帧，
 // 客户端解析器会把残帧丢掉；也没有 error / done 帧收场。客户端的表现是
 // 流静默结束、onError 不触发（它只在抛异常时报错），用户永远等不到回复
 // 也不知道出了什么事。
@@ -260,7 +260,7 @@ func TestRecovery_SSEAlreadyStarted_WritesErrorFrameNotJSON(t *testing.T) {
 }
 
 // 响应写了一半、但不是 SSE：什么都不要再写。
-// 半截 JSON 比没有 JSON 更糟——客户端会把它当成一个（必然解析失败的）完整
+// 半截 JSON 比没有 JSON 更糟，客户端会把它当成一个（必然解析失败的）完整
 // 响应，而不是一次短读。
 func TestRecovery_NonSSEResponseAlreadyWritten_WritesNothing(t *testing.T) {
 	r := newRecoveryRouter(func(c *gin.Context) {

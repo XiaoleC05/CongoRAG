@@ -73,7 +73,7 @@ function cachedAgents(queryClient: QueryClient) {
  * onSuccess 一直在 invalidateQueries({ queryKey: AGENTS_KEY })，今天跑就是绿的。
  *
  * 它钉住的是缓存 key 契约：断言走模块导出的 AGENTS_KEY。失效侧若写成别的字面量
- * （或漏掉 onSuccess），缓存会停在旧列表上，这条立刻变红——那正是
+ * （或漏掉 onSuccess），缓存会停在旧列表上，这条立刻变红，那正是
  * web/README.md §1 说的"拼错一处不会报错，只会让界面点了没反应"。
  */
 describe('useCreateAgent', () => {
@@ -116,7 +116,7 @@ describe('useCreateAgent', () => {
  *
  * 【这条钉住的是"整体替换"这个契约】请求体里四个字段一个都不能少：契约的
  * UpdateAgentRequest 把它们全列进了 required，语义是"改完之后的值"。
- * 只发改动过的字段会（按后端的语义）把没发的字段清空——那正是这条用例要防的。
+ * 只发改动过的字段会（按后端的语义）把没发的字段清空，那正是这条用例要防的。
  */
 describe('useUpdateAgent', () => {
   beforeEach(() => {
@@ -166,7 +166,7 @@ describe('useUpdateAgent', () => {
   })
 })
 
-/** 运行历史的 fixture。都是终态——非终态会让 useAgentRuns 的轮询把测试吊住。 */
+/** 运行历史的 fixture。都是终态，非终态会让 useAgentRuns 的轮询把测试吊住。 */
 function run(id: string, status: AgentRun['status'], createdAt: string): AgentRun {
   return {
     id,
@@ -185,7 +185,7 @@ function run(id: string, status: AgentRun['status'], createdAt: string): AgentRu
  *
  * 【这是纯函数的契约固定测试，不是回归测试】它钉的是三件事：筛选按状态、
  * 排序按**时间戳**（不是字符串）、以及默认顺序就是服务器顺序（不再排一遍）。
- * 拿字符串比时间会在跨时区偏移的数据上悄悄错序——所以这里故意用 +08:00
+ * 拿字符串比时间会在跨时区偏移的数据上悄悄错序，所以这里故意用 +08:00
  * 与 Z 两种偏移混着写。
  */
 describe('sortAndFilterRuns', () => {

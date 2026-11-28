@@ -1,10 +1,10 @@
-// resolve.mjs —— eval 的"真相校对"层：把数据集里的人写锚点，落到语料的具体文件上。
+// resolve.mjs ， eval 的"真相校对"层：把数据集里的人写锚点，落到语料的具体文件上。
 //
 // 【为什么锚点不是 chunk_id】分块的 id 是每行 uuid.New() 现生成的
 // （internal/retrieval/postgres.go），而重建索引走的是"先删后插"
 // （internal/retrieval/usecase.go），所以每次重新处理、每次重新上传、
 // 每次任务重试，同一段内容都会换一个新的 id。把它写进数据集，等于把
-// 数据集绑死在一次特定的索引状态上——换一次 embedding 模型就全红。
+// 数据集绑死在一次特定的索引状态上，换一次 embedding 模型就全红。
 // 跨运行稳定的只有分块的内容，所以锚点是内容片段。
 //
 // 【为什么不在这里连数据库】锚点要拿来比对的东西是 citation 事件里的
@@ -23,7 +23,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
 // MAX_ANCHOR_RUNES 和 internal/knowledge/pipeline.go 的 maxChunkChars 是
-// 同一个数，必须一致。这个上界保证"一个锚点必定完整地落在某一个分块里"——
+// 同一个数，必须一致。这个上界保证"一个锚点必定完整地落在某一个分块里"，
 // 切分是贪心装段落，单个段落只要不超过 maxChunkChars 就不会被硬切。
 // 一旦 pipeline.go 改了这个常量（或者换成分标题、按语义切分的策略），
 // 这条保证就没了，数据集必须跟着重新核对。
@@ -42,7 +42,7 @@ export class DatasetError extends Error {}
 // 所以分块正文里的换行永远是 LF。如果语料文件在磁盘上是 CRLF（Windows 上
 // core.autocrlf=true 的默认后果），不归一化的话：锚点比对会失败（文件里是
 // \r\n、snippet 里是 \n），指纹也会因为一次 checkout 而变。归一化之后，
-// 磁盘换行风格不影响任何一个结论——指纹只认内容。
+// 磁盘换行风格不影响任何一个结论，指纹只认内容。
 export function normalizeNewlines(s) {
   return s.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
 }
@@ -105,7 +105,7 @@ function normalizeCorpus(corpus) {
 //
 // 【为什么先排序、为什么名字要参与哈希】排序让结果与 readdir 的返回顺序
 // 无关（不同文件系统、不同平台给出的顺序不一样）。名字参与哈希让"把
-// 内容从 a.md 挪到 b.md"这种改动能被识别出来——只算内容的话，重命名
+// 内容从 a.md 挪到 b.md"这种改动能被识别出来，只算内容的话，重命名
 // 文件是看不见的。
 export function corpusHash(corpus) {
   const digests = normalizeCorpus(corpus)
@@ -117,7 +117,7 @@ export function corpusHash(corpus) {
 // loadDataset 读 JSONL。一行一个问题，加一个问题就是一行 diff，
 // 不会像 JSON 数组那样把整个文件重排一遍。
 //
-// 返回的每一项带上行号和该行的 sha256——报告里要记录"跑的是哪一版数据集"。
+// 返回的每一项带上行号和该行的 sha256，报告里要记录"跑的是哪一版数据集"。
 export function loadDataset(filePath) {
   const raw = normalizeNewlines(readFileSync(filePath, "utf-8"));
   const lines = raw.split("\n");
@@ -141,7 +141,7 @@ export function loadDataset(filePath) {
 
 // anchorFiles 返回一个锚点落在哪些语料文件里。
 //
-// 用 head 做一个快速的存在性判断，只在必要时才真的 slice 出上下文——
+// 用 head 做一个快速的存在性判断，只在必要时才真的 slice 出上下文，
 // 语料只有几 KB，这点微优化其实无所谓，保留它只是为了让"锚点落在两个
 // 文件里时要同时报出两个文件名"这条逻辑容易写。
 export function anchorFiles(anchor, corpus) {
@@ -186,7 +186,7 @@ export function corpusChunkEstimate(corpus) {
 // 三类检查：
 //   ① 结构：id 唯一、class 合法、answerable 必须有锚点、should_refuse 不该有锚点
 //   ② 长度：锚点不超过 MAX_ANCHOR_RUNES
-//   ③ 唯一性：锚点在语料里恰好出现于一个文件——0 次说明写错了字或语料变了，
+//   ③ 唯一性：锚点在语料里恰好出现于一个文件，0 次说明写错了字或语料变了，
 //      2 次说明这个锚点分辨不出文件，两种情况都会让 recall 的数字失去意义
 export function validateDataset(dataset, corpus, opts = {}) {
   const maxAnchorRunes = opts.maxAnchorRunes ?? MAX_ANCHOR_RUNES;

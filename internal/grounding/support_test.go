@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// 引用正文取自 evals/corpus/，问题句是它的一种复述——这是"真的被支持"的样子。
+// 引用正文取自 evals/corpus/，问题句是它的一种复述，这是"真的被支持"的样子。
 const citeCitations = "每一次回答都会带上引用，引用里包含这段内容来自哪份文档、来自文档里的哪一段原文，以及检索阶段给这段内容打的相似度分数。"
 
 const citeHNSW = "它把向量组织成多层图，查询时从稀疏的上层快速跳到目标区域附近，再在稠密的下层做局部搜索。"
@@ -21,7 +21,7 @@ func TestAssessSupport_Entailed(t *testing.T) {
 	require.Equal(t, 1.0, got.Score)
 }
 
-// 引用编号合法，但这句话讲的完全是另一件事——第一层（编号检查）看不出问题。
+// 引用编号合法，但这句话讲的完全是另一件事，第一层（编号检查）看不出问题。
 func TestAssessSupport_FabricatedLink(t *testing.T) {
 	answer := "CongoRAG 企业版的授权价格是每年十万元[1]。"
 	got := AssessSupport(answer, []Passage{{Index: 1, Text: citeHNSW}})

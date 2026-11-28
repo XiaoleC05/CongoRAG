@@ -28,11 +28,11 @@ type Usecase struct {
 	txm      platform.TxManager
 	db       platform.Querier
 	// reindexer 只在"换 embedding 模型、需要把全部文档重新排队"时用到
-	// （issue #39），所以允许为 nil——只跑引导流程的测试不必造一个。
+	// （issue #39），所以允许为 nil，只跑引导流程的测试不必造一个。
 	// 装配根传的是 *knowledge.Usecase（见 apps/api/internal/app/app.go）。
 	reindexer DocumentReindexer
 	// usageRepo 服务的是读端点（issue #47）：按模型聚合的 token 用量。
-	// 写入不走这里——那是适配器内部的事（见 usage_record.go）。
+	// 写入不走这里，那是适配器内部的事（见 usage_record.go）。
 	usageRepo UsageRepo
 }
 
@@ -69,7 +69,7 @@ type ChatModelInput struct {
 
 // BootstrapRequest 是"保存并开始"那一次提交的全部内容。
 //
-// 【embedding 模型只要一个 ID】不像 ChatModelInput 那样要手填一堆字段——
+// 【embedding 模型只要一个 ID】不像 ChatModelInput 那样要手填一堆字段，
 // 维度是探测出来的,不需要用户填；embedding 模型不需要 ContextWindow 之类
 // 只对生成式模型有意义的字段。
 type BootstrapRequest struct {
@@ -96,7 +96,7 @@ type BootstrapResult struct {
 	// RequeuedDocuments 是这次真的被重新排队的文档数。
 	//
 	// 【只有真的重建过才非零】同模型同维度地重存一次也会传
-	// allowEmbeddingReset=true（前端不必判断"这次到底会不会清"——它判不出来），
+	// allowEmbeddingReset=true（前端不必判断"这次到底会不会清"，它判不出来），
 	// 但那种情况下一条向量都没丢，不该触发全库重建。判据是
 	// alterVectorColumns 返回的 resetPerformed，不是请求里的那个开关。
 	RequeuedDocuments int
@@ -111,7 +111,7 @@ type BootstrapResult struct {
 //
 // 【探测必须在事务开始之前】它是一次跨网络的真实 HTTP 调用，耗时不可控
 // （几十毫秒到几秒，取决于用户的网络和上游服务）。事务里握着数据库连接，
-// 在事务内做慢速网络调用会占住连接池的一个连接不释放——别的请求跟着排队。
+// 在事务内做慢速网络调用会占住连接池的一个连接不释放，别的请求跟着排队。
 // 探测失败时（Key 错、网络不通、模型不存在）什么都不会被写进数据库，
 // 这也是"先探测再开事务"的另一个好处：失败态天然是"什么都没发生"。
 func (u *Usecase) Bootstrap(ctx context.Context, req BootstrapRequest) (*BootstrapResult, error) {
@@ -166,7 +166,7 @@ func (u *Usecase) Bootstrap(ctx context.Context, req BootstrapRequest) (*Bootstr
 	// ③ 一个事务：三行 INSERT + 两组 ALTER/CREATE INDEX。
 	//
 	// 全部放一个事务里而不是分步骤：如果 ALTER 半途失败（比如表已经有
-	// 冲突的索引），provider/model 那三行也应该跟着回滚——不留下
+	// 冲突的索引），provider/model 那三行也应该跟着回滚，不留下
 	// "配置存在但向量列没建好"这种一半的状态。
 	err = u.txm.InTx(ctx, func(q platform.Querier) error {
 		if err := u.repo.UpsertProvider(ctx, q, result.Provider, ciphertext); err != nil {
@@ -205,7 +205,7 @@ func (u *Usecase) Bootstrap(ctx context.Context, req BootstrapRequest) (*Bootstr
 	return result, nil
 }
 
-// validateBootstrapRequest 在探测之前挡掉明显不合法的输入——
+// validateBootstrapRequest 在探测之前挡掉明显不合法的输入，
 // 没有理由为一个空的 API Key 去打一次网络请求再报错。
 func validateBootstrapRequest(req BootstrapRequest) error {
 	if strings.TrimSpace(req.BaseURL) == "" {
@@ -230,7 +230,7 @@ func validateBootstrapRequest(req BootstrapRequest) error {
 		return fmt.Errorf("chat model tokenizer type must not be empty: %w", platform.ErrInvalid)
 	}
 	// 只校验非空不够：任意字符串都会落库、引导页照样 201，而聊天路径上
-	// 唯一的消费者 newTokenizer 只认 ValidTokenizerTypes 里那两个值——
+	// 唯一的消费者 newTokenizer 只认 ValidTokenizerTypes 里那两个值，
 	// 坏值会在之后每一条消息上爆发，还被归因到用户的消息。保存时挡住它。
 	if !ValidTokenizerTypes[strings.TrimSpace(req.ChatModel.TokenizerType)] {
 		return fmt.Errorf(
@@ -267,7 +267,7 @@ func (u *Usecase) ListModels(ctx context.Context) ([]*Model, error) {
 // UpdateModelRequest 是 UpdateModel 的入参。
 //
 // 【为什么在业务包里再定义一份，而不是直接收契约生成的类型】业务层不认识、
-// 也不该认识 oapi-codegen 生成的结构体——那条边界在 apps/api 的 handler 上
+// 也不该认识 oapi-codegen 生成的结构体，那条边界在 apps/api 的 handler 上
 // （它负责把契约类型转成业务类型，和 toAPIModelSummary 是同一个方向上的
 // 另一件事）。这一份只有 5 个字段，转一次的代价远小于"业务包 import 生成物"。
 type UpdateModelRequest struct {
@@ -285,7 +285,7 @@ type UpdateModelRequest struct {
 //   - provider：会让"这个模型名在哪家接入点下有效"无从判断。
 //   - embedding 模型的**模型名**：向量列的维度是引导时按那个模型探测出来
 //     并 ALTER 到表上的（ADR-004），改名字会让列里那些向量和配置对不上。
-//     要换 embedding 模型，走引导页那条会清空重建的流程——那里有
+//     要换 embedding 模型，走引导页那条会清空重建的流程，那里有
 //     `allowEmbeddingReset` 那道确认。
 //
 // 【校验与 Bootstrap 用同一批常量】tokenizer_type 必须在 ValidTokenizerTypes
@@ -338,7 +338,7 @@ func (u *Usecase) UpdateModel(ctx context.Context, id uuid.UUID, req UpdateModel
 // 【当前生效的那个删不掉】当前生效模型由 LatestByKind 按 created_at 决定，
 // 而它是发消息 / 检索 / 跑 Agent 都要用的东西。删掉它之后失败点离用户的
 // 操作很远（发下一条消息时才炸）。判据用**同一条规则**（LatestByKind），
-// 不是另写一个查询——两处规则不一致的话，会出现"以为删的是没在用的那条、
+// 不是另写一个查询，两处规则不一致的话，会出现"以为删的是没在用的那条、
 // 实际删掉了在用的那条"。
 //
 // 【用量记录会跟着消失】token_usage.model_id 的外键是 ON DELETE CASCADE，
@@ -369,7 +369,7 @@ func (u *Usecase) DeleteModel(ctx context.Context, id uuid.UUID) error {
 // maxTranslateRunes 是一次翻译的文本上限（按字符数）。
 //
 // 【为什么是 8000】一页论文正文大约 3000~5000 字符；8000 覆盖"整页 + 少量
-// 上下文"，再长就应该分段翻译——一次性塞给模型既贵又容易丢后半段。
+// 上下文"，再长就应该分段翻译，一次性塞给模型既贵又容易丢后半段。
 const maxTranslateRunes = 8000
 
 // Translate 把一段论文文本翻译成目标语言（科研助手 M3 的阅读器翻译）。

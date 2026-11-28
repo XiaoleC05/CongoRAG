@@ -29,7 +29,7 @@ type Props = {
  * 用 AlertDialog 而不是 Dialog：这是破坏性操作，
  * AlertDialog 的语义（role="alertdialog"、默认聚焦取消）更适合。
  *
- * 正文里点明"连带删除文档和分块"——数据库那边是 ON DELETE CASCADE，
+ * 正文里点明"连带删除文档和分块"，数据库那边是 ON DELETE CASCADE，
  * 不可逆，用户必须知道。
  *
  * 确认按钮的文案是"确定"而不是"删除"，和 Dify 一致：

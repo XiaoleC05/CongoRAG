@@ -19,7 +19,7 @@ import (
 //
 // 【文件名照抄真实产物】assets/ 下是 Vite 生成的内容哈希名（哈希一变文件名
 // 就变，所以它们可以长期缓存），favicon.svg 来自 web/public/、被原样拷到
-// 产物根，名字里没有哈希——缓存判据必须能把这两类分开。
+// 产物根，名字里没有哈希，缓存判据必须能把这两类分开。
 func fakeWebFS() fs.FS {
 	return fstest.MapFS{
 		"web/index.html":                                    {Data: []byte("<!doctype html><title>CongoRAG</title>")},
@@ -37,7 +37,7 @@ func fakeWebFS() fs.FS {
 //	<root>/web/assets/index-BjyFRYsa.js
 //
 // 【为什么不能用 fstest.MapFS 测穿越】MapFS 里根本不存在哨兵文件，
-// "它没出现在响应里"因此恒真——断言的否定面没有可失败的对象，
+// "它没出现在响应里"因此恒真，断言的否定面没有可失败的对象，
 // 把实现换成"直接读仓库根"它照样绿。os.DirFS 背后是真实磁盘，哨兵真的
 // 在那儿，绕过路径校验就会把它发出去。
 //
@@ -142,7 +142,7 @@ func TestSPA_DoesNotListDirectories(t *testing.T) {
 func TestSPA_UnknownAPIPathReturnsProblemNotHTML(t *testing.T) {
 	r := newSPARouter(t, fakeWebFS())
 
-	// 不排除 /api 前缀的话，端点拼错会拿到 200 + HTML——
+	// 不排除 /api 前缀的话，端点拼错会拿到 200 + HTML，
 	// 调用方无法区分"成功"和"没这个接口"，而且是 HTML 不是 JSON，
 	// openapi-fetch 会去解析 HTML 并抛语法错误。
 	code, body := do(r, http.MethodGet, "/api/v1/typo", "")
@@ -173,7 +173,7 @@ func TestSPA_RegisteredAPIRouteStillWorks(t *testing.T) {
 // 回归测试：带尾斜杠的 API 路径不能回 301 + HTML。
 //
 // gin 默认 RedirectTrailingSlash = true，那个 301 由路由层直接发出，
-// 【跑在中间件之前】——所以它既没有 X-Request-Id（日志里追不到这次请求），
+// 【跑在中间件之前】，所以它既没有 X-Request-Id（日志里追不到这次请求），
 // 响应体又是 HTML（契约声明这个前缀下只有 JSON / problem+json）。
 // app.go 里把它关掉了，这里锁住这个行为。
 func TestSPA_TrailingSlashOnAPIPathIsProblemNot301(t *testing.T) {
@@ -211,7 +211,7 @@ func TestSPA_MissingBuildGivesInstructionsNotBlankPage(t *testing.T) {
 // 路径里带 ".." 的请求读不到被服务根之外的文件。
 //
 // 【这条以前是自证的】原版用的是 fakeWebFS（只含 web/ 几个文件的 MapFS），
-// 断言 "响应体里没有 go.mod 的内容"——而那个 FS 里根本没有 go.mod，
+// 断言 "响应体里没有 go.mod 的内容"，而那个 FS 里根本没有 go.mod，
 // 背后也没有真实磁盘。把 fs.Sub 换成对仓库根的原始读取，它照样绿。
 //
 // 【为什么现在不是】哨兵真的写在磁盘上（realWebTree），而且实测过：把被
@@ -222,13 +222,13 @@ func TestSPA_MissingBuildGivesInstructionsNotBlankPage(t *testing.T) {
 // 【它钉住的是哪一道】实际生效的是 MountSPA 里那次 fs.Stat：路径含 ".." 时
 // fs.Sub 的路径校验让 Stat 返回 ErrInvalid，于是落回 SPA 兜底页。
 // http.FileServer 自己也会 clean 路径（"/../sentinel.txt" 规整成
-// "/sentinel.txt"），所以那几个形态本来就安全——留着是为了防止有人把守卫删掉。
+// "/sentinel.txt"），所以那几个形态本来就安全，留着是为了防止有人把守卫删掉。
 func TestSPA_PathTraversalIsRefused(t *testing.T) {
 	webFS, sentinel := realWebTree(t)
 	r := newSPARouter(t, webFS)
 
 	// 【对照组：同一棵真实树里，被服务根【之内】的文件要照常发出来】
-	// 没有这一条，"哨兵没出现"也可能是因为静态文件这条路整个坏了——
+	// 没有这一条，"哨兵没出现"也可能是因为静态文件这条路整个坏了，
 	// 那样它也必然不出现，断言同样是自证的。
 	code, body := do(r, http.MethodGet, "/assets/index-BjyFRYsa.js", "")
 	require.Equal(t, http.StatusOK, code, body)
@@ -240,7 +240,7 @@ func TestSPA_PathTraversalIsRefused(t *testing.T) {
 		"/assets/../../sentinel.txt",
 		"/..%2fsentinel.txt",
 		// 反斜杠：fs.ValidPath 只按 "/" 切分，所以这两个路径能过路径校验，
-		// 落到 fs.Stat 那一层才被拒——它们是唯一可能绕过"按 / 切分"这类
+		// 落到 fs.Stat 那一层才被拒，它们是唯一可能绕过"按 / 切分"这类
 		// 校验的输入形态，值得单独留着（Windows 上 filepath.Join 会把 \ 当
 		// 分隔符，实测没有逃出去）。
 		`/..\sentinel.txt`,
@@ -302,7 +302,7 @@ func TestSPA_HashedAssetsAreImmutable(t *testing.T) {
 }
 
 // index.html 一旦被长效缓存，发新版后浏览器会拿着旧 HTML 去要已经被
-// emptyOutDir 删掉的哈希文件——白屏，且刷新也没用。三条路径都要钉住：
+// emptyOutDir 删掉的哈希文件，白屏，且刷新也没用。三条路径都要钉住：
 // / 走的是文件分支，另外两条走的是兜底分支，漏测一条就会漏掉一个分支没设头。
 func TestSPA_IndexHTMLIsNeverCached(t *testing.T) {
 	r := newSPARouter(t, fakeWebFS())
@@ -341,7 +341,7 @@ func TestSPA_IndexHTMLRedirectIsNotImmutable(t *testing.T) {
 
 // 最容易写错的一处：/assets/ 是目录，会走兜底分支返回 index.html。
 // 如果兜底那行用了算出来的 name（"assets/"）而不是字面量 "index.html"，
-// index.html 就会带上 immutable——发布后白屏。
+// index.html 就会带上 immutable，发布后白屏。
 //
 // 【断言必须写成 Equal(cacheRevalidate) 而不是 NotContains("immutable")】
 // 后者在「一个头都没设」时也是真的（空字符串不含 "immutable"），
@@ -371,7 +371,7 @@ func TestSPA_MissingBuildIsNotCached(t *testing.T) {
 		"用户按提示跑完 make build-web 之后刷新就该好，不能让 503 留在缓存里")
 }
 
-// 拼错的端点返回 404，而 404 是启发式可缓存的——不显式关掉的话，
+// 拼错的端点返回 404，而 404 是启发式可缓存的，不显式关掉的话，
 // 端点补上之后浏览器可能还是拿旧的 404。
 func TestSPA_UnknownAPIPathIsNotCached(t *testing.T) {
 	r := newSPARouter(t, fakeWebFS())

@@ -1,6 +1,6 @@
 // Package agent 拥有 Agent 本体、工具、执行记录（Run/Step）。
 //
-// 代码架构设计 §5.9/5.10 把工具和 Agent 主循环都放在这一个包里——
+// 代码架构设计 §5.9/5.10 把工具和 Agent 主循环都放在这一个包里，
 // 三个内置工具是本包下的三个文件（tool_calculator.go/
 // tool_knowledge_search.go/tool_conversation_search.go），不是子包：
 // 子目录就是第 9 个包，而工具的构造函数（NewCalculator 等）在装配根
@@ -18,7 +18,7 @@ import (
 	"github.com/XiaoleC05/CongoRAG/internal/domain"
 )
 
-// SideEffectLevel 标记一个工具的副作用等级——M4-C 恢复逻辑靠它判断
+// SideEffectLevel 标记一个工具的副作用等级，M4-C 恢复逻辑靠它判断
 // "崩溃后重放这一步安不安全"（开发文档 §8.C）：ReadOnly/WriteIdempotent
 // 可以直接重放，WriteNonIdempotent 必须带 idempotency_key 才允许。
 // 这一轮三个工具全是 ReadOnly，所以真正的重放判定逻辑本身留给 M4-C，
@@ -46,7 +46,7 @@ type Metadata struct {
 	RetryPolicy     RetryPolicy
 }
 
-// ToolSpec 是喂给模型的工具描述——和 llm 包的线路类型分开定义，
+// ToolSpec 是喂给模型的工具描述，和 llm 包的线路类型分开定义，
 // 因为它服务的是 Eino 的 tool.BaseTool 适配（eino_adk.go），
 // 不是 llm.ChatModel 的调用路径，没有理由让 agent 包依赖 llm 包
 // 来表达"一个工具长什么样"这件和 LLM 调用协议无关的信息。
@@ -77,7 +77,7 @@ type Agent struct {
 // 【方案没有定义这个枚举,是这里补的】代码架构设计 §5.10 原话：
 // 方案 §8 给的枚举（pending|running|completed|failed|interrupted）
 // 是 agent_run_steps 的，agent_runs 的状态集方案从来没定义过。
-// Cancelled 是本项目自己加的一态——取消这个动作发生在 run 维度
+// Cancelled 是本项目自己加的一态，取消这个动作发生在 run 维度
 // （见 StepStatus 的注释），所以只有 Run 有这一态，Step 没有。
 type RunStatus string
 
@@ -92,7 +92,7 @@ const (
 
 // runTransitions 是 agent_runs 的状态迁移表（issue #59）。
 //
-// 方案 §4.1 要求「非法迁移显式拒绝」，但它给的只是状态**枚举**——表本身
+// 方案 §4.1 要求「非法迁移显式拒绝」，但它给的只是状态**枚举**，表本身
 // 要自己画。行 = 状态，格 = 允许迁到哪几个状态；不在格子里的就是拒绝。
 //
 // 【每一行为什么这样定】
@@ -113,7 +113,7 @@ const (
 // 把它挡在状态机这一层，比在 Resume 里写一个 if 更难被绕过。
 //
 // 【为什么 completed → running 必须被拒绝】它是方案 §8.4 点名的三行样例
-// 之一。允许它的话，resume 就无法判断"这一步到底做完了没有"——而整个恢复
+// 之一。允许它的话，resume 就无法判断"这一步到底做完了没有"，而整个恢复
 // 逻辑建立在这个判断上。
 var runTransitions = map[RunStatus][]RunStatus{
 	RunPending:     {RunRunning, RunCancelled, RunFailed},
@@ -174,7 +174,7 @@ type Run struct {
 	UpdatedAt          time.Time
 }
 
-// Step 是一次执行里的一步——一次模型生成,或者一次工具调用。
+// Step 是一次执行里的一步，一次模型生成,或者一次工具调用。
 type Step struct {
 	ID         uuid.UUID
 	RunID      uuid.UUID
@@ -209,7 +209,7 @@ type RunEvent struct {
 // ToolEffect 是 tool_effect_log 的一行（issue #63）。
 //
 // 它记录的是「这一步的工具效果已经被施加过了」。恢复路径先查它再决定
-// 重放与否——判读方向见 migrations/0010_tool_effect_log.up.sql 的注释。
+// 重放与否，判读方向见 migrations/0010_tool_effect_log.up.sql 的注释。
 type ToolEffect struct {
 	StepID    uuid.UUID
 	EffectKey string
@@ -222,7 +222,7 @@ type ToolEffect struct {
 // （项目文档 §9.4 / issue #65）。
 //
 // 【为什么是 int 而不是给快照加一个 "version" 字段】列已经存在
-// （migrations/0005_agents.up.sql:58），而且列在行上、不在 JSON 里——
+// （migrations/0005_agents.up.sql:58），而且列在行上、不在 JSON 里，
 // 读它不需要先把 jsonb 解出来。快照结构正好坏掉时，正是解 jsonb 这一步
 // 会出问题，所以版本号必须能**在不解析快照的前提下**读到。
 //
@@ -236,11 +236,11 @@ const CurrentStateSchemaVersion = 1
 //
 // 【为什么要绑参数而不只是工具名】同一个工具用不同参数调用是两次不同的
 // 副作用。只用工具名的话，「先查 A 再查 B」这两步会被算成同一个效果，
-// 恢复时第二步会被误判成"已经做过了"而跳过——查 B 的结果永远不会出现。
+// 恢复时第二步会被误判成"已经做过了"而跳过，查 B 的结果永远不会出现。
 //
 // 【为什么用 sha256 而不是把原始参数当键】参数是任意 JSON（可能很长、
 // 可能含换行），塞进一个 text 列做唯一约束既费空间又不好读。摘要的碰撞
-// 概率在这个规模下可以忽略，而且它**是确定性的**——同样的参数永远得到
+// 概率在这个规模下可以忽略，而且它**是确定性的**，同样的参数永远得到
 // 同样的键，这正是恢复判据需要的东西（不能用随机数或时间戳）。
 //
 // 【为什么不带 run_id / step_id】它们已经是行的另一部分（表的主键是
@@ -251,14 +251,14 @@ const CurrentStateSchemaVersion = 1
 //
 // 同一个效果会被算**两次**：执行工具时（参数来自 Eino 的事件，是原始字节）
 // 和恢复时（参数从 `agent_run_steps.tool_args` 读回来，而那一列是 **jsonb**
-// ——Postgres 会重写它：冒号与逗号后加空格、键按长度重排）。
+// Postgres 会重写它：冒号与逗号后加空格、键按长度重排）。
 //
 //	写入 {"a":1,"b":2,"operator":"+"}
 //	读回 {"a": 1, "b": 2, "operator": "+"}
 //
 // 两者直接哈希必然不同，于是恢复时 `ToolEffectApplied` **永远返回 false**，
 // 那一步被排进重放列表、工具真的被执行第二次，而且因为两边算出的键不同，
-// 唯一约束也不会拦——**全程无错误、无日志**。这正是这套机制存在的理由
+// 唯一约束也不会拦，**全程无错误、无日志**。这正是这套机制存在的理由
 // （"一个会静默重复执行的 resume，比没有 resume 更糟"）被反过来打脸的情形。
 //
 // 所以先解析再重新序列化：`json.Marshal` 对 map 按键排序、输出紧凑格式，
@@ -280,7 +280,7 @@ func EffectKey(toolName string, args json.RawMessage) string {
 // canonicalJSON 把一份 JSON 变成与 Postgres jsonb 往返无关的规范形式。
 //
 // 【为什么是"解析再重新序列化"而不是"删掉空白"】jsonb 还会**重排键**
-// （按长度，等长按字节序），而 Go 的 map 序列化按字典序——两者不一致没关系，
+// （按长度，等长按字节序），而 Go 的 map 序列化按字典序，两者不一致没关系，
 // 关键是**两侧都走这一条路**，得到的是同一个函数对同一份数据的输出。
 // 手写"删空白"要自己处理字符串字面量里的空格，而那是错的来源。
 func canonicalJSON(raw json.RawMessage) []byte {

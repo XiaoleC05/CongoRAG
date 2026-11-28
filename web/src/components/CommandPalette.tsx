@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils'
  * 都能用；挂在布局路由上只注册一次监听，切页也不会重建。
  *
  * 【为什么数据 hooks 放在 PaletteBody 里、且只在打开时才挂载】
- * Dialog 关闭时 Radix 根本不渲染 Content，PaletteBody 因此不挂载——
+ * Dialog 关闭时 Radix 根本不渲染 Content，PaletteBody 因此不挂载，
  * 知识库/会话/Agent 三个列表查询也就不会在每次打开页面时被"顺手拉一遍"。
  * 面板打开时这三个 hook 读的都是 TanStack Query 的缓存（页面大多已经拉过），
  * 不额外增加首屏请求。
@@ -62,7 +62,7 @@ const GROUP_LIMIT = 5
  *
  * 【为什么是子序列而不是 includes】"zl" 能命中"知识库列表"这种中文缩写场景、
  * 也能命中路径片段；includes 要求连续匹配，实际用起来会很挫。
- * 代价是误命中更多——对命令面板来说"多给一条"比"搜不到"好。
+ * 代价是误命中更多，对命令面板来说"多给一条"比"搜不到"好。
  */
 function fuzzyMatch(text: string, query: string): boolean {
   const q = query.trim().toLowerCase()
@@ -85,7 +85,7 @@ type Props = {
    * 是否由组件自己注册 ⌘K/Ctrl+K。
    *
    * 【默认 true，AppLayout 里传 false】面板是懒加载 chunk：chunk 还没到时组件
-   * 根本没挂载，快捷键也就注册不上——用户首屏后就按 ⌘K 会遇到"没反应"。
+   * 根本没挂载，快捷键也就注册不上，用户首屏后就按 ⌘K 会遇到"没反应"。
    * 所以真实应用里由布局层（一定已加载）注册快捷键，组件这里只在测试/独立
    * 使用时才自己注册。两处同时注册会切换两次（开了又关），所以要能关掉。
    */
@@ -127,7 +127,7 @@ export function CommandPalette({ open, onOpenChange, shortcutEnabled = true }: P
         showCloseButton={false}
         aria-modal="true"
         // 【关闭后焦点回到打开它的元素】没有 DialogTrigger（入口在侧栏/快捷键里），
-        // Radix 不知道该还给谁，默认会落到 body——键盘用户按 Esc 后下一次 Tab
+        // Radix 不知道该还给谁，默认会落到 body，键盘用户按 Esc 后下一次 Tab
         // 会从页面开头重新走。这里显式还回去。
         onCloseAutoFocus={(event) => {
           event.preventDefault()
@@ -234,7 +234,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
     const built: Array<{ name: GroupName; items: Array<{ item: PaletteItem; index: number }> }> = []
     for (const name of GROUP_ORDER) {
       // 【页面组不截断】它是一个封闭集合（数量 = 侧栏项数）。截断它等于
-      // "某个侧栏能进的页面在面板里搜不到"，用户只能靠背路径——这不是
+      // "某个侧栏能进的页面在面板里搜不到"，用户只能靠背路径，这不是
       // 截断想省的那点滚动。动态实体（知识库/会话/Agent）才需要每组截断。
       const limit = name === '页面' ? NAV.length : GROUP_LIMIT
       const inGroup = matched.filter((item) => item.group === name).slice(0, limit)

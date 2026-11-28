@@ -13,7 +13,7 @@ import (
 	"github.com/XiaoleC05/CongoRAG/internal/llm"
 )
 
-// fakeTokenizer 按"每项固定成本"计数，不 import 任何真实 tokenizer 库——
+// fakeTokenizer 按"每项固定成本"计数，不 import 任何真实 tokenizer 库，
 // 这正是代码架构设计 §5.7 说的"用假 token 数测预算阶梯"能成立的原因：
 // Count 只看字符串是否非空，返回一个可预测的常数，测试因此完全不依赖
 // 真实分词器的具体行为，只测阶梯逻辑本身对不对。
@@ -27,7 +27,7 @@ func (f fakeTokenizer) Count(s string) int {
 }
 
 // fakeCompressor 把传入的条目直接合并成一条固定长度的摘要，
-// 不真的调用任何 LLM——ctxmgr 包本身不允许有网络调用（package 说明）。
+// 不真的调用任何 LLM，ctxmgr 包本身不允许有网络调用（package 说明）。
 type fakeCompressor struct {
 	// resultTokens 是压缩后声称的 token 数；0 表示"压不动"（原样返回)，
 	// 用于测试第 2 步压缩不够、必须进入第 3 步削减的路径。
@@ -92,7 +92,7 @@ func TestBuildBudgetLadder(t *testing.T) {
 			wantContains: []string{"system", "user", "chunk-a"},
 		},
 		{
-			// 第 2 行：超了，但压缩可压缩区之后就够了——不应该走到第 3 步
+			// 第 2 行：超了，但压缩可压缩区之后就够了，不应该走到第 3 步
 			// （chunk 应该原样保留，没有被削减）。
 			name:    "第2步_压缩后足够_不动删除区",
 			perItem: 50,
@@ -111,7 +111,7 @@ func TestBuildBudgetLadder(t *testing.T) {
 			wantAbsent:   []string{"很长的历史消息一", "很长的历史消息二"},
 		},
 		{
-			// 第 3 行：压缩之后还超，进入删除区——按顺序先删 Memory 再删 Chunk，
+			// 第 3 行：压缩之后还超，进入删除区，按顺序先删 Memory 再删 Chunk，
 			// 从"相关度最低"（切片尾部）开始丢。
 			name:    "第3步_压缩不够_削减删除区",
 			perItem: 20,
@@ -128,7 +128,7 @@ func TestBuildBudgetLadder(t *testing.T) {
 					},
 				}
 			},
-			// 固定区 40，两个 chunk 共 40，memory 20，可压缩区压不动还是 20 —— 总 120。
+			// 固定区 40，两个 chunk 共 40，memory 20，可压缩区压不动还是 20 ， 总 120。
 			// 预算 100：压缩后（compressor 返回原样，不压）仍然超（120>100），
 			// 丢掉 memory-1（20）之后总量变成 100，不再超过预算，
 			// 两个 chunk 都应该保留，不需要再丢 chunk。
@@ -138,7 +138,7 @@ func TestBuildBudgetLadder(t *testing.T) {
 			wantAbsent:   []string{"memory-1"},
 		},
 		{
-			// 第 3 行的延伸：memory 全丢光还不够，接着从 chunk 尾部丢——
+			// 第 3 行的延伸：memory 全丢光还不够，接着从 chunk 尾部丢，
 			// chunk-低相关（相关度低，排在切片尾部）应该先被丢，
 			// chunk-高相关必须存活到最后。
 			name:    "第3步_memory丢光后继续削减chunk尾部",
@@ -153,7 +153,7 @@ func TestBuildBudgetLadder(t *testing.T) {
 					Memories: []domain.Memory{{Content: "memory-1"}},
 				}
 			},
-			// 固定区 40，两个 chunk 各 20 共 40，memory 20 —— 总 100。
+			// 固定区 40，两个 chunk 各 20 共 40，memory 20 ， 总 100。
 			// 预算 70：丢掉 memory（剩 80）还超，接着丢 chunk 尾部（剩 60）才够。
 			compressor:   &fakeCompressor{resultTokens: 0},
 			budgetInput:  70,
@@ -233,7 +233,7 @@ func TestBuild_NoTokenizer_ReturnsError(t *testing.T) {
 }
 
 // 没有可压缩区（RecentMessages 和 Summary 都是空）时，第 2 步必须
-// 跳过——不能对着一个空切片调用 Compressor，那样浪费一次网络请求
+// 跳过，不能对着一个空切片调用 Compressor，那样浪费一次网络请求
 // （真实实现是 LLMCompressor，会真的打一次 API）。
 func TestBuild_NoCompressibleItems_SkipsCompressorCall(t *testing.T) {
 	comp := &fakeCompressor{resultTokens: 10}
@@ -272,7 +272,7 @@ func TestBuild_CompressorFails_ErrorPropagates(t *testing.T) {
 	assert.Contains(t, err.Error(), "upstream boom")
 }
 
-// AgentState 非 nil 时必须被计入不可裁剪区——这是 M4-A 会用到的分支，
+// AgentState 非 nil 时必须被计入不可裁剪区，这是 M4-A 会用到的分支，
 // 现在先保证格式化+计数的路径是通的。
 func TestBuild_AgentState_CountsTowardFixedRegion(t *testing.T) {
 	uc := NewUsecase(&fakeCompressor{})
@@ -294,7 +294,7 @@ func TestBuild_AgentState_CountsTowardFixedRegion(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-// Citations 必须只包含"存活到最后"的 Chunk，不是原始传入的全部——
+// Citations 必须只包含"存活到最后"的 Chunk，不是原始传入的全部，
 // 被第 3 步削减掉的 chunk 不该出现在随流下发给前端的引用列表里。
 func TestBuild_CitationsOnlyIncludeSurvivingChunks(t *testing.T) {
 	comp := &fakeCompressor{}
@@ -322,7 +322,7 @@ func TestBuild_CitationsOnlyIncludeSurvivingChunks(t *testing.T) {
 
 // 压缩结果比被替换的区域还大时必须整条丢掉：模型返回一段更啰嗦的摘要
 // （提示词里的尺寸指令只是"尽量"）不能变成"这一步不但没省 token 还多占
-// 预算"——多出来的部分只能从尾部 chunk 里挤，被挤掉的 chunk 的引用也跟着
+// 预算"，多出来的部分只能从尾部 chunk 里挤，被挤掉的 chunk 的引用也跟着
 // 从下发给客户端的流里消失。
 func TestBuild_CompressorReturnsBiggerSummary_KeepsOriginalRegion(t *testing.T) {
 	// 可压缩区两条消息共 20 token，压缩器却声称结果占 50 token。
@@ -384,7 +384,7 @@ func TestBuild_TokenCostMatchesSumOfItems(t *testing.T) {
 	assert.Equal(t, sum, result.TokenCost)
 }
 
-// Request.RecentMessages 里的角色必须原样带到 Item.Role 上——这个包是
+// Request.RecentMessages 里的角色必须原样带到 Item.Role 上，这个包是
 // 角色穿过可压缩区的唯一通道，在这里丢掉它，下游（conversation 那个
 // 把 Item 转回线路消息的消费方）就只能自己编一个角色出来。
 func TestBuild_CarriesRecentMessageRoleOntoItem(t *testing.T) {

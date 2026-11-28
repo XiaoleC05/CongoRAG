@@ -1,10 +1,10 @@
 // Package app 是 worker 进程的装配根。
 //
 // 【为什么和 apps/api 的装配根重复十几行】代码架构设计 §6 明确记录过这条
-// 权衡：worker 不能 import apps/api/internal/*（编译器会拦——Go 的
+// 权衡：worker 不能 import apps/api/internal/*（编译器会拦，Go 的
 // internal 只对"internal 的父目录"子树可见），也不需要 gin/HTTP/EventSink。
 // 为了消掉两边都要接 pgxpool/platform/llm.Registry 这点重复去造一个
-// 共享装配包，代价是把 8 个业务包变成 9 个、还让两个进程互相绑死——
+// 共享装配包，代价是把 8 个业务包变成 9 个、还让两个进程互相绑死，
 // 比留着这点重复更贵。
 package app
 
@@ -39,7 +39,7 @@ const (
 	//
 	// 【不设它会发生什么】River 的 SoftStopTimeout 为 0 时，job 的 ctx
 	// 继承 Start 的 ctx，而唯一能在 producer 停完之前取消 job ctx 的就是
-	// 这个定时器。于是 Ctrl-C 会一直等到那份文档跑完——单份文档的上限是
+	// 这个定时器。于是 Ctrl-C 会一直等到那份文档跑完，单份文档的上限是
 	// 30 分钟（internal/knowledge/river.go 的 documentProcessingTimeout），
 	// 那不叫优雅退出，叫挂死。
 	//
@@ -61,7 +61,7 @@ const (
 
 	// workerFinalWait 是最后一次等 Stopped() 的上限。
 	// 【必须有上限】`<-riverClient.Stopped()` 本身是无界的，两次 Stop 都
-	// 失败时会永远挂在这里——那正好是用户最需要它能退出的时候。
+	// 失败时会永远挂在这里，那正好是用户最需要它能退出的时候。
 	workerFinalWait = 5 * time.Second
 
 	// checkpointPruneInterval 是 Agent checkpoint 回收周期（issue #67）的
@@ -69,7 +69,7 @@ const (
 	//
 	// 【为什么是小时级而不是和摘要维护一样的分钟级】回收的判据是
 	// "终态之后 24 小时"（internal/agent 的 checkpointRetention），
-	// 也就是说一小时跑一次和一分钟跑一次筛出来的行几乎完全一样——
+	// 也就是说一小时跑一次和一分钟跑一次筛出来的行几乎完全一样，
 	// 更短只会让这条整表 UPDATE 白跑。它要防的是"表随时间单调膨胀"，
 	// 而那个问题的时间尺度是天，不是分钟。
 	checkpointPruneInterval = time.Hour
@@ -84,7 +84,7 @@ const (
 // 被排到了后面。
 //
 // 【这个名字的定义处不在这里】它在 internal/platform（MaintenanceQueue）
-// ——因为任务进哪条队列是**插入时**决定的，而周期任务的插入点是那边的
+// 因为任务进哪条队列是**插入时**决定的，而周期任务的插入点是那边的
 // RegisterPeriodic。这里只是一个别名，让"下面 Config.Queues 里注册的
 // 队列"和"那边插入时写的队列"由编译器保证是同一个字符串。对不上时的
 // 表现是任务被投进一条没有消费者的队列：不报错、也不执行，维护工作静默
@@ -111,10 +111,10 @@ func Run() error {
 	// ── 基础设施 ────────────────────────────────────────
 	//
 	// 【和 apps/api 的池不同的地方】这个池要接 AfterConnect，注册
-	// pgvector 的 pgx 编解码器——worker 是唯一真正把 []float32 编码成
+	// pgvector 的 pgx 编解码器，worker 是唯一真正把 []float32 编码成
 	// halfvec 写进数据库的进程（retrieval.PgRepo.InsertChunks）。
 	// apps/api 目前不碰向量列的值（BootstrapEmbedding 的 ALTER 是纯 DDL，
-	// 不涉及向量编码），所以它的池不需要这一步——等 M2 检索端点接进 api
+	// 不涉及向量编码），所以它的池不需要这一步，等 M2 检索端点接进 api
 	// 进程时，那边的池也要补上同样的 AfterConnect。
 	poolCfg, err := pgxpool.ParseConfig(cfg.DatabaseURL)
 	if err != nil {
@@ -153,12 +153,12 @@ func Run() error {
 	// 按消息条数判断门槛（internal/conversation/memory.go 的两个常量），
 	// 而唯一会算 token 的 Send 路径只在 apps/api 进程里跑。
 	//
-	// 【什么时候要回来看这一行】worker 开始数 token 的那天——比如按 token
+	// 【什么时候要回来看这一行】worker 开始数 token 的那天，比如按 token
 	// 切块，或者记账（#47）改成由 worker 写 token_usage。那时这里要补上和
 	// apps/api 一样的 llm.WarmupTokenizers 调用，否则 worker 会在运行期
 	// 撞上"词表还没下载"这个启动期问题。
 	// usageRepo 是 token 用量记账（issue #47）。worker 侧也要记：文档索引的
-	// embedding、摘要压缩、偏好抽取都在这个进程里——只在 api 侧接会让这些
+	// embedding、摘要压缩、偏好抽取都在这个进程里，只在 api 侧接会让这些
 	// 调用完全不计。
 	registry := llm.NewRegistry(llmRepo, box, pool, cfg.TiktokenCacheDir, llm.NewPgUsageRepo())
 	retrievalUC := retrieval.NewUsecase(chunkRepo, registry, llmRepo, pool)
@@ -167,7 +167,7 @@ func Run() error {
 	//
 	// 三者都需要 river.Client 才能真正工作，但 river.Client 的构造
 	// 需要先有 Workers（里面要注册 DocumentProcessingWorker，它又需要
-	// 一个持有 Enqueuer/Scheduler 的 knowledge.Usecase）——三者互相咬住，
+	// 一个持有 Enqueuer/Scheduler 的 knowledge.Usecase），三者互相咬住，
 	// 打破的办法是先造"空壳"，等 Client 真正造好后再 SetClient 补上。
 	// 装配顺序本身就是这条依赖图的可执行校验：接不上、绑late 了，
 	// 编译器和运行时至少一个会报错，不会是"看起来能跑但绑错了"。
@@ -199,21 +199,21 @@ func Run() error {
 		// （internal/knowledge/river.go 的 documentProcessingTimeout），
 		// 一次上传 10 份大文档就能把 default 的 10 个名额占满数小时；
 		// 而周期维护任务走的是同一条队列，于是长期记忆维护、checkpoint
-		// 回收、孤儿文件对账全部延后，界面上却看不出任何异样——看起来
+		// 回收、孤儿文件对账全部延后，界面上却看不出任何异样，看起来
 		// 就像那些功能坏了。解法是给周期维护任务一条自己的队列：文档
 		// 塞满 default 时，maintenance 上的任务仍能按自己的节奏跑。
 		//
 		// 【路由在哪】任务进哪条队列是插入时决定的，那一步在
 		// internal/platform/scheduler.go 的 periodicTaskConstructor
 		// 里（经由那个桥注册的周期任务全部插入 maintenance）。本文件
-		// 负责的是另一端——把这条队列注册成可消费的，两边用的名字同一个
+		// 负责的是另一端，把这条队列注册成可消费的，两边用的名字同一个
 		// 常量（maintenanceQueue），缺任何一端都会静默失效：少了那边的
 		// InsertOpts，任务全落在 default，这条队列空转；少了这里的
 		// Queues 条目，任务投进一条没人消费的队列，不报错也不执行。
 		//
 		// 【为什么名额是额外给的（10 + 3）而不是从 10 里割】割出去等于
 		// 永久降低文档吞吐，换来的只是"每几分钟一次、单次几十秒"的维护
-		// 任务不被阻塞——代价和收益不成比例。多出来的 3 个名额只在维护
+		// 任务不被阻塞，代价和收益不成比例。多出来的 3 个名额只在维护
 		// 任务真的到期时才被用上，它们本身也是低频的。
 		//
 		// 【为什么是 3 个】同时注册的周期任务有六个（孤儿文件对账每 10
@@ -238,7 +238,7 @@ func Run() error {
 		//
 		// 40 分钟 > 单任务上限 30 分钟（internal/knowledge/river.go），
 		// 所以活着的任务不会被误判为 stuck；同时比默认的 1 小时更快地回收
-		// 「worker 被 taskkill /F 杀掉」时留在 processing 的行——否则用户
+		// 「worker 被 taskkill /F 杀掉」时留在 processing 的行，否则用户
 		// 顶着界面上那个转圈的文档要等满一小时。
 		//
 		// 【代价要如实记住】River 文档明确警告：rescue 一个其实还活着的任务
@@ -255,12 +255,12 @@ func Run() error {
 	cleaner.SetClient(riverClient)
 	sched.SetClient(riverClient)
 
-	// 孤儿对账周期任务在这里注册——必须在 sched.SetClient 之后
+	// 孤儿对账周期任务在这里注册，必须在 sched.SetClient 之后
 	//（RegisterPeriodic 内部会用到 client，见 platform/scheduler.go）。
 	knowUC.StartReconciler(ctx)
 
 	// conversation.Usecase 在这个进程里主要是为了跑摘要维护/长期记忆
-	// 抽取两个周期任务——LockedWriter/ChunkSearcher/ctxmgr.Manager 三个
+	// 抽取两个周期任务，LockedWriter/ChunkSearcher/ctxmgr.Manager 三个
 	// 构造参数 MaintainSummary/ExtractPreferences 从不触碰(它们只服务
 	// Send 这一条路径,worker 从不调 Send),但 NewUsecase 的签名要求
 	// 一次性传全,和 apps/api 装配 retrievalUC "只为满足 ChunkIndexer
@@ -310,7 +310,7 @@ func Run() error {
 	// run_events 与 tool_effect_log 的保留窗口剪枝（issue #98）。这两张表和
 	// checkpoint 一样是"只增不减"的，但判据各不相同（一张按时间、一张按
 	// run 是否已终态），所以它们连同全部解释都在 internal/agent/retention.go
-	// 里，装配根只负责说"把它挂上"——与会话那一侧的
+	// 里，装配根只负责说"把它挂上"，与会话那一侧的
 	// convUC.StartMemoryMaintenance 同一个形状。
 	agentUC.StartRetention(ctx, sched)
 
@@ -343,7 +343,7 @@ func Run() error {
 	// 返回错误、但 job 仍在跑，进程退不掉。
 	//
 	// 【为什么最后还要给 Stopped() 加个上限】正常情况下 Stop 返回时客户端
-	// 已经停了，Stopped() 立刻返回。两次 Stop 都失败时才需要这个上限——
+	// 已经停了，Stopped() 立刻返回。两次 Stop 都失败时才需要这个上限，
 	// 那时如果无界地等下去，关停就变成了「按 Ctrl-C 挂死」。
 	stopCtx, cancelStop := context.WithTimeout(context.Background(), workerStopTimeout)
 	defer cancelStop()

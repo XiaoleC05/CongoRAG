@@ -15,7 +15,7 @@ type Props = {
   /** 后端在 409 里给的说明（走 lib/errors.ts 的 errorMessage 转成中文） */
   message: string
   pending: boolean
-  /** 用户已经确认——调用方带着 allowEmbeddingReset: true 重发那一次请求 */
+  /** 用户已经确认，调用方带着 allowEmbeddingReset: true 重发那一次请求 */
   onConfirm: () => void
 }
 
@@ -23,12 +23,12 @@ type Props = {
  * 「换 embedding 模型」的确认框（issue #39 的流程，issue #83 里复用）。
  *
  * 【它是确认，不是报错】服务端发现库里的向量不属于这个模型时返回 409
- * `embedding_change_requires_reindex`。但那不是"你做错了什么"——用户改
+ * `embedding_change_requires_reindex`。但那不是"你做错了什么"，用户改
  * 任何一个字段都过不去，唯一的出路是确认"清空并重建"。所以这里弹的是
  * AlertDialog（role="alertdialog"、默认聚焦取消），不是一行红字。
  *
  * 【为什么用 AlertDialog 而不是 Dialog】界面引用方案与 web/README.md §20：
- * 破坏性 / 不可逆的操作走 AlertDialog。清空全部向量确实是不可逆的——
+ * 破坏性 / 不可逆的操作走 AlertDialog。清空全部向量确实是不可逆的，
  * 重建是异步的，期间检索返回空结果。
  *
  * 【为什么单独抽成一个组件，而不是在设置页里内联】这段流程和引导页
@@ -37,7 +37,7 @@ type Props = {
  *
  * **注意**：OnboardingPage.tsx 里现在仍有它自己的一份，本批次不允许改那个
  * 文件（它不在改动清单里），所以两处暂时并存。搬到这个组件上是一次纯粹的
- * 去重，等那个文件解禁时做——判据只有一条：谁改那一段，谁负责对齐这里的
+ * 去重，等那个文件解禁时做，判据只有一条：谁改那一段，谁负责对齐这里的
  * 文案与行为。
  */
 export function EmbeddingResetDialog({ open, onOpenChange, message, pending, onConfirm }: Props) {
@@ -60,7 +60,7 @@ export function EmbeddingResetDialog({ open, onOpenChange, message, pending, onC
           <AlertDialogAction
             disabled={pending}
             onClick={(e) => {
-              // 不阻止的话弹窗会立刻关闭，而请求还在飞——用户看不到
+              // 不阻止的话弹窗会立刻关闭，而请求还在飞，用户看不到
               // "正在探测"这个中间态。
               e.preventDefault()
               onConfirm()

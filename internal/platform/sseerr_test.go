@@ -10,11 +10,11 @@ import (
 )
 
 // SSE 的 error frame 和 REST 的 Problem.type 是同一套枚举
-// （docs/sse-protocol.md），两边都从 Classify 那一张表取值——枚举本身
+// （docs/sse-protocol.md），两边都从 Classify 那一张表取值，枚举本身
 // 只有一个定义，这一列只是它的镜像。
 //
 // 【为什么还要逐条钉】"共用同一张表"这件事没有编译期约束：SSEErrorType
-// 完全可以再自己 switch 一遍（它以前就是），而缺档位不会报错——同一个
+// 完全可以再自己 switch 一遍（它以前就是），而缺档位不会报错，同一个
 // ErrConflict 会在实时帧里报 conflict、在断线重放里报 internal_error，
 // 用户重连后看到的第一句话和当时看到的对不上（issue #112）。
 // 这张表就是那句"两边必须一致"的断言。
@@ -55,7 +55,7 @@ func TestClassify_TypeAndStatusPerSentinel(t *testing.T) {
 // 这张表（硬编码，不现取）、Classify 的 type/status 列、SSEErrorType 的返回值。
 //
 // 【为什么上面那条断言还不够】上一个测试是拿 Classify 的返回值去比
-// SSEErrorType——两边一起改错也照样相等。而 sentinel.go 的注释警告的是另一种
+// SSEErrorType，两边一起改错也照样相等。而 sentinel.go 的注释警告的是另一种
 // 失败："新增 sentinel 忘了更新表不会编译失败，只会静默落进 internal_error"。
 // 那条只有拿**写死的期望值**去比才查得出来：ErrInvalid 必须是 invalid_argument，
 // 不能只是"和 SSE 那侧一样"。
@@ -67,7 +67,7 @@ func TestClassify_TypeAndStatusPerSentinel(t *testing.T) {
 // 【为什么 ErrIdempotentHit 期望 internal_error】它刻意不在 Classify 的表里
 // （sentinel.go 写明：它是"命中幂等键"这个正常路径的信号，会被 usecase 转成
 // "把上一轮的结果还给他"）。所以它落到 default 一档是预期行为，这一行把它
-// 钉住——哪天有人顺手给它在表里加一档，这里会红。
+// 钉住，哪天有人顺手给它在表里加一档，这里会红。
 //
 // 【不在这张表里的两档】context_overflow（400）与
 // embedding_change_requires_reindex（409）不在 platform 的表里：那两个 sentinel
@@ -100,7 +100,7 @@ func TestSSEErrorType_TypeEnumMatchesProtocolDoc(t *testing.T) {
 			status, typ, _ := Classify(tc.err)
 			assert.Equal(t, tc.wantType, typ, "Classify 的 type 必须和 web/README.md 那张枚举表一致")
 			assert.Equal(t, tc.wantStatus, status, "Classify 的 status 必须和那张表一致")
-			// SSE 帧没有状态码的位置，但 type 必须和 REST 同值——这里比的是
+			// SSE 帧没有状态码的位置，但 type 必须和 REST 同值，这里比的是
 			// 写死的期望值，所以 SSEErrorType 自己 switch 一遍（缺档位）也会红。
 			assert.Equal(t, tc.wantType, SSEErrorType(tc.err),
 				"SSE 帧的 type 必须和 REST 的 Problem.type 是同一个值")
@@ -110,7 +110,7 @@ func TestSSEErrorType_TypeEnumMatchesProtocolDoc(t *testing.T) {
 
 // SafeDetail 只管一件事：5xx 不把原文漏出去。
 //
-// 【为什么 4xx 那两条也要写】它们是"透传"的反面例子——判据要是写成
+// 【为什么 4xx 那两条也要写】它们是"透传"的反面例子，判据要是写成
 // "只要认得出来就透传"，ErrUpstream（502）会跟着一起漏，
 // 而它的原文里可能有上游的 URL 和 API Key 的报错信息。
 func TestSafeDetail(t *testing.T) {

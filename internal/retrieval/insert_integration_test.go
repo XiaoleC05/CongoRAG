@@ -3,7 +3,7 @@
 // 【为什么要连真库】这条路径在 issue #97 里改了两处形状：写语句全部排到
 // embedding 之后（拆分成了 EmbedChunks / ReplaceChunks 两半，单测能钉，
 // 见 usecase_test.go 的 TestEmbedChunks_Fails_LeavesExistingChunksUntouched），
-// 以及逐条 INSERT 换成一条语句多行。后者不能靠单测——一条语句里塞几百组
+// 以及逐条 INSERT 换成一条语句多行。后者不能靠单测，一条语句里塞几百组
 // 参数、几百个 halfvec，占位符编号对不对、pgvector 的编解码在 VALUES 列表
 // 里是不是照样工作、参数上限有没有撞到，只有真的把它发给 PostgreSQL 才
 // 知道。假 repo 复刻的是"我以为的" SQL。
@@ -11,7 +11,7 @@
 // 【用真库才看得见的第二件事】先删后插的重试安全性：这两个语句现在由
 // 调用方（knowledge.ProcessDocument）放进同一个事务，但"先删后插"这个顺序
 // 本身是 retrieval 的职责，所以这里仍然要显式验证"重跑一遍之后表里只有
-// 新的一份"。测试直接调两半、用连接池当 q——事务边界不在这里测（那是
+// 新的一份"。测试直接调两半、用连接池当 q，事务边界不在这里测（那是
 // knowledge 包的范围，见它 usecase_test.go 里那条事务位置的断言）。
 //
 // 【门控】和别的集成测试一样走 internal/testdb：设了 CONGORAG_TEST_DB_URL
@@ -36,7 +36,7 @@ import (
 // requireTestDB 拿一个连上真库的池，并**把向量列设成本包假 embedder 的维度**。
 //
 // 【为什么必须自己设，不能假设列的现状】internal/llm 的集成测试会把
-// document_chunks.embedding ALTER 成 halfvec(768) —— 那个文件自己记着这条
+// document_chunks.embedding ALTER 成 halfvec(768) ， 那个文件自己记着这条
 // 全局副作用（"会动全局 schema，且这个副作用曾经真的咬过一次"）。而本包的
 // cappedEmbedder 返回的是 1 维向量（见 usecase_test.go 的 Dim()）。
 //
@@ -44,7 +44,7 @@ import (
 // `go test ./...`），谁先跑是不确定的；实测即便加了 -p 1 串行，llm 跑完
 // 也**不会**把列恢复成无维度的 halfvec，于是这里插 1 维就会撞上
 // "different halfvec dimensions 1 and 768"。本地 `make test-integration`
-// 看不出来——那条路每个包起自己的容器，不存在这个共享。
+// 看不出来，那条路每个包起自己的容器，不存在这个共享。
 //
 // 所以：自己 ALTER 成 halfvec(1)，用完恢复成无维度的 halfvec，不把状态留给别人。
 func requireTestDB(t *testing.T) *pgxpool.Pool {
@@ -87,7 +87,7 @@ func seedDocument(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
 	return docID
 }
 
-// chunksOf 造 n 个内容各不相同的分块——内容里带着下标，插入顺序错位时
+// chunksOf 造 n 个内容各不相同的分块，内容里带着下标，插入顺序错位时
 // 断言会直接指到是第几条。
 func chunksOf(n int) []domain.Chunk {
 	chunks := make([]domain.Chunk, n)
@@ -109,7 +109,7 @@ func newIndexingUsecase(t *testing.T, pool *pgxpool.Pool) *Usecase {
 }
 
 // 一份文档的分块数超过 insertRowsPerStmt 时，写入必须跨多条 INSERT 语句
-// 完成，且一行都不能丢——多值 INSERT 的占位符编号是按行算出来的，
+// 完成，且一行都不能丢，多值 INSERT 的占位符编号是按行算出来的，
 // 少拼一组、编号差一位，都会在这里以"行数对不上"或"内容错位"的形式炸出来。
 func TestIntegration_EmbedThenReplace_SpansMultipleInsertStatements(t *testing.T) {
 	pool := requireTestDB(t)
@@ -139,7 +139,7 @@ func TestIntegration_EmbedThenReplace_SpansMultipleInsertStatements(t *testing.T
 }
 
 // 【先删后插的重试安全性】River 会因为进程崩溃、网络抖动把同一个文档重投，
-// 重投时整条索引路径会再跑一遍。跑完表里必须只剩新那一份——这条性质以前
+// 重投时整条索引路径会再跑一遍。跑完表里必须只剩新那一份，这条性质以前
 // 靠"DELETE 和 INSERT 在同一个事务里、回滚兜住"，现在靠 ReplaceChunks
 // 内部的顺序（先删后插）自己给。
 func TestIntegration_EmbedThenReplace_RerunLeavesOnlyTheNewChunks(t *testing.T) {
@@ -160,7 +160,7 @@ func TestIntegration_EmbedThenReplace_RerunLeavesOnlyTheNewChunks(t *testing.T) 
 	assert.Equal(t, 2, withVector)
 }
 
-// 零分块（空文件、只剩空白的文件）也要清掉上一版的分块——否则检索还会
+// 零分块（空文件、只剩空白的文件）也要清掉上一版的分块，否则检索还会
 // 命中一段已经不存在的文本。这条同时覆盖了"零分块不发 embedding 请求"：
 // 上面那两处断言过不去的话，说明 DELETE 被跳过了。
 func TestIntegration_EmbedThenReplace_EmptyChunksClearsTheOldOnes(t *testing.T) {

@@ -7,7 +7,7 @@ import { CopyButton } from '@/components/conversation/CopyButton'
 import { Toaster } from '@/components/ui/sonner'
 
 // Toaster 的主题来自 useTheme。这个用例测的是"复制走哪条通道"，
-// 和主题无关——把它钉住，免得那边的改动让这里无辜变红。
+// 和主题无关，把它钉住，免得那边的改动让这里无辜变红。
 vi.mock('@/hooks/useTheme', () => ({
   useTheme: () => ({ theme: 'dark', toggle: () => {} }),
 }))
@@ -16,7 +16,7 @@ vi.mock('@/hooks/useTheme', () => ({
  * 替换 navigator.clipboard。
  *
  * 【为什么必须用 defineProperty】jsdom 不实现剪贴板，navigator 上根本没有
- * clipboard 这个属性——直接赋值是给原型加属性，测"属性不存在"那条用例时
+ * clipboard 这个属性，直接赋值是给原型加属性，测"属性不存在"那条用例时
  * 会互相污染。configurable: true 才能让下一个用例把它改回去。
  */
 function setClipboard(value: unknown) {
@@ -54,7 +54,7 @@ describe('CopyButton', () => {
   })
 
   // 交付期前端由 Go 内嵌在 :3210 上提供，默认是 http（非安全上下文）
-  // ——navigator.clipboard 是 undefined，不是"调用会抛"。这条路径真会走到。
+  // navigator.clipboard 是 undefined，不是"调用会抛"。这条路径真会走到。
   it('非安全上下文（没有 navigator.clipboard）也要有明确提示，不静默失败', async () => {
     setClipboard(undefined)
 

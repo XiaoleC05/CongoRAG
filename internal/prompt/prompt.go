@@ -3,7 +3,7 @@
 // 【它解决什么问题】在 v6.2.0 之前，提示词是散落在 6 个文件里的字符串字面量：
 // 对话系统提示在 conversation，压缩提示在 ctxmgr，翻译提示在 llm，写作/对比/
 // 综述/图注在 HTTP handler。它们没有版本、没有哈希、没有变更记录，改一句话
-// 不会留下任何痕迹——而"提示词就是产品行为"，评审要的正是它改过什么、为什么改。
+// 不会留下任何痕迹，而"提示词就是产品行为"，评审要的正是它改过什么、为什么改。
 //
 // 这个包把提示词变成可审计的资产：
 //   - 每个条目有稳定的 key、标题、说明、变量声明与代码位置；
@@ -12,7 +12,7 @@
 //
 // 【为什么不做成运行时可变配置】提示词是受版本管理的代码，不是用户配置。
 // 允许运行时改会让"这份回答是哪版提示词生成的"无法追溯；要试验新版本就加一个
-// Version，用评测集对比后再把 Active 指过去——改动进 git diff，可 review。
+// Version，用评测集对比后再把 Active 指过去，改动进 git diff，可 review。
 //
 // 【依赖方向】本包是叶子：不 import 任何 internal 包，只做字符串。
 package prompt
@@ -226,7 +226,7 @@ var writingTaskKeys = map[string]string{
 //
 // 【加一个版本的正确流程】先把新版本追加到 Versions（写清 changeReason 与
 // 评测/用例效果），把 Active 指过去，再在同一个提交里更新 docs/prompt-audit.md；
-// 两步缺一不可——只改代码不改文档，下一轮审计就不知道这次为什么改。
+// 两步缺一不可，只改代码不改文档，下一轮审计就不知道这次为什么改。
 var registry = []Entry{
 	{
 		Key:         "chat.system",
@@ -561,7 +561,7 @@ var registry = []Entry{
 // 【为什么在运行期也需要它】提示词是"数据 + 约定"：新增版本时很容易忘记同步
 // 变量声明、把 Active 指向不存在的版本、或者让两条 key 重名。这些错误都不会
 // 编译失败，只会在某个端点上静默地少渲染一段或渲染成空串。API 启动装配时
-// 调用一次（见 apps/api/internal/app），失败就拒绝启动——和数据库连不上、
+// 调用一次（见 apps/api/internal/app），失败就拒绝启动，和数据库连不上、
 // tiktoken 词表下载失败同一条原则：配错了就在启动时说。
 func Validate() error {
 	return validateRegistry(registry)

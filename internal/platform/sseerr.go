@@ -10,12 +10,12 @@ import (
 // SSEErrorType 把 error 映射成 SSE error 事件的 type 字段。
 //
 // 【为什么在 platform】docs/sse-protocol.md 规定 SSE 错误的 type 和 REST
-// 的 Problem.type 是同一套枚举，那就只能有一处定义——聊天的流式回答
+// 的 Problem.type 是同一套枚举，那就只能有一处定义，聊天的流式回答
 // （conversation）和 Agent 的运行流（agent）都要用它，各自维护一份迟早
 // 会漂移。放在这里是因为 sentinel 全项目只在 sentinel.go 声明一次，
 // 而这张表认的就是这些 sentinel。
 //
-// 【枚举本体是 Classify 那张表】本函数只取它的 type 那一列——SSE 帧里没有
+// 【枚举本体是 Classify 那张表】本函数只取它的 type 那一列，SSE 帧里没有
 // 状态码的位置，但"哪个 error 算哪一档"必须和 REST 完全一致。此前这里是个
 // 自己的 switch，缺了 conflict / conflict_duplicate_key / not_found 三档，
 // 于是同一个 ErrConflict 在实时帧里是 conflict、在断线重放里变成
@@ -62,7 +62,7 @@ func writeSSEErrorFrame(c *gin.Context, typ, detail string) {
 	}
 
 	// 【为什么必须整帧一次写完并 Flush】半截帧对客户端等于没有帧：
-	// 它的解析器按 \n\n 切帧，切不出来的部分留在缓冲区里等下一条——
+	// 它的解析器按 \n\n 切帧，切不出来的部分留在缓冲区里等下一条，
 	// 而这条流已经不会再有任何字节了。
 	fmt.Fprintf(c.Writer, "event: %s\ndata: %s\n\n", sseEventError, body)
 	c.Writer.Flush()

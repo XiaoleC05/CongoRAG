@@ -36,7 +36,7 @@ const agent: Agent = {
  * 三条历史运行。
  *
  * 【都是终态】useAgentRuns 看到 pending/running 就会每 1.5 秒重取一次
- * （它会真的把测试进程吊住——`retry: false` 管的是失败重试，管不到轮询）。
+ * （它会真的把测试进程吊住，`retry: false` 管的是失败重试，管不到轮询）。
  * 要测"筛不出结果"，筛一个没人有的状态即可。
  *
  * 【时间故意跨时区偏移混着写】服务器顺序是 created_at 倒序，而
@@ -67,7 +67,7 @@ beforeAll(() => {
 
   // jsdom 也没有 ResizeObserver，而编辑弹窗里的 Checkbox 内部要用它
   // （Radix 的 BubbleInput 测量尺寸）。没有这个桩，整个弹窗子树会在提交
-  // 阶段被 React 卸掉——现象不是"复选框没渲染"，而是"弹窗里什么都没有"。
+  // 阶段被 React 卸掉，现象不是"复选框没渲染"，而是"弹窗里什么都没有"。
   globalThis.ResizeObserver = class {
     observe() {}
     unobserve() {}
@@ -101,13 +101,13 @@ function renderPage() {
   )
 }
 
-/** 被捕获的那一次运行——用例用它按自己的节奏发帧。 */
+/** 被捕获的那一次运行，用例用它按自己的节奏发帧。 */
 type Captured = { callbacks?: StreamChatCallbacks; signal?: AbortSignal }
 let captured: Captured = {}
 
 /**
  * 把这次运行的流交给用例自己驱动：拿到 callbacks 之后想发什么帧就发什么帧，
- * 想什么时候发就什么时候发——"首帧 run_started 还没到的那一瞬"这种窗口，
+ * 想什么时候发就什么时候发，"首帧 run_started 还没到的那一瞬"这种窗口，
  * 只有这样才能摆出来。
  */
 function captureRun() {
@@ -249,7 +249,7 @@ describe('运行时间线里的工具卡片与状态（issue #80）', () => {
     emit({ type: 'tool_call', id: 1, data: { id: 'c1', name: 'first_tool', args: {} } })
     emit({ type: 'tool_call', id: 2, data: { id: 'c2', name: 'second_tool', args: {} } })
 
-    // 时间线按到达顺序排列——卡片与 agent_run_steps 的 seq 一一对应，
+    // 时间线按到达顺序排列，卡片与 agent_run_steps 的 seq 一一对应，
     // 顺序错了就等于把轨迹讲反了。
     await waitFor(() =>
       expect(screen.getAllByRole('button', { expanded: false })).toHaveLength(2),
@@ -272,7 +272,7 @@ function historyRows() {
   return screen.queryAllByText(/^任务 /).map((el) => el.textContent)
 }
 
-/** 历史列表里那一组筛选开关（页面上还有别的 group——比如没有，但不能赌）。 */
+/** 历史列表里那一组筛选开关（页面上还有别的 group，比如没有，但不能赌）。 */
 function filterGroup() {
   return within(screen.getByRole('group', { name: '按状态筛选' }))
 }
@@ -285,7 +285,7 @@ describe('历史运行的排序与筛选（issue #92 的另一半）', () => {
     expect(await screen.findByText('历史运行')).toBeTruthy()
     expect(screen.getByText(/还没有运行过/)).toBeTruthy()
     expect(screen.queryByText(/没有符合这个条件的/)).toBeNull()
-    // 没有东西可筛时不渲染工具条——一个点了没用的开关只会让人以为坏了
+    // 没有东西可筛时不渲染工具条，一个点了没用的开关只会让人以为坏了
     expect(screen.queryByRole('group', { name: '按状态筛选' })).toBeNull()
   })
 
@@ -299,7 +299,7 @@ describe('历史运行的排序与筛选（issue #92 的另一半）', () => {
     // 两种空态是两件事（§13/§19）：这里跑过，只是没匹配上
     expect(screen.getByText('没有「排队中」的运行')).toBeTruthy()
     expect(screen.queryByText(/还没有运行过/)).toBeNull()
-    // 说清是在多少条里筛的——没加载到的页不参与客户端筛选
+    // 说清是在多少条里筛的，没加载到的页不参与客户端筛选
     expect(screen.getByText(/已加载的 3 条里没有符合这个条件的/)).toBeTruthy()
     expect(historyRows()).toHaveLength(0)
 
@@ -364,7 +364,7 @@ describe('编辑 Agent 的入口（issue #81）', () => {
 
 // 【这句文案是一个**断言**，而"还在拉"的时候还不知道】只取 `data` 的话，
 // 加载中与请求失败都会落到 `runs.length === 0` 那一支，界面写的是
-// 「还没有运行过」——打开这一页几乎必然闪一下（runs 的响应比 agent 大），
+// 「还没有运行过」，打开这一页几乎必然闪一下（runs 的响应比 agent 大），
 // 而请求失败时它会**一直留着**：一个跑过 30 次的 Agent，界面断言它从没跑过。
 describe('历史运行的三态', () => {
   it('还在拉的时候给骨架，不说「还没有运行过」', async () => {

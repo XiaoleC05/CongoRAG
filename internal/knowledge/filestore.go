@@ -2,7 +2,7 @@
 //
 // 写路径的三步（写临时文件 → fsync → rename）在这里落地成具体的 os 调用；
 // usecase.go 的 Upload 方法只调用这个文件导出的方法名，不知道下面是
-// os.CreateTemp 还是别的实现——将来要换成 S3 之类的对象存储，只需要换
+// os.CreateTemp 还是别的实现，将来要换成 S3 之类的对象存储，只需要换
 // 这一个文件，port.go 的 FileStore 接口和 Upload 方法都不用动。
 package knowledge
 
@@ -26,7 +26,7 @@ const tmpSubdir = "tmp"
 
 // tmpFilePrefix 是临时文件名的前缀，os.CreateTemp 会在这后面接一串随机字符。
 //
-// 【为什么要单独留一个常量给清扫用】清扫只该删自己造的文件——把 tmp/ 里
+// 【为什么要单独留一个常量给清扫用】清扫只该删自己造的文件，把 tmp/ 里
 // 一切文件都删掉的话，运维往那儿放的东西也会一起没。前缀是这里唯一
 // 能识别"这是上传途中的半成品"的依据（见 SweepTemp）。
 const tmpFilePrefix = "upload-"
@@ -49,7 +49,7 @@ func (fs *LocalFileStore) tmpDir() string {
 //
 // 【为什么要这个接缝】下面那个顺序（先关再删）只在 Windows 上才看得出对错：
 // POSIX 允许 unlink 一个仍被打开的文件，所以旧顺序在 Linux/macOS 上也能删成功，
-// 于是「修复」与「改回 bug」在 CI 跑的那台机器上表现完全一样——那是一段没有
+// 于是「修复」与「改回 bug」在 CI 跑的那台机器上表现完全一样，那是一段没有
 // 门禁的代码。把顺序抽成一个具名步骤之后，就能用假句柄直接断言调用次序，
 // 不再依赖运行平台。
 //
@@ -65,7 +65,7 @@ type tempFile interface {
 //
 // 【顺序不能换，而且换错了在 Linux 上看不出来】Windows 上 os.CreateTemp
 // 打开文件时只带 FILE_SHARE_READ|FILE_SHARE_WRITE（没有 FILE_SHARE_DELETE），
-// 句柄还开着的时候 os.Remove 会以共享冲突失败——先删后关等于什么都没删，
+// 句柄还开着的时候 os.Remove 会以共享冲突失败，先删后关等于什么都没删，
 // 半成品会永久留在 tmp/ 里。Linux/macOS 允许 unlink 已打开的文件，所以那里
 // 两种顺序都能删成功。这条顺序由一个与平台无关的测试钉住：
 // TestCloseAndRemoveTempFile_ClosesBeforeRemoving。
@@ -113,7 +113,7 @@ func (fs *LocalFileStore) WriteTemp(ctx context.Context, r io.Reader) (string, i
 
 func (fs *LocalFileStore) Commit(ctx context.Context, tmpPath, storageKey string) error {
 	// fsync：把数据真正落到磁盘，不是还停在操作系统的页缓存里。
-	// 顺序很关键——必须在 rename 之前，否则进程在 fsync 之前崩溃的话，
+	// 顺序很关键，必须在 rename 之前，否则进程在 fsync 之前崩溃的话，
 	// rename 后的正式文件可能只是一个空文件或残缺数据。
 	f, err := os.OpenFile(tmpPath, os.O_RDWR, 0)
 	if err != nil {
@@ -152,7 +152,7 @@ func (fs *LocalFileStore) Open(ctx context.Context, storageKey string) (io.ReadC
 
 func (fs *LocalFileStore) RemoveTemp(ctx context.Context, tmpPath string) error {
 	err := os.Remove(tmpPath)
-	// Commit 成功之后，tmpPath 已经被 rename 走了——这里删不到东西是
+	// Commit 成功之后，tmpPath 已经被 rename 走了，这里删不到东西是
 	// 意料之中的情况，不是错误。Upload 方法用 defer 无条件调用 RemoveTemp，
 	// 这条 no-op 判断是让那个 defer 在成功路径上也能安全调用。
 	if errors.Is(err, os.ErrNotExist) {
@@ -215,7 +215,7 @@ func (fs *LocalFileStore) List(ctx context.Context) ([]FileInfo, error) {
 
 	out := make([]FileInfo, 0, len(entries))
 	for _, e := range entries {
-		// tmp/ 子目录不是正式文件，跳过；子目录本身也跳过——
+		// tmp/ 子目录不是正式文件，跳过；子目录本身也跳过，
 		// 正式文件全部直接放在 rootDir 顶层，不会有别的子目录。
 		if e.IsDir() {
 			continue

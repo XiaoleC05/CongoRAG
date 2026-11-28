@@ -52,7 +52,7 @@ func WrapPgErr(err error) error {
 }
 
 // 约束名要和 migrations 里实际生成的保持一致。
-// PRIMARY KEY (endpoint, idempotency_key) 默认生成 idempotency_keys_pkey——
+// PRIMARY KEY (endpoint, idempotency_key) 默认生成 idempotency_keys_pkey，
 // 改表名或改成命名约束时，这里必须同步改。
 const constraintIdempotencyKey = "idempotency_keys_pkey"
 

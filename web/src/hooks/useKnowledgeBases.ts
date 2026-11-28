@@ -5,7 +5,7 @@ import { api } from '@congorag/api-client'
 /**
  * 知识库列表在缓存里的 key。
  *
- * 读和写两处都用它，必须从同一个地方取——两处各写一个字面量的话，
+ * 读和写两处都用它，必须从同一个地方取，两处各写一个字面量的话，
  * 拼错一处不会报错，只会让界面"点了没反应"。
  */
 export const KNOWLEDGE_BASES_KEY = ['knowledge-bases']
@@ -34,7 +34,7 @@ export function useKnowledgeBases() {
  *
  * 三个操作共用一个"收尾动作"：作废列表缓存。
  *
- * 不做的后果是——数据改成功了，但页面上的列表还是旧的，
+ * 不做的后果是，数据改成功了，但页面上的列表还是旧的，
  * 用户点了按钮什么变化都看不到，而且【不会报错】。
  * 作废之后 TanStack Query 会自动重新拉取。
  */

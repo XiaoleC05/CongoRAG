@@ -18,7 +18,7 @@ import (
 // 【为什么用字符 shingle 的 Jaccard，而不是 embedding 相似度】去重发生在
 // 检索主路径上，每多一次模型调用就多几百毫秒；而"同文不同版"的字符重合度
 // 极高（OCR 只错几个字），shingle 足够。embedding 相似度留给更难的"语义
-// 近义但表述不同"场景——那是 rerank/MMR 的工作，见技术文档已知限制。
+// 近义但表述不同"场景，那是 rerank/MMR 的工作，见技术文档已知限制。
 const (
 	dedupeShingleRunes = 5
 	// 0.85 是"同一段文字的不同版本"与"相关但不同的段落"之间的经验分界：
@@ -69,7 +69,7 @@ func dedupeNearDuplicates(chunks []domain.Chunk, limit int) []domain.Chunk {
 
 // shingleHashes 把文本归一化成 5-gram 的【排序去重后的 64 位哈希】切片。
 //
-// 归一化：小写、只保留字母/数字（去掉空格、标点、换行）——OCR 与排版差异
+// 归一化：小写、只保留字母/数字（去掉空格、标点、换行），OCR 与排版差异
 // 大多落在这些字符上，去掉它们能让同一段文字的不同版对齐。
 //
 // 【为什么存哈希而不是字符串】v6.2.0 的性能改造。旧实现给每个 5-gram 建一个
@@ -115,7 +115,7 @@ func normalizedRunes(text string) []rune {
 // hashShingle 对固定长度的 rune 窗口做 FNV-1a。
 //
 // 窗口长度固定为 5，循环展开没有收益，直接相乘即可；FNV 的分布对
-// "只差一个字符"的窗口足够散——那正是 OCR 变体最常见的情况。
+// "只差一个字符"的窗口足够散，那正是 OCR 变体最常见的情况。
 func hashShingle(window []rune) uint64 {
 	const (
 		offset64 = 14695981039346656037

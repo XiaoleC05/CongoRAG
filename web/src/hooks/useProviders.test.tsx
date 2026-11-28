@@ -10,7 +10,7 @@ import type { Schemas } from '@congorag/api-client'
 import { PROVIDERS_KEY, useCreateProvider } from '@/hooks/useProviders'
 import type { CreateProviderInput } from '@/hooks/useProviders'
 
-// 只关心 mutation 成功后往缓存里写了什么，不测网络层——api 是契约生成的，
+// 只关心 mutation 成功后往缓存里写了什么，不测网络层，api 是契约生成的，
 // 它的返回形状已经在契约里定死；换成可控的 mock 才能只喂 data。
 vi.mock('@congorag/api-client', () => ({ api: { GET: vi.fn(), POST: vi.fn() } }))
 
@@ -38,7 +38,7 @@ const input: CreateProviderInput = {
     tokenizerType: 'cl100k_base',
   },
   embeddingModelId: 'text-embedding-3-small',
-  // 契约里它带 default，openapi-typescript 因此把它生成成非可选的 boolean——
+  // 契约里它带 default，openapi-typescript 因此把它生成成非可选的 boolean，
   // 调用方必须明确表态，不让"没传"和"传了 false"混在一起。
   allowEmbeddingReset: false,
 }

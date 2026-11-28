@@ -121,7 +121,7 @@ describe('CommandPalette', () => {
     expect(screen.getByRole('group', { name: '动作' })).toBeTruthy()
 
     // 页面组是封闭集合，侧栏能进的页面这里必须全都有（不能被"每组最多 5 条"
-    // 截掉最后一个——那会让"设置"只能靠背路径访问）。
+    // 截掉最后一个，那会让"设置"只能靠背路径访问）。
     expect(screen.getByRole('option', { name: /设置/ })).toBeTruthy()
 
     // 第一条默认被选中（role=option 的 aria-selected），Enter 才有明确目标。

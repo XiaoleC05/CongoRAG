@@ -19,7 +19,7 @@ type Hit = Schemas['KnowledgeSearchHit']
  *
  * 【客户端这一份不夹取，只拦下】§6：客户端校验只是省一次白跑的往返，
  * 真正的强制在后端（超范围后端返 400）。把 80 悄悄改成 50 发出去，
- * 用户会以为"只命中这么多"——调试视图上这个区别很关键。
+ * 用户会以为"只命中这么多"，调试视图上这个区别很关键。
  */
 const TOP_K_MIN = 1
 const TOP_K_MAX = 50
@@ -39,7 +39,7 @@ function validateTopK(raw: string): string | null {
  * 检索调试视图（Hit Testing，issue #77 的前端一半）。
  *
  * 【它解决的是什么问题】用户能看到的往往只有最终答案和引用角标，
- * "这个问题为什么答错了"完全无法自查——是没检索到、还是检索到了但排序不对、
+ * "这个问题为什么答错了"完全无法自查，是没检索到、还是检索到了但排序不对、
  * 还是检索对了而生成跑偏？这个视图把中间那一步摊开：query → 命中分块 +
  * 相似度。对 BYOK 的本地工具尤其要紧：embedding 模型好不好、切分合不合适，
  * 都只能从这里看出来。
@@ -47,7 +47,7 @@ function validateTopK(raw: string): string | null {
  * 【命中卡片为什么不复用 CitationBadge】契约里两者字段是逐个对应的
  *（chunkId / documentId / filename / snippet / score），复用是原本的意图。
  * 但 CitationBadge 是**行内**引用角标：渲染成 `[1] [2] [3]` 的上标，
- * 内容藏在 HoverCard 里、一次只看得见一个。调试视图要的恰好相反——
+ * 内容藏在 HoverCard 里、一次只看得见一个。调试视图要的恰好相反，
  * 几个片段的相似度要能横向比较，得同时摊在屏幕上。想在触屏上展开更是
  * 没有等价交互（§15，那是 issue #86 的范围）。所以这里自己渲染一份
  * 片段的展示：同样的字段、不同的呈现目的。
@@ -60,7 +60,7 @@ export function KnowledgeSearchPanel({ kbId }: { kbId: string }) {
   const search = useKnowledgeSearch(kbId)
   const [query, setQuery] = useState('')
   const [topK, setTopK] = useState('')
-  // 只有"查询是空的"这一条等到提交才提示——用户刚打开页面不该先挨一句红字。
+  // 只有"查询是空的"这一条等到提交才提示，用户刚打开页面不该先挨一句红字。
   // topK 的越界提示是渲染期算出来的（下面的 topKError），因为它跟着输入实时变。
   const [submitError, setSubmitError] = useState<string | null>(null)
 
@@ -75,7 +75,7 @@ export function KnowledgeSearchPanel({ kbId }: { kbId: string }) {
       return
     }
     // topK 越界时按钮本来就是禁用的（见下面），这里再拦一道是因为回车也能提交
-    // 表单——绕过禁用按钮。**不夹取**：把 80 改成 50 发出去，用户会以为
+    // 表单，绕过禁用按钮。**不夹取**：把 80 改成 50 发出去，用户会以为
     // "只命中这么多"（契约里写明了这一点）。
     if (topKError) return
     setSubmitError(null)
@@ -124,7 +124,7 @@ export function KnowledgeSearchPanel({ kbId }: { kbId: string }) {
       </form>
 
       {/* 字段级的失败贴在字段旁边（§20）。topK 的提示挂在那一个输入框下，
-          这样读屏软件顺着 aria-describedby 就能读到它。**只渲染一次**——
+          这样读屏软件顺着 aria-describedby 就能读到它。**只渲染一次**，
           提交时不再把它抄一份到 submitError，否则同一句话在页面上出现两遍。 */}
       {topKError && (
         <p id="kb-search-topk-error" className="text-destructive text-xs">
@@ -174,7 +174,7 @@ export function KnowledgeSearchPanel({ kbId }: { kbId: string }) {
  * 的引用一致：文件名 + 相似度 + 片段。
  *
  * 【片段在这里不截断】引用卡片（CitationBadge）是行内角标，空间有限，
- * 用 line-clamp 收起来是对的；调试视图恰恰要看全文——截断的片段没法判断
+ * 用 line-clamp 收起来是对的；调试视图恰恰要看全文，截断的片段没法判断
  * "是切分切坏了，还是真的就这一段最相关"。
  */
 function SearchHitCard({ hit }: { hit: Hit }) {
@@ -188,7 +188,7 @@ function SearchHitCard({ hit }: { hit: Hit }) {
           </span>
         </div>
         <span className="text-muted-foreground shrink-0 text-xs">
-          {/* score 是 RRF 融合分，不是余弦相似度——所以这里不再叫"相似度"。
+          {/* score 是 RRF 融合分，不是余弦相似度，所以这里不再叫"相似度"。
               两路原始分并排显示：答错时才能判断是向量没召回还是词法没召回。 */}
           <span title="RRF 融合分（同一次查询内可比）">融合 {hit.score.toFixed(3)}</span>
           {hit.vectorScore != null ? (

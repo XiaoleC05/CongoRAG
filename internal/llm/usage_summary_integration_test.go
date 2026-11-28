@@ -11,7 +11,7 @@
 //
 // 【门控】和同包的 postgres_integration_test.go 共用 requireTestDB。
 //
-// 【这一条覆盖不到的】`COALESCE(SUM(...), 0)` —— 两个 token 列都是
+// 【这一条覆盖不到的】`COALESCE(SUM(...), 0)` ， 两个 token 列都是
 // NOT NULL，分组求和在"组里至少有一行"时不可能为 NULL，所以那个 COALESCE
 // 在当前 schema 下是不可达的防御。这里不假装测了它。
 package llm
@@ -28,7 +28,7 @@ import (
 
 // 【区间为什么定在 2035 年】别的测试（和真实使用）写入 token_usage 时
 // created_at 用的是 time.Now()。把探针区间放在一个远离"现在"的固定时刻，
-// 这条测试的聚合结果就只由它自己插入的那几行决定——否则"总有别的行混进来"
+// 这条测试的聚合结果就只由它自己插入的那几行决定，否则"总有别的行混进来"
 // 会让每一条断言都要先做过滤，而过滤写多了就测不出 GROUP BY 本身了。
 func TestIntegration_UsageSummary_GroupsSumsOrdersAndBounds(t *testing.T) {
 	pool := requireTestDB(t)
@@ -85,7 +85,7 @@ func TestIntegration_UsageSummary_GroupsSumsOrdersAndBounds(t *testing.T) {
 	require.NoError(t, err)
 
 	// 区间里只可能有这两个模型的行（2035 年的时间窗是这条测试独占的），
-	// 所以这里能断言长度——少一个模型说明边界没切干净，多一个说明 GROUP BY 漏了。
+	// 所以这里能断言长度，少一个模型说明边界没切干净，多一个说明 GROUP BY 漏了。
 	require.Len(t, rows, 2, "探针区间里恰好两个模型有调用")
 
 	chatRow := usageRowForModel(rows, chatModelUUID)
@@ -127,14 +127,14 @@ func TestIntegration_UsageSummary_GroupsSumsOrdersAndBounds(t *testing.T) {
 	assert.NotNil(t, usageRowForModel(all, outsideModelUUID), "不限区间时区间外的模型也要出现")
 
 	// ── (5) 只给下界（上界为 NULL）──
-	// 裁掉下界之前那一行，其余保留——这是"上界为 NULL 表示不设上限"这一支。
+	// 裁掉下界之前那一行，其余保留，这是"上界为 NULL 表示不设上限"这一支。
 	sinceOnly, err := repo.UsageSummary(ctx, pool, &since, nil)
 	require.NoError(t, err)
 	chatSinceOnly := usageRowForModel(sinceOnly, chatModelUUID)
 	require.NotNil(t, chatSinceOnly)
 	assert.Equal(t, int64(3), chatSinceOnly.Calls, "下界之前那一行要被排掉，恰好等于下界的那行要留下")
 	assert.Equal(t, int64(5030), chatSinceOnly.PromptTokens)
-	// 那个模型唯一的调用在下界之前，所以这次也不该出现——它和 (3) 一起
+	// 那个模型唯一的调用在下界之前，所以这次也不该出现，它和 (3) 一起
 	// 说明"上界为 NULL"放开的是上界，下界照旧生效。
 	assert.Nil(t, usageRowForModel(sinceOnly, outsideModelUUID),
 		"只给下界时，下界之前的行仍然要被排掉")

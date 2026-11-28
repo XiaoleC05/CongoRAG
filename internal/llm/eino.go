@@ -1,6 +1,6 @@
 // eino.go 是全项目唯一 import cloudwego/eino 的文件。
 //
-// 换编排框架时,只有这一个文件需要重写——port.go 里的 ChatModel/Embedder/
+// 换编排框架时,只有这一个文件需要重写，port.go 里的 ChatModel/Embedder/
 // Registry 都是本包自己定义的接口,不是 Eino 的类型,其余七个业务包
 // 拿到的永远是这些接口,从未见过 schema.Message 或 *openai.ChatModel。
 package llm
@@ -31,13 +31,13 @@ var _ Registry = (*registry)(nil)
 // registry 是 Registry 唯一的实现。
 //
 // 三个依赖：repo/db 用来把 modelID（llm_models.id）解析成
-// "哪个 provider + 哪个模型名",box 用来把存的密文变回明文 Key——
+// "哪个 provider + 哪个模型名",box 用来把存的密文变回明文 Key，
 // 每次真正要调用模型时才解密,不提前缓存明文。
 type registry struct {
 	repo ConfigRepo
 	box  platform.SecretBox
 	db   platform.Querier
-	// usageRepo 是 token 用量记账（issue #47）。允许为 nil——测试里不关心
+	// usageRepo 是 token 用量记账（issue #47）。允许为 nil，测试里不关心
 	// 记账时不必造一个；适配器会跳过记账，对话照常跑。
 	usageRepo UsageRepo
 }
@@ -47,7 +47,7 @@ type registry struct {
 // tiktokenCacheDir 只在进程启动时生效一次：weaviate/tiktoken-go 按
 // TIKTOKEN_CACHE_DIR 环境变量决定 BPE 词表缓存到哪（tokenizer.go 的
 // getTiktokenEncoding 最终调用它），这是那个库自己文档化的配置方式，
-// 不是本项目发明的约定——这里只是把它接到 platform.Config 上，
+// 不是本项目发明的约定，这里只是把它接到 platform.Config 上，
 // 不让缓存目录散落在系统临时目录里（原因见 config.go 里的注释）。
 func NewRegistry(repo ConfigRepo, box platform.SecretBox, db platform.Querier, tiktokenCacheDir string, usageRepo UsageRepo) Registry {
 	os.Setenv("TIKTOKEN_CACHE_DIR", tiktokenCacheDir)
@@ -58,7 +58,7 @@ func NewRegistry(repo ConfigRepo, box platform.SecretBox, db platform.Querier, t
 //
 // 【为什么入口在这里】12 个 LLM 调用点里有 11 个通过 Registry 拿到模型句柄，
 // 而它们的用量由适配器内部自动记（见下面 einoChatModel / einoEmbedder）。
-// 唯一例外是 Agent 的 ADK 循环——它自己构造 Eino 原生模型、刻意不经过适配器
+// 唯一例外是 Agent 的 ADK 循环，它自己构造 Eino 原生模型、刻意不经过适配器
 // （见 agent/eino_adk.go 的文件头注释），所以那条路径由调用方把用量报回来。
 //
 // 【为什么接收的是 modelID 字符串】调用方（agent.Usecase）手里只有从
@@ -67,7 +67,7 @@ func (r *registry) RecordUsage(ctx context.Context, modelID string, kind Kind, u
 	rec, err := r.recorderFor(ctx, modelID, kind)
 	if err != nil {
 		// 解析失败说明这个 modelID 已经不存在了（配置被换掉）。记账丢掉即可，
-		// 不上抛——调用方是 Agent 的运行循环，不该为一个观测失败而中断。
+		// 不上抛，调用方是 Agent 的运行循环，不该为一个观测失败而中断。
 		slog.Default().Warn("cannot resolve model for usage record",
 			"model_id", modelID, "kind", kind, "error", err)
 		return
@@ -142,7 +142,7 @@ func (r *registry) Chat(ctx context.Context, modelID string) (ChatModel, error) 
 		Model:   m.ModelID,
 	})
 	if err != nil {
-		// 构造失败（不是调用失败）目前只有配置问题会触发——同样映射成
+		// 构造失败（不是调用失败）目前只有配置问题会触发，同样映射成
 		// ErrUpstream（502）：对用户来说"建不起客户端"和"调用失败"
 		// 都该引向同一个排查方向：检查 Base URL / Key / 模型名。
 		return nil, fmt.Errorf("%w: init chat model %s: %v", platform.ErrUpstream, modelID, err)
@@ -194,7 +194,7 @@ func (r *registry) Embedder(ctx context.Context, modelID string) (Embedder, erro
 }
 
 // ProbeEmbeddingDimension 直接用表单上的原始字段发一次真实请求,
-// 不经过 ConfigRepo——探测这一步的存在理由就是"决定要不要把这些字段
+// 不经过 ConfigRepo，探测这一步的存在理由就是"决定要不要把这些字段
 // 写成一行 llm_models",不能要求先有那一行才能探测。
 func (r *registry) ProbeEmbeddingDimension(ctx context.Context, baseURL, apiKey, modelID string) (int, error) {
 	emb, err := einoembedding.NewEmbedder(ctx, &einoembedding.EmbeddingConfig{
@@ -229,7 +229,7 @@ func (r *registry) ActiveModel(ctx context.Context, kind Kind) (*Model, error) {
 	return m, nil
 }
 
-// ActiveModelID 是 ActiveModel 的薄包装——「哪个模型是当前生效的」这条判据
+// ActiveModelID 是 ActiveModel 的薄包装，「哪个模型是当前生效的」这条判据
 // 只能有一处实现，多写一遍迟早会漂移。
 func (r *registry) ActiveModelID(ctx context.Context, kind Kind) (string, error) {
 	m, err := r.ActiveModel(ctx, kind)
@@ -283,7 +283,7 @@ func (c *einoChatModel) Generate(ctx context.Context, msgs []Message, opts ...Ca
 	// 【非流式的 usage 在 ResponseMeta 上】fromEinoMessage 只复制正文，
 	// ResponseMeta 被丢掉，所以要在转换之前读。
 	//
-	// 摘要压缩、偏好抽取、预算压缩走的都是这条路（它们调 Generate）。
+	// 摘要压缩、偏好抽取与预算压缩走的都是这条路（它们调 Generate）。
 	c.rec.recordFromMeta(ctx, out.ResponseMeta)
 	return fromEinoMessage(out), nil
 }
@@ -314,7 +314,7 @@ func resolveCallConfig(opts ...CallOption) CallConfig {
 //
 // 【v6.3.0 修掉的缺陷】在此之前 Temperature/MaxTokens 被适配器用 _ = opts
 // 直接丢弃：调用方以为"翻译用 0.1"，实际模型收到的是默认温度。这不只是
-// 参数失效——它让 docs/prompt-audit.md 里的采样参数记录与运行时不一致，
+// 参数失效，它让 docs/prompt-audit.md 里的采样参数记录与运行时不一致，
 // 而提示词审计恰恰要求这两者能对上。
 //
 // 温度走 WithExtraFields（request body 的额外字段，OpenAI 兼容协议认
@@ -339,7 +339,7 @@ type einoStream struct {
 	// ctx 只用来取记账需要的东西（调用方注入的 message_id）。
 	//
 	// 【为什么把 ctx 存在结构体上】llm.Stream 接口的 Recv/Close 没有 ctx
-	// 参数，而记账发生在 Recv 里。它不参与生命周期控制——记录时用的是
+	// 参数，而记账发生在 Recv 里。它不参与生命周期控制，记录时用的是
 	// context.WithoutCancel（见 usageRecorder.record），所以这个 ctx 被取消
 	// 不影响记账，也不会因为被存下来而泄漏什么东西。
 	ctx context.Context
@@ -352,7 +352,7 @@ type einoStream struct {
 // recordOnce 记一行用量，且一次调用只记一行。
 //
 // 【msg 为 nil 是"上游根本没回 usage"那一档】它记一行 token 为 0 的。
-// 行数代表调用次数，是可观测事实——少一行比 token 记 0 更难发现。
+// 行数代表调用次数，是可观测事实，少一行比 token 记 0 更难发现。
 //
 // 【为什么每个块都要过一遍】上游的 usage 可能挂在最后一个正文块上，也可能
 // 单独发一个"只有 ResponseMeta、Content 为空"的块。两种都要认，reported
@@ -373,13 +373,13 @@ func (s *einoStream) recordOnce(msg *schema.Message) {
 func (s *einoStream) Recv() (*Message, error) {
 	msg, err := s.inner.Recv()
 	if err != nil {
-		// io.EOF 原样传递——llm.Stream 接口的约定和 Eino 一致,
+		// io.EOF 原样传递，llm.Stream 接口的约定和 Eino 一致,
 		// 调用方（M2 的 conversation.Send）靠它判断流结束,不靠额外的信号。
 		//
 		// 【EOF 时也要兜底记一行】正常路径下 usage 随最后一个块到达、上面
 		// 那次 recordStreamUsage 已经记过了（reported 会挡住重复）。这里
-		// 覆盖的是另一种结尾：上游根本没回 usage。行数代表调用次数，是
-		// 可观测事实——少一行比 token 记 0 更难发现。
+		// 覆盖的是另一种结尾：上游根本没回 usage。少记一条和把 token 记成
+		// 0 是两回事，前者没有痕迹可查。
 		s.recordOnce(nil)
 		return nil, err
 	}
@@ -390,7 +390,7 @@ func (s *einoStream) Recv() (*Message, error) {
 
 func (s *einoStream) Close() error {
 	// 【Close 也必须兜底记一行】客户端断开时 conversation 的流循环会提前
-	// return，deferred 的 Close 被调用——而 Recv 根本走不到 EOF 那一支。
+	// return，deferred 的 Close 被调用，而 Recv 根本走不到 EOF 那一支。
 	// 不在这里补，那种调用的用量就一行都不留，而契约里写着"行数 = 调用次数"。
 	// reported 保证与 Recv 那条路径不会重复记。
 	s.recordOnce(nil)
@@ -418,14 +418,14 @@ type einoEmbedder struct {
 
 func (e *einoEmbedder) Embed(ctx context.Context, texts []string) ([][]float32, error) {
 	// 【embedding 的用量只能从回调里拿】eino 的 embedding.Embedder 接口只返回
-	// [][]float64，用量不在这条返回值上——上游把它放在
+	// [][]float64，用量不在这条返回值上，上游把它放在
 	// embedding.CallbackOutput.TokenUsage 里通过 callbacks.OnEnd 发出来。
 	// InitCallbacks 是公开包里唯一能在 standalone 调用上挂 handler 的入口
 	// （不要用已废弃的全局 InitCallbackHandlers）。
 	//
 	// 【拿不到也要记一行】有些上游（本地 ollama、部分中转）不回 usage。这时
-	// 记一行 token 为 0 的：行数代表调用次数，是可观测事实，少一行比 token
-	// 记 0 更难发现——文档索引一份大文档是几十次调用，少记了看不出来。
+	// 记一行 token 为 0 的：行数即调用次数，这里缺一条最难查，文档索引一
+	// 份大文档就是几十次调用，少记了看不出来。
 	var captured *embedding.TokenUsage
 	ctx = callbacks.InitCallbacks(ctx,
 		&callbacks.RunInfo{Name: "congorag-embedder", Component: components.ComponentOfEmbedding},
@@ -454,7 +454,7 @@ func (e *einoEmbedder) Embed(ctx context.Context, texts []string) ([][]float32, 
 		out[i] = float64SliceToFloat32(v)
 	}
 
-	// 记住这次调用量出的维度,供 Dim() 在探测流程里读回——
+	// 记住这次调用量出的维度,供 Dim() 在探测流程里读回，
 	// Dim() 本身不发请求,只报告"上一次 Embed 调用得到了几维"。
 	if len(out) > 0 {
 		e.mu.Lock()

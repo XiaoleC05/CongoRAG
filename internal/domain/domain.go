@@ -19,12 +19,12 @@ const (
 
 // Chunk 是检索出来的一段文本。
 //
-// 它只定义这一次，所有包的 port 签名都用它——这样 *retrieval.Usecase
+// 它只定义这一次，所有包的 port 签名都用它，这样 *retrieval.Usecase
 // 能自动满足 conversation.ChunkSearcher 和 knowledge.ChunkIndexer 两个 port，
 // 不需要写适配器（Go 是结构化类型）。
 //
 // 【Filename 只在 Search 的返回值里有意义】IndexDocument 那条写路径
-// 构造 Chunk 时不填它——存的是 document_id，不是文件名的冗余副本；
+// 构造 Chunk 时不填它，存的是 document_id，不是文件名的冗余副本；
 // Search 读出来时才 JOIN documents 表把文件名带出来，给 SSE 的
 // citation 事件和前端展示用（domain.Citation 需要 Filename）。
 type Chunk struct {
@@ -37,7 +37,7 @@ type Chunk struct {
 	// 以下五个字段是科研助手「科研助手」新增的学术结构（migration 0015）。
 	//
 	// 【为什么放在 domain.Chunk 而不是另建 PDFBlock 类型】检索、引用、
-	// 评测三条链路都直接消费 domain.Chunk——另建一个类型意味着每个消费者
+	// 评测三条链路都直接消费 domain.Chunk，另建一个类型意味着每个消费者
 	// 都要在两套结构之间转换一遍，而它们的差异只有一个"有没有页码"。
 	//
 	// 【零值语义】md/txt 文档没有页，PageStart/PageEnd 为 0、BBox/SectionPath
@@ -51,7 +51,7 @@ type Chunk struct {
 	// 科研助手 M2：混合检索的两路原始分数（只在检索结果里填，索引输入时为零）。
 	//
 	// 【为什么不复用 Score】Score 是"最终排序分"（现在是 RRF 融合分），
-	// 而这两列分别是向量余弦相似度、词法 ts_rank_cd——量纲不同、用途不同：
+	// 而这两列分别是向量余弦相似度、词法 ts_rank_cd，量纲不同、用途不同：
 	// 前端检索调试面板要把它们并排显示，出问题时才能判断"是没召回还是排序错"。
 	VectorScore  float64
 	LexicalScore float64
@@ -126,7 +126,7 @@ const (
 )
 
 // MessageSnippet 是会话历史里一条消息的中性投影，供跨包消费方（比如
-// agent 包的 conversation_search 工具）使用——完整的 conversation.Message
+// agent 包的 conversation_search 工具）使用，完整的 conversation.Message
 // 带 ID/Status/TokenUsage 这些该包内部才关心的字段，中性类型只留检索
 // 场景真正需要的三个。
 type MessageSnippet struct {
@@ -151,7 +151,7 @@ type OutlineEntry struct {
 // ReferenceEntry 是论文参考文献的一条（科研助手 M5 引用图谱的基础节点）。
 //
 // 【MatchedDocumentID/MatchedFilename 的意义】它表示"这条参考文献对应的
-// 论文也在当前知识库里"——只有这样，引用图谱才有跨文档的边。匹配靠标题
+// 论文也在当前知识库里"，只有这样，引用图谱才有跨文档的边。匹配靠标题
 // 文本包含（见 knowledge.Usecase.References），不是真正的实体消歧：
 // 标题相同但年份不同的两篇论文会被认成同一篇，这一点写进技术文档的已知限制。
 type ReferenceEntry struct {

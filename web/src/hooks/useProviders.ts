@@ -14,14 +14,14 @@ type ModelSummary = Schemas['ModelSummary']
 export const PROVIDERS_KEY = ['providers']
 
 /**
- * 找出「当前生效的 embedding 模型」——`lib/activeModel.ts` 里
+ * 找出「当前生效的 embedding 模型」，`lib/activeModel.ts` 里
  * `latestChatModel` 的对称项，判据同 `internal/llm/model.go` 的
  * `LatestByKind`：同 kind 里 `createdAt` 最新的那一个。
  *
  * 【为什么它是单独一个函数，而不是把 latestChatModel 泛化一下】那个函数
  * 在 `lib/activeModel.ts`，而本批次只允许改 hooks/ 下这三个文件。搬家会
  * 同时动两个不在清单里的文件，所以先在这里放一份对称实现，并在注释里
- * 指向它——改动 `LatestByKind` 的判据时**两处都要跟**（不跟的后果是设置页
+ * 指向它，改动 `LatestByKind` 的判据时**两处都要跟**（不跟的后果是设置页
  * 显示一个过期的模型名和维度；不会报错，只是信息是假的）。
  *
  * 【为什么维度只看 embedding 模型】契约里 `ModelSummary.embeddingDim` 对
@@ -53,7 +53,7 @@ export function latestEmbeddingModel(
 /**
  * 读：已配置的模型接入列表（不含明文 Key）。
  *
- * 引导页用它判断"要不要显示引导表单"——如果已经配置过至少一个 provider，
+ * 引导页用它判断"要不要显示引导表单"，如果已经配置过至少一个 provider，
  * 主界面应该直接可用，不用每次开机都走一遍引导流程。
  */
 export function useProviders() {
@@ -71,7 +71,7 @@ export function useProviders() {
  * 提交表单时打的那一个请求的完整入参。
  *
  * 【capabilities 四个字段都不带 `?`】契约里它们各自有 `default`，
- * openapi-typescript 因此把它们生成成非可选的 boolean——从"写请求"的
+ * openapi-typescript 因此把它们生成成非可选的 boolean，从"写请求"的
  * 角度看这是对的：既然要传这个对象，就该给出四个字段各自真实的值，
  * 不留给生成器猜。页面这边本来就是四个 Checkbox 各自控制一个状态，
  * 天然满足这个形状。
@@ -96,7 +96,7 @@ export type CreateProviderInput = {
    * 用户是否已经确认"换模型会清空已有向量并自动重建"（issue #39）。
    *
    * 【为什么不是可选的】契约里它有 default，openapi-typescript 因此把它
-   * 生成成非可选的 boolean——从"写请求"的角度这是对的：调用方必须明确
+   * 生成成非可选的 boolean，从"写请求"的角度这是对的：调用方必须明确
    * 表态，不让"没传"和"传了 false"混在一起。第一次提交传 false；
    * 服务端返回 embedding_change_requires_reindex 时，用户确认后传 true 重发。
    */
@@ -110,7 +110,7 @@ export type CreateProviderInput = {
  * KnowledgeBasesPage 里都能乐观更新，因为失败的代价很小（页面刷新一下）。
  * 这一次不一样：请求成功与否取决于一次真实的网络探测（后端探测 embedding
  * 维度），往返通常要几百毫秒到几秒，乐观更新会让用户以为"保存成功了"，
- * 结果几秒后又被回滚——比等待更让人困惑。
+ * 结果几秒后又被回滚，比等待更让人困惑。
  */
 export function useCreateProvider() {
   const queryClient = useQueryClient()
@@ -127,12 +127,12 @@ export function useCreateProvider() {
     // 上，RequireProvider 没有挂载，['providers'] 这个 query 是无观察者的。
     // 此时 invalidateQueries 默认 refetchType: 'active' 只会把它标记为
     // stale、不会重新拉取；等用户跳回主界面、RequireProvider 重新挂载时，
-    // 它读到的仍是那份"空"的旧缓存，于是立刻把人弹回引导页——provider 明明
+    // 它读到的仍是那份"空"的旧缓存，于是立刻把人弹回引导页，provider 明明
     // 已经创建成功。把返回的这条写进缓存，守卫就有真实数据可读，不依赖
     // "将来某个 observer 挂载时会不会补拉一次"。
     // 作废仍然保留：它让随后挂载的 observer 去后端核对一次（比如后端补齐了
     // models 列表），写穿只是保证这一刻的判定是对的。
-    // 写穿发生在 onSuccess 里，也就是服务端已经确认创建之后——上面说的
+    // 写穿发生在 onSuccess 里，也就是服务端已经确认创建之后，上面说的
     // "不做乐观更新"仍然成立，这里只是把已确认的结果放进缓存。
     onSuccess: (created) => {
       queryClient.setQueryData<ProviderWithModels[]>(PROVIDERS_KEY, (old) => [...(old ?? []), created])
@@ -160,7 +160,7 @@ export type UpdateModelInput = {
  * 写：改 / 删一个模型条目（issue #83 的"编辑 / 删除模型"）。
  *
  * 【为什么在 models/{id} 上，而不是 providers/{id}】契约里 provider 本身
- * 只有 get / post——**没有 PATCH、没有 DELETE**。能改能删的粒度是"模型条目"。
+ * 只有 get / post，**没有 PATCH、没有 DELETE**。能改能删的粒度是"模型条目"。
  * 编辑/删除 provider 这一层（换 Base URL、换 Key、整个删掉）没有端点，
  * 所以设置页上也不给这两个入口：界面上的每个按钮背后都必须有一个真实
  * 存在的端点，做一个点了没反应的按钮，用户只会以为是自己点错了。
@@ -193,7 +193,7 @@ export function useModelMutations() {
     onSuccess: () => {
       // 【为什么这里要多作废一次用量缓存】`token_usage.model_id` 的外键是
       // ON DELETE CASCADE（migrations/0003），删掉一个模型会把它历史上的
-      // 用量行一起删掉。不作废的话，用量页上的数字还是删之前那一份——
+      // 用量行一起删掉。不作废的话，用量页上的数字还是删之前那一份，
       // 数据已经变了、页面没刷新，而且不报错（§3 说的正是这种坏法）。
       void queryClient.invalidateQueries({ queryKey: USAGE_KEY })
       return queryClient.invalidateQueries({ queryKey: PROVIDERS_KEY })

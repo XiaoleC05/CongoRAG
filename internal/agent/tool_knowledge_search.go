@@ -19,7 +19,7 @@ var _ Tool = (*KnowledgeSearch)(nil)
 // 【knowledge_base_id 是工具参数,不是 Run 级别的配置】和会话可选关联
 // 一个知识库不同,Agent Run 这一轮没有"这次执行绑定哪个知识库"的概念
 // （见 migrations/0005_agents.up.sql 的注释:Run 不挂 message_id,
-// 本身就是独立于会话的一等实体)——模型需要知道要搜哪个库时,
+// 本身就是独立于会话的一等实体)，模型需要知道要搜哪个库时,
 // 由 Instruction/用户输入告诉它具体的知识库 id,工具本身不做任何默认。
 type KnowledgeSearch struct {
 	search KnowledgeSearcher

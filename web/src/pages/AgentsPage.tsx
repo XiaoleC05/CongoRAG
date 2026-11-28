@@ -20,7 +20,7 @@ import { formatDateTime } from '@/lib/format'
  */
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-3'
 
-/** Agent 列表页——Dify 数据集列表同一个思路的卡片网格。 */
+/** Agent 列表页，Dify 数据集列表同一个思路的卡片网格。 */
 export default function AgentsPage() {
   const { data, isPending, error } = useAgents()
   const [creating, setCreating] = useState(false)

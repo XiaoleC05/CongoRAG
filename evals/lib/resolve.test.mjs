@@ -1,4 +1,4 @@
-// resolve.test.mjs —— 数据集校验和语料指纹的单元测试。
+// resolve.test.mjs ， 数据集校验和语料指纹的单元测试。
 //
 // 和 score.test.mjs 一样，这一层不碰网络也不碰数据库：语料是内存里现拼的
 // 假语料，断言的每一条都对应一个"如果它坏了，整份 eval 的数字就失去意义"
@@ -229,7 +229,7 @@ test("loadCorpus / loadDataset 对坏输入抛出带路径的错误", () => {
 //
 // 这一条是给真正的 evals/corpus + evals/dataset.jsonl 的：它保证仓库里
 // 现在这份数据集**现在**是自洽的。改语料忘了改数据集的话，这个测试
-// 会红——这比等全量 eval 跑到一半才发现便宜得多。
+// 会红，这比等全量 eval 跑到一半才发现便宜得多。
 
 test("仓库里的真实语料与数据集自洽", () => {
   const corpus = loadCorpus(defaultCorpusDir());

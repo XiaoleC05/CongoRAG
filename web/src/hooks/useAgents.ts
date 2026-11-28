@@ -44,7 +44,7 @@ export const MAX_DESCRIPTION_LEN = 2000
  *     是 `if instruction != "" { msgs = append(msgs, schema.SystemMessage(instruction)) }`。
  *
  * 也就是说：**留空 = 这次请求里没有 system 消息**，不存在"后端补一段默认提示词"
- * 这种行为。所以这里返回 null（放行），表单上要如实告诉用户留空意味着什么——
+ * 这种行为。所以这里返回 null（放行），表单上要如实告诉用户留空意味着什么，
  * 报错会凭空造出一条后端没有的约束，而显示"已使用默认提示词"是在编事实。
  */
 export function validateInstruction(raw: string): string | null {
@@ -105,7 +105,7 @@ export function useAgent(agentId: string) {
  * 写：创建 Agent。
  *
  * 【入参类型直接用契约的 CreateAgentRequest】README §5：手写一个"和后端一样的"
- * 结构迟早会过期，而且过期不报错——契约里加了字段，手写的那个还是旧的。
+ * 结构迟早会过期，而且过期不报错，契约里加了字段，手写的那个还是旧的。
  */
 export function useCreateAgent() {
   const queryClient = useQueryClient()
@@ -126,7 +126,7 @@ export function useCreateAgent() {
  * 契约里那个 operation 写明了：**整体替换，不是字段级合并**。四个字段
  * （name / description / instruction / toolNames）全部 required，语义是
  * "改完之后这个 Agent 是什么"。字段级合并会让"把 system prompt 清空"
- * 表达不出来——没给该字段与"给了空串"在合并语义下长得一样。
+ * 表达不出来，没给该字段与"给了空串"在合并语义下长得一样。
  *
  * 【失效范围】AGENTS_KEY 是 ['agents']，前缀失效会连带作废单条
  * （['agents', id]），所以详情页改完名字会立刻跟着变（§3）。
@@ -151,7 +151,7 @@ export function useUpdateAgent() {
  *
  * 【轮询,和 useDocuments 同样的理由】一次运行是异步流式过程,列表页
  * 需要在运行进行中时也能看到 currentStep 往前走,不能只在打开页面
- * 那一刻拉一次——只要还有非终态（pending/running）的 run 就继续轮询。
+ * 那一刻拉一次，只要还有非终态（pending/running）的 run 就继续轮询。
  */
 export function useAgentRuns(agentId: string) {
   return useInfiniteQuery({
@@ -188,12 +188,12 @@ export type RunFilter = 'all' | RunStatus
  * 筛选 / 排序的文案与取值顺序。
  *
  * 【六态的文案不在这里再写一份】README §17：run 状态的中文映射全站只有
- * runStatus.ts 那一份。这里把 `all` 拼在它前面，而不是抄六行中文——
+ * runStatus.ts 那一份。这里把 `all` 拼在它前面，而不是抄六行中文，
  * 抄一份的下场是两处迟早不一样，而且不报错，只是同一个状态在筛选开关上
  * 叫一个名字、在徽章上叫另一个。
  *
  * 【两张 Record 表把"漏了"变成编译错误】契约加第七态时，`RunFilter`
- * 跟着变，这张表就会报缺项。顺序表（RUN_FILTERS）不会——它声明成
+ * 跟着变，这张表就会报缺项。顺序表（RUN_FILTERS）不会，它声明成
  * `RunFilter[]` 只是"元素合法"，加状态的人记得回来加一行。
  */
 export const RUN_FILTER_LABEL: Record<RunFilter, string> = {
@@ -208,7 +208,7 @@ export const RUN_SORT_LABEL: Record<RunSort, string> = {
 
 /**
  * 筛选开关的顺序。照状态机走：还在动的两个（pending/running）在前，
- * interrupted 在最后——它是最少见的一态，筛它的人心里已经有数。
+ * interrupted 在最后，它是最少见的一态，筛它的人心里已经有数。
  */
 export const RUN_FILTERS: RunFilter[] = [
   'all',
@@ -237,18 +237,18 @@ const runCreatedAt = (run: AgentRun) => {
  * 【为什么是客户端做】`GET /api/v1/agents/{id}/runs` 的查询参数只有
  * `limit` / `cursor`，没有排序与筛选参数。加参数要先动
  * `contracts/openapi.yaml`（本批次不动），所以这里是纯客户端的视图变换
- * ——发出去的请求一个字节都没变。
+ * 发出去的请求一个字节都没变。
  *
  * 【数据规模上限的假设】单个 Agent 的历史 run 是几十条的量级、每页 50 条，
  * 在内存里排一遍可以忽略。**这个前提不成立时方案就废了**：没翻过的页不参与
- * 排序与筛选，用户会把"筛不出来"当成"本来就没有"——所以工具条上要写
+ * 排序与筛选，用户会把"筛不出来"当成"本来就没有"，所以工具条上要写
  * "已加载 N 条"，空态也要说清是在多少条里筛的。
  *
  * 【它和游标的关系（#92 点名要写清的那条）】游标编码的是"服务器顺序
  * （created_at 倒序）里的位置"。排序与筛选不改请求参数，所以游标在排序
  * 前后指的是同一个东西，**不存在"拿着旧排序的位置去取新排序的数据"这种
  * 串页**，也不需要重置游标。**将来若把排序挪到服务端，排序变更时必须把
- * 游标清回 null**——那一刻游标才开始编码排序结果里的位置，不清就是串页。
+ * 游标清回 null**，那一刻游标才开始编码排序结果里的位置，不清就是串页。
  * 这一条与文档列表（useDocuments.ts 的 sortAndFilterDocuments）是同一个
  * 结论、同一套做法。
  *
@@ -267,7 +267,7 @@ export function sortAndFilterRuns(
   if (sort === 'newest') return filtered
 
   // 【按时间戳比，不按字符串比】契约里的时间是带时区偏移的 ISO 串，
-  // 字符串比较在不同偏移之间会得出错误顺序，而且不会报错——和
+  // 字符串比较在不同偏移之间会得出错误顺序，而且不会报错，和
   // web/README.md §11 不切片日期是同一类坑。
   return [...filtered].sort((a, b) => runCreatedAt(a) - runCreatedAt(b))
 }

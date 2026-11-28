@@ -113,7 +113,7 @@ afterEach(() => {
  * 【为什么非要有这个桩】Radix 的 Checkbox 内部会渲染一个隐藏的原生输入
  * （BubbleInput）来参与表单提交，它靠 `@radix-ui/react-use-size` 测量尺寸，
  * 那个 hook 直接 `new ResizeObserver(...)`。jsdom 没实现它，于是抛
- * `ReferenceError: ResizeObserver is not defined`——**这一抛是在提交阶段**，
+ * `ReferenceError: ResizeObserver is not defined`，**这一抛是在提交阶段**，
  * React 会把整棵子树卸掉，测试里看到的现象不是"复选框没渲染"，而是
  * "弹窗里什么都没有了"（连"生效的模型"这种无关的断言一起红）。
  * 这个坑 README 没记，第一次在 jsdom 里渲染 shadcn 的 Checkbox 就会撞上。
@@ -131,7 +131,7 @@ beforeAll(() => {
  *
  * 【为什么不写 getByRole('checkbox', { name: /calculator/ })】勾选框在
  * `<label>` 里，而那个 label 的可访问名是"工具名 + 副作用等级 + 描述"拼起来
- * 的一整串（还带一个 Badge）——按角色 + 名字查会依赖这段拼接的确切形状。
+ * 的一整串（还带一个 Badge），按角色 + 名字查会依赖这段拼接的确切形状。
  * 这里改成"先按工具名找到那一行，再在行里找唯一的勾选框"，改文案不会误伤。
  */
 function toolCheckbox(toolName: string) {
@@ -255,7 +255,7 @@ describe('编辑已有 Agent（issue #81 的"不只是新建"）', () => {
     fireEvent.click(toolCheckbox('calculator')) // 取消勾选
     fireEvent.click(screen.getByRole('button', { name: '保存' }))
 
-    // instruction / toolNames 是空串和空数组，不是"省略"——契约里它们 required，
+    // instruction / toolNames 是空串和空数组，不是"省略"，契约里它们 required，
     // 省略会被（整体替换语义的）后端当成清空。这里明确地把"清空"发出去。
     await waitFor(() =>
       expect(patchMock).toHaveBeenCalledWith('/api/v1/agents/{id}', {
@@ -300,7 +300,7 @@ describe('编辑已有 Agent（issue #81 的"不只是新建"）', () => {
     renderDialog(agent)
 
     await screen.findByText('calculator')
-    // 后端的门控是"提交的工具集非空"才查模型能力——移除工具不需要这个能力。
+    // 后端的门控是"提交的工具集非空"才查模型能力，移除工具不需要这个能力。
     // 已勾上的必须能取消，否则用户被永久锁在一个保存就被 400 的配置上。
     expect((toolCheckbox('calculator') as HTMLButtonElement).disabled).toBe(false)
     // 没勾上的仍然禁用：勾上去只会被服务端拒

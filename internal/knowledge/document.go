@@ -1,4 +1,4 @@
-// document.go 放文档的领域类型和状态机——它和 model.go 里的 KB 分成两个文件，
+// document.go 放文档的领域类型和状态机，它和 model.go 里的 KB 分成两个文件，
 // 只是因为一个文件放不下这么多东西，两者仍然是同一个包（§0：知识库和它的
 // 文档是一体的）。
 package knowledge
@@ -22,7 +22,7 @@ const (
 // transitions 是状态迁移表：方案 §4.1 要求「非法迁移显式拒绝」。
 //
 // 【只有四态，没有 uploading】方案原稿的五态里有个 uploading，但写路径
-// （Upload 方法）里没有任何一条边会产生它——rename 成功之前，document 这一行
+// （Upload 方法）里没有任何一条边会产生它，rename 成功之前，document 这一行
 // 根本不存在于数据库里；它是一个不可达状态，已经从方案里删掉。
 //
 // 【ready->queued 与 failed->queued 现在有调用点了（issue #39）】"重新索引"
@@ -31,13 +31,13 @@ const (
 //
 // 【为什么入队侧写 queued 而不是 processing】queued = 排队等着 worker、
 // processing = worker 正在它上面。队列里排着 500 份文档时同时显示 500 份
-// "处理中"是另一种说谎——Upload 写 queued、ProcessDocument 写 processing
+// "处理中"是另一种说谎，Upload 写 queued、ProcessDocument 写 processing
 // 这条分工是已经建立的约定。
 //
 // 【processing->queued 是批量重建的取舍】批量重建会连正在 processing 的
 // 一起重排（`MarkAllForReindex` 的 WHERE 里有它）。不排的话，那份文档的
 // 向量是用旧模型算的，而切换事务的清空语句在 READ COMMITTED 下看不见它
-// 之后才提交的行——它会永久停在「ready + 旧模型向量 + 检索查不到」。
+// 之后才提交的行，它会永久停在「ready + 旧模型向量 + 检索查不到」。
 // 代价只是一次可自愈的竞争：正在跑的任务最后那步 CAS 会失败，任务失败后
 // 被 River 重投，读到 queued 就正常重处理。
 //
@@ -76,7 +76,7 @@ type Document struct {
 	// 由读路径上现算（列表走关联子查询、ByID 走 LEFT JOIN + GROUP BY，
 	// 两种写法各自的理由见 document_postgres.go）。冗余成一列的话就得在
 	// 切分、重建、删除三条
-	// 路径上各自维护它，而其中任一条漏了都不会报错——数出来的数字和
+	// 路径上各自维护它，而其中任一条漏了都不会报错，数出来的数字和
 	// 库里的分块对不上，正是最容易被忽略的那种不一致。
 	//
 	// 未处理完的文档是 0，不是"未知"。

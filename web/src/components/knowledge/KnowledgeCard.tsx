@@ -27,7 +27,7 @@ type Props = {
  * 操作入口（···）只在 hover 或聚焦时出现，和 Dify 数据集列表一致。
  * 用 group-hover 而不是 JS 状态：纯 CSS，不用为每张卡片存一份 hover 状态。
  *
- * 整卡可点击进详情页（文档列表）——用 onClick + useNavigate 而不是把
+ * 整卡可点击进详情页（文档列表），用 onClick + useNavigate 而不是把
  * 整卡包一层 <Link>：卡片内部还有一个下拉菜单按钮，<Link> 包住按钮会
  * 产生嵌套的可交互元素，语义上不对（a 标签套 button）；onClick 挂在
  * 外层 div 上不会有这个问题，点菜单按钮时靠 stopPropagation 挡住冒泡。

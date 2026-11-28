@@ -17,7 +17,7 @@ import (
 
 var _ Repo = (*PgRepo)(nil)
 
-// PgRepo 是无状态的，连接由调用方通过 q 参数传入——和其余业务包的
+// PgRepo 是无状态的，连接由调用方通过 q 参数传入，和其余业务包的
 // PgRepo 同一个模式。
 type PgRepo struct{}
 
@@ -176,7 +176,7 @@ func (r *PgRepo) ListRunsByAgent(ctx context.Context, q platform.Querier, agentI
 		return nil, false, fmt.Errorf("iterate runs: %w", err)
 	}
 
-	// DESC 序，多取的那条在尾部——先切再返回。
+	// DESC 序，多取的那条在尾部，先切再返回。
 	hasMore := len(out) > limit
 	if hasMore {
 		out = out[:limit]
@@ -184,7 +184,7 @@ func (r *PgRepo) ListRunsByAgent(ctx context.Context, q platform.Querier, agentI
 	return out, hasMore, nil
 }
 
-// UpdateRunStatus 用 CAS（WHERE status = $2）——见 port.go 的注释,
+// UpdateRunStatus 用 CAS（WHERE status = $2），见 port.go 的注释,
 // 和 knowledge.PgDocRepo.UpdateStatus 同样的模式,只是这一轮没有一个
 // 独立的"合法迁移表"Go 层校验,只靠数据库这一层挡并发写入。
 func (r *PgRepo) UpdateRunStatus(ctx context.Context, q platform.Querier, id uuid.UUID, from, to RunStatus) error {
@@ -256,10 +256,10 @@ func (r *PgRepo) StepsByRun(ctx context.Context, q platform.Querier, runID uuid.
 // UpdateStep 补上一步的终态、结果与延迟。
 //
 // 【只改会变的那几列】不更新 seq / run_id / type / tool_name / tool_args /
-// created_at——它们是一次写入就定死的（见 port.go 的注释）。
+// created_at，它们是一次写入就定死的（见 port.go 的注释）。
 //
 // 【不加 CAS 的 WHERE status = ...】和 UpdateRunStatus 不同：run 的终态
-// 竞争很真实（取消与失败可能同时发生），而 step 只有一个写者——就是正在
+// 竞争很真实（取消与失败可能同时发生），而 step 只有一个写者，就是正在
 // 执行它的那个 goroutine。行不存在说明调用方把 step id 用错了，那是个
 // 编程错误，值得报出来而不是静默成功。
 func (r *PgRepo) UpdateStep(ctx context.Context, q platform.Querier, s *Step) error {
@@ -342,7 +342,7 @@ func (r *PgRepo) RunEventsAfter(ctx context.Context, q platform.Querier, runID u
 //
 // 【为什么从 JSON 里解，而不是给表加一列 type】表结构照 conversation_events
 // 来（两张表同形，读代码时不用在两个形状之间切换），而类型信息本来就编码在
-// payload 里——Event.Type 与 payload.type 是同一个值的两个投影。
+// payload 里，Event.Type 与 payload.type 是同一个值的两个投影。
 //
 // 【认不出就返回空串，不报错】这个方法只在读取路径上被调用，而它服务的
 // 那两个端点（补发、重放）的语义是"把存下来的东西原样发出去"。因为一个
@@ -392,15 +392,15 @@ func (r *PgRepo) ToolEffectApplied(ctx context.Context, q platform.Querier, step
 // InterruptRunningRuns 见 port.go 的契约。
 //
 // 【两条 UPDATE 必须在同一个事务里】否则会出现"run 已经不是 running 了，
-// 但它那个 running 的 step 还在"的中间态——正是 ADR-007 崩溃表要判读的
+// 但它那个 running 的 step 还在"的中间态，正是 ADR-007 崩溃表要判读的
 // 那个现场。恢复逻辑读到它会把一个已经由扫描收尾的 run 再收尾一遍。
 //
 // 【那个强制点在调用方，不在这个方法里】签名收的是一个 `Querier`：传 pool
 // 就是各写各的。所以上面那条保证只有在调用方真的用 `txm.InTx` 把两步圈起来
-// 时才成立——`Usecase.InterruptRunningRuns` 就是那个调用方。
+// 时才成立，`Usecase.InterruptRunningRuns` 就是那个调用方。
 //
 // 【返回的 id 只包含**这一次**改掉的行】用 `UPDATE ... RETURNING id`，
-// 而不是"改完再 SELECT 一次 status = interrupted"——后者会把库里**历史上**
+// 而不是"改完再 SELECT 一次 status = interrupted"，后者会把库里**历史上**
 // 所有被中断过的 run 都捞回来：一个跑了两周的库重启时，日志会把几周前的
 // 运行说成"这次升级掐断的"，而这次真正掐断的只有一条。
 func (r *PgRepo) InterruptRunningRuns(ctx context.Context, q platform.Querier) ([]uuid.UUID, error) {
@@ -464,7 +464,7 @@ func (r *PgRepo) ClearTerminalRunCheckpoints(ctx context.Context, q platform.Que
 // PruneRunEvents 见 port.go 的契约。
 //
 // 【为什么是一整条 DELETE，不分批】窗口由 retention.go 的 runEventsRetention
-// 定义，它把这张表限制在"最近 24 小时的事件"——本地单机一天的量。分批删除
+// 定义，它把这张表限制在"最近 24 小时的事件"，本地单机一天的量。分批删除
 // 要自己维护游标、还要处理"删到一半失败"，换来的是省下一次本来就很快的删除。
 // （按 run 续传的读路径走主键 (run_id, event_id)；剪枝走
 // run_events_created_at_idx，见 migrations/0014。）
@@ -481,7 +481,7 @@ func (r *PgRepo) PruneRunEvents(ctx context.Context, q platform.Querier, before 
 // 【为什么是三表 JOIN】判据落在 run 的状态上，而不是账本自己的 created_at：
 // 账本的读者只有恢复路径（gateToolReplay），而它只在 run 是 interrupted 时
 // 才跑。终态 run 的账本永远不会再被读到；interrupted 的 run 再旧都可能被
-// 恢复——按时间剪它等于把"这一步执行过"的证据删掉，恢复会据此重放一个
+// 恢复，按时间剪它等于把"这一步执行过"的证据删掉，恢复会据此重放一个
 // 已经生效过的副作用（ADR-007 那句话的反例）。所以这里必须问 run 要状态。
 //
 // 【为什么状态值走参数而不是写死在 SQL 里】和 ClearTerminalRunCheckpoints
@@ -543,7 +543,7 @@ func (s *PgIdempotencyStore) DeleteIdempotencyKey(ctx context.Context, q platfor
 		endpoint, key); err != nil {
 		return fmt.Errorf("delete idempotency key %s: %w", key, platform.WrapPgErr(err))
 	}
-	// 【删掉 0 行不是错误】那个键可能已经因为过期被顺手清掉了——补偿动作
+	// 【删掉 0 行不是错误】那个键可能已经因为过期被顺手清掉了，补偿动作
 	// 要的是"它不在了"，而不是"是我删掉的"。
 	return nil
 }
@@ -571,7 +571,7 @@ func (s *PgIdempotencyStore) LookupIdempotencyKey(ctx context.Context, q platfor
 // MaxStepSeq 见 port.go 的契约。
 //
 // 【用 coalesce 而不是在 Go 里判 NULL】没有步骤时 max(seq) 是 NULL，直接
-// Scan 进 int 会报类型错——那是一条只要跑过一次空 run 就会撞上的路径。
+// Scan 进 int 会报类型错，那是一条只要跑过一次空 run 就会撞上的路径。
 func (r *PgRepo) MaxStepSeq(ctx context.Context, q platform.Querier, runID uuid.UUID) (int, error) {
 	var maxSeq int
 	err := q.QueryRow(ctx,
@@ -607,7 +607,7 @@ func (r *PgRepo) ListToolCatalog(ctx context.Context, q platform.Querier) ([]Too
 
 var _ CheckpointStore = (*PgCheckpointStore)(nil)
 
-// PgCheckpointStore 是 CheckpointStore 唯一的实现——单独一个类型,
+// PgCheckpointStore 是 CheckpointStore 唯一的实现，单独一个类型,
 // 不是 PgRepo 的方法,呼应 port.go 的注释：CheckpointStore 和 Repo
 // 是两个独立的抽象（前者服务 M4-C 的 Resume,后者服务一般的 CRUD),
 // 即使这一轮它们的底层 SQL 都落在 agent_runs 这张表上。
@@ -688,7 +688,7 @@ func nullableJSON(b []byte) []byte {
 
 // tokenUsageJSON/unmarshalTokenUsage：和 conversation 包 postgres.go 里
 // 同名函数一样的取舍（序列化失败就返回 nil/丢弃这一列,不让整行操作
-// 失败）,各自一份独立副本——两个包不允许互相依赖对方的私有实现细节。
+// 失败）,各自一份独立副本，两个包不允许互相依赖对方的私有实现细节。
 func tokenUsageJSON(tu *domain.TokenUsage) []byte {
 	if tu == nil {
 		return nil

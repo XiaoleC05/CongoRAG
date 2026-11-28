@@ -78,6 +78,6 @@ export type { paths, components, operations } from "./src/schema";
  *   import type { Schemas } from "@congorag/api-client";
  *   type KnowledgeBase = Schemas["KnowledgeBase"];
  *
- * 不要自己手写这些结构体——它们必须和 contracts/openapi.yaml 一致。
+ * 不要自己手写这些结构体，它们必须和 contracts/openapi.yaml 一致。
  */
 export type Schemas = components["schemas"];

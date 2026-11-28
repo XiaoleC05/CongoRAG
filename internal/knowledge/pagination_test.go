@@ -111,7 +111,7 @@ func TestListDocuments_LastPageHasNoCursor(t *testing.T) {
 	assert.Empty(t, next, "没有更多时必须给空游标，否则「加载更多」会一直亮着、点了没反应")
 }
 
-// 恰好整除时也不能多给一个空页——那会让用户点一次「加载更多」什么都没发生。
+// 恰好整除时也不能多给一个空页，那会让用户点一次「加载更多」什么都没发生。
 func TestListDocuments_ExactMultipleDoesNotYieldAnEmptyPage(t *testing.T) {
 	d := newFullTestUsecase()
 	kbID := uuid.New()
@@ -135,7 +135,7 @@ func TestListDocuments_RejectsOutOfRangeLimit(t *testing.T) {
 	}
 }
 
-// limit 为 0 表示"没给"，用默认值——不是错。
+// limit 为 0 表示"没给"，用默认值，不是错。
 func TestListDocuments_ZeroLimitMeansDefault(t *testing.T) {
 	d := newFullTestUsecase()
 	kbID := uuid.New()
@@ -147,7 +147,7 @@ func TestListDocuments_ZeroLimitMeansDefault(t *testing.T) {
 	assert.Len(t, page, 3)
 }
 
-// 坏游标必须是 400 那一档，且不能悄悄退回第一页——那会让用户看到重复的内容。
+// 坏游标必须是 400 那一档，且不能悄悄退回第一页，那会让用户看到重复的内容。
 func TestListDocuments_RejectsMalformedCursor(t *testing.T) {
 	d := newFullTestUsecase()
 	kbID := uuid.New()

@@ -12,7 +12,7 @@ import (
 // Querier 是"能执行 SQL 的东西"。
 //
 // *pgxpool.Pool（自动提交）和 pgx.Tx（在事务里）都满足它。
-// 所有 repo 方法的第一个参数都是它——传 pool 是自动提交，传 tx 是参与事务。
+// 所有 repo 方法的第一个参数都是它，传 pool 是自动提交，传 tx 是参与事务。
 // 事务的开关由 usecase 决定，repo 不自己开事务。
 //
 // 不用 pgx.Tx 是因为跨模块的 port（ChunkIndexer / Enqueuer / FileCleaner）
@@ -27,7 +27,7 @@ type Querier interface {
 // Pinger 是"能证明自己还活着"的东西。
 //
 // 和 Querier 同一个理由：api 的就绪探针只需要这一个方法，签名里出现
-// *pgxpool.Pool 就把数据库驱动泄漏进了 HTTP 边界——apps/api/internal/api
+// *pgxpool.Pool 就把数据库驱动泄漏进了 HTTP 边界，apps/api/internal/api
 // 至今没有 import 过任何驱动，Deps 是它唯一的入口，这一条要保住。
 type Pinger interface {
 	Ping(ctx context.Context) error
@@ -43,7 +43,7 @@ type Pinger interface {
 //	    return nil
 //	})
 //
-// fn 返回 error 就回滚，返回 nil 就提交。fn 里不要做 I/O 之外的慢操作——
+// fn 返回 error 就回滚，返回 nil 就提交。fn 里不要做 I/O 之外的慢操作，
 // 事务开着的时候占用连接，也别在里面调 LLM。
 type TxManager interface {
 	InTx(ctx context.Context, fn func(q Querier) error) error
@@ -72,7 +72,7 @@ func (m *txManager) InTx(ctx context.Context, fn func(q Querier) error) error {
 		return fmt.Errorf("begin tx: %w", err)
 	}
 
-	// fn 出错或 panic 都回滚。回滚失败不覆盖原始错误——原始错误更有价值。
+	// fn 出错或 panic 都回滚。回滚失败不覆盖原始错误，原始错误更有价值。
 	defer func() {
 		if p := recover(); p != nil {
 			_ = tx.Rollback(ctx)

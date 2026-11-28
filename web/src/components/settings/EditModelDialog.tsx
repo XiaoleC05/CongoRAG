@@ -40,7 +40,7 @@ const inlineOnly = (err: unknown) =>
  * 【能改什么、不能改什么，是契约定的，不是这个表单定的】
  *   - 能改：模型名（仅 chat）、capabilities、上下文窗口、最大输出、tokenizer。
  *   - 不能改：`kind` 与所属 provider（改它等于换了一个模型，该新建一条）；
- *     **embedding 模型的模型名**——向量列的维度是按那个名字探测出来并
+ *     **embedding 模型的模型名**，向量列的维度是按那个名字探测出来并
  *     ALTER 到表上的（ADR-004），改名字会让"列里这些向量是谁算的"和配置
  *     对不上。要换 embedding 模型，走那条会清空重建的流程（设置页的
  *     "新增接入"里有）。
@@ -61,7 +61,7 @@ export function EditModelDialog({ model, onOpenChange }: Props) {
   const [maxOutputTokens, setMaxOutputTokens] = useState(String(model?.maxOutputTokens ?? ''))
   const [tokenizerType, setTokenizerType] = useState(model?.tokenizerType ?? '')
   // capabilities 对 embedding 模型没有意义（契约里四个开关是给 chat 模型
-  // 用的），但请求体里这一项是必填的——所以照原样带着，不改它。
+  // 用的），但请求体里这一项是必填的，所以照原样带着，不改它。
   const [capabilities, setCapabilities] = useState(
     model?.capabilities ?? { chat: true, streaming: false, toolCalling: true, reasoning: false },
   )
@@ -69,7 +69,7 @@ export function EditModelDialog({ model, onOpenChange }: Props) {
   const isEmbedding = model?.kind === 'embedding'
 
   const clientError = (() => {
-    // embedding 的名字不可改，这一格不参与校验——否则禁用着一个空值会
+    // embedding 的名字不可改，这一格不参与校验，否则禁用着一个空值会
     // 让"保存"永远点不动，而且用户看不出为什么。
     if (!isEmbedding && !modelId.trim()) return '模型名不能为空'
     if (!Number(contextWindow) || Number(contextWindow) <= 0) return '上下文窗口必须是正整数'
@@ -89,7 +89,7 @@ export function EditModelDialog({ model, onOpenChange }: Props) {
         body: {
           // 【整体替换，不是字段级合并】契约里这五个字段全部 required，
           // 语义是"用我给的这一份替换掉原来的"。哪些不给人改的（embedding
-          // 的名字），就把当前值原样回传——注意不是空串：禁用输入框在表单里
+          // 的名字），就把当前值原样回传，注意不是空串：禁用输入框在表单里
           // 仍然带着 value，回传空串会被服务端当成"要把名字改成空的"。
           modelId: isEmbedding ? model.modelId : modelId.trim(),
           capabilities,

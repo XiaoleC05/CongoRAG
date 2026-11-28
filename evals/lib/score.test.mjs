@@ -1,4 +1,4 @@
-// score.test.mjs —— 指标算术和 SSE 解析的单元测试。
+// score.test.mjs ， 指标算术和 SSE 解析的单元测试。
 //
 // 这些测试就是 CI 里跑的那一半（见 evals/README.md）：输入是 evals/fixtures/
 // 下手写的 .sse 帧序列，全程不碰网络、不碰数据库、不调模型，所以它们
@@ -41,7 +41,7 @@ import {
 // 绿、在另一个平台上红（真的这样红过一整轮 14 条）。
 //
 // 解析器本身已经认三种行结束符（SSE 规范允许 CR/LF/CRLF），这里统一只是让
-// **断言**也能跨平台——两层都要，缺一层就会在某个平台上红。
+// **断言**也能跨平台，两层都要，缺一层就会在某个平台上红。
 function fixtureText(name) {
   return normalizeNewlines(readFileSync(new URL(`../fixtures/${name}`, import.meta.url), "utf-8"));
 }
@@ -59,7 +59,7 @@ function loadRun(name) {
   };
 }
 
-// 锚点用的是 fixture 里逐字出现的片段——和数据集里的锚点是同一个写法，
+// 锚点用的是 fixture 里逐字出现的片段，和数据集里的锚点是同一个写法，
 // 都是"内容的子串"，不是 id。
 const ANCHOR_HALFVEC = "半精度把每个维度的存储从四字节压到两字节";
 const ANCHOR_HNSW = "它把向量组织成多层图，查询时从稀疏的上层快速跳到目标区域附近";
@@ -129,7 +129,7 @@ test("心跳注释行不产生事件", () => {
 
 test("一帧跨两次 read 与一次读完结果完全相同", () => {
   // 【为什么每个切点都试一遍】只挑一个切点的话，恰好切在帧边界上就会
-  // 假绿——而"切在边界上"不是这个测试想证明的性质。逐字节穷举能保证
+  // 假绿，而"切在边界上"不是这个测试想证明的性质。逐字节穷举能保证
   // 中间的那一小段（有 id 没 event、有 event 没 data…）也被覆盖到。
   for (const name of ["partial-hit.sse", "error-no-id.sse", "heartbeat.sse"]) {
     const text = fixtureText(name);
@@ -239,7 +239,7 @@ test("answerable 被误拒：拒答率那一项要能抓到", () => {
   const rec = scoreQuestion(Q_HALFVEC, run);
   assert.equal(rec.refused, true);
   assert.equal(rec.ok, false);
-  // 引用其实是命中了的（snippet 里没有半精度那句，所以这里没命中）——
+  // 引用其实是命中了的（snippet 里没有半精度那句，所以这里没命中），
   // 这道 fixture 的引用是 pgvector 那段，换成它自己的锚点就能同时验证
   // "检索成功但回答误拒"这种最难看的组合。
   const rec2 = scoreQuestion(

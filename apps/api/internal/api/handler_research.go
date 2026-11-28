@@ -199,7 +199,7 @@ func (s *Server) SearchKnowledgeBase(c *gin.Context, id openapi_types.UUID) {
 		topK = *req.TopK
 	}
 	// 【越界返回 400，不静默夹取】夹取会让调试视图显示"只命中这么多"，
-	// 而实际是被服务端截断了——在这个视图上那个区别是致命的。
+	// 而实际是被服务端截断了，在这个视图上那个区别是致命的。
 	// 契约里的 minimum/maximum 只是给客户端看的声明，强制点在这里。
 	if topK < 1 || topK > knowledgeSearchMaxTopK {
 		s.fail(c, fmt.Errorf("topK must be between 1 and %d, got %d: %w",
@@ -414,7 +414,7 @@ const (
 	writingMaxTopK     = 10
 )
 
-// 检索调试的 topK 边界。契约里的 min/max 与它们必须一致——
+// 检索调试的 topK 边界。契约里的 min/max 与它们必须一致，
 // 那一处是给客户端看的声明，这一处才是强制点。
 const (
 	knowledgeSearchDefaultTopK = 5

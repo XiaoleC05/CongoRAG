@@ -83,7 +83,7 @@ func TestUsageRecorder_WriteFailureIsSwallowed(t *testing.T) {
 	assert.Empty(t, repo.rows)
 }
 
-// 客户端断开时请求 ctx 已经被取消——记账仍然要能写下去，否则
+// 客户端断开时请求 ctx 已经被取消，记账仍然要能写下去，否则
 // "生成到一半用户关掉页面"的那些调用就永远不计了。
 func TestUsageRecorder_WritesAfterContextCancellation(t *testing.T) {
 	repo := &fakeUsageRepo{}
@@ -147,7 +147,7 @@ func TestUsageRecorder_ReadsUsageFromResponseMeta(t *testing.T) {
 	assert.Equal(t, 4, repo.rows[0].CompletionTokens)
 }
 
-// stubQuerier 只用来满足 platform.Querier 的类型要求——记账测试不真的执行
+// stubQuerier 只用来满足 platform.Querier 的类型要求，记账测试不真的执行
 // SQL（假 repo 自己记下调用就够）。三个方法都必须实现，因为 Querier 是接口。
 type stubQuerier struct{}
 

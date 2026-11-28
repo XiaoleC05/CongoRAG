@@ -31,7 +31,7 @@ const duplicateThreshold = 14
 func ContentFingerprint(text string) string {
 	// 【不能用 tokenize.Text】那个函数为 tsquery 做了去重（同一 token 只留
 	// 第一次），而 SimHash 需要词频：短文档里"新增了一个词"若只是改变频率，
-	// 去重版本完全看不出差异。这里用 tokenize.Tokens——同一套切分规则、
+	// 去重版本完全看不出差异。这里用 tokenize.Tokens，同一套切分规则、
 	// 保留重复（v6.2.0 起不再在 knowledge 包里维护一份抄件）。
 	tokens := tokenize.Tokens(text)
 	if len(tokens) == 0 {

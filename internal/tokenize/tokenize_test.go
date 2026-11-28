@@ -13,7 +13,7 @@ func TestText_MixedChineseAndEnglish(t *testing.T) {
 	require.Contains(t, got, "机")
 	require.Contains(t, got, "机制")
 	// 三字词"过拟合"拆成两个 bigram：过拟 / 拟合（查询与文档同一套规则，
-	// 所以这两个 token 的 OR 命中即可）。单字不出现——单字是噪声源。
+	// 所以这两个 token 的 OR 命中即可）。单字不出现，单字是噪声源。
 	require.Contains(t, got, "过拟")
 	require.Contains(t, got, "拟合")
 	require.NotContains(t, strings.Fields(got), "机")

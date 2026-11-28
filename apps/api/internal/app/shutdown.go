@@ -19,7 +19,7 @@ import (
 // 空闲心跳（注释帧 keep-alive）。30 秒正好是该间隔的两倍：排空阶段即使
 // 客户端一直不读，心跳也还会替连接续命几次，然后这个兜底上限才强关。
 //
-// 【不放进 platform.Config】它不是部署配置，是进程语义——换一台机器、
+// 【不放进 platform.Config】它不是部署配置，是进程语义，换一台机器、
 // 换一个部署形态都不该改变它。
 const apiDrainTimeout = 30 * time.Second
 
@@ -56,7 +56,7 @@ func drain(httpSrv *http.Server, cancelRoot context.CancelFunc, timeout time.Dur
 	if err := <-shutdownDone; err != nil {
 		// 【为什么必须有 Close 兜底】sse.go 的 Emit 是直接往 ResponseWriter
 		// 写（fmt.Fprintf）。客户端的 TCP 接收窗口满的时候，这次写会阻塞，
-		// 而且**不受 ctx 取消影响**——handler 因此不会返回，Shutdown 只能
+		// 而且**不受 ctx 取消影响**，handler 因此不会返回，Shutdown 只能
 		// 干等到 drainCtx 到期。没有 Close 的话，关停会从「30 秒」变成
 		// 「永不返回」，用户只能强杀进程。
 		//

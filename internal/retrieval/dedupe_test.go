@@ -23,7 +23,7 @@ func TestDedupeNearDuplicates_RemovesIdentical(t *testing.T) {
 }
 
 func TestDedupeNearDuplicates_RemovesOCRVariants(t *testing.T) {
-	// 同一段文字的两个版本：一个带空格/标点，一个是 OCR 粘连版——归一化后
+	// 同一段文字的两个版本：一个带空格/标点，一个是 OCR 粘连版，归一化后
 	// 5-gram 重合度应超过阈值。
 	a := chunkWith("The goal of reducing sequential computation also forms the foundation of the Extended Neural GPU, ByteNet and ConvS2S.")
 	b := chunkWith("ThegoalofreducingsequentialcomputationalsoformsthefoundationoftheExtendedNeuralGPU ByteNetandConvS2S")

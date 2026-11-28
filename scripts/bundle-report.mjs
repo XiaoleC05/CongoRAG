@@ -9,13 +9,13 @@
  *
  * 【为什么只用 Node 标准库】这个脚本要能在 CI 的 web job 里跑，那里不装
  * 任何额外依赖（连 Playwright 都没有）。解析 index.html 是正则、gzip 是
- * `node:zlib`、目录遍历是 `node:fs`——够用，且没有"报告工具自身也需要
+ * `node:zlib`、目录遍历是 `node:fs`，够用，且没有"报告工具自身也需要
  * 维护依赖"的问题。
  *
  * 【为什么直接读 index.html 判断"首屏"】Vite 会把入口 chunk 和它的静态
  * 依赖写进 index.html（script + modulepreload），并把样式表写成 link。
  * 这三类字节就是浏览器打开页面、渲染首屏之前必须下载的东西，比
- * "所有 assets 加起来"有意义得多——后者包含懒加载页面和 pdf worker。
+ * "所有 assets 加起来"有意义得多，后者包含懒加载页面和 pdf worker。
  *
  * 【为什么比较时要用标准化后的 chunk 名】产物文件名带内容哈希
  * （`index-Wfn3WbQO.js`），每次构建都变。按原文件名比基线等于每次都
@@ -361,7 +361,7 @@ function main() {
   if (opts.check) {
     if (!fs.existsSync(opts.baseline)) {
       // 首次运行：没有基线时写一份，这是**唯一**自动写基线的路径。
-      // 有基线却悄悄覆盖，等于门禁永远绿——那比没有门禁更糟。
+      // 有基线却悄悄覆盖，等于门禁永远绿，那比没有门禁更糟。
       fs.mkdirSync(path.dirname(opts.baseline), { recursive: true })
       fs.writeFileSync(opts.baseline, `${JSON.stringify(report, null, 2)}\n`)
       console.log(`\n基线不存在，已写入：${showPath(opts.baseline)}`)

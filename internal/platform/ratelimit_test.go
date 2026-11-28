@@ -210,7 +210,7 @@ func TestIsExpensiveRequest(t *testing.T) {
 		assert.True(t, isExpensiveRequest(http.MethodPost, path), "%s 应走 expensive 档", path)
 	}
 
-	// 反例：列表/普通 CRUD 不该被 expensive 档限制——把日常操作也压到
+	// 反例：列表/普通 CRUD 不该被 expensive 档限制，把日常操作也压到
 	// 30/min 会让界面不可用，而且"昂贵"这个词就失去意义了。
 	notExpensive := [][2]string{
 		{http.MethodPost, "/api/v1/knowledge-bases"},                    // 建库是本地 INSERT
@@ -268,7 +268,7 @@ func TestRateLimit_GeneralTierReturns429Problem(t *testing.T) {
 
 func TestRateLimit_RealClockRecoversAfterWaiting(t *testing.T) {
 	// 一条不看假时钟的端到端恢复：60/min = 1 个令牌/秒，burst 1。
-	// 选 1s 的恢复间隔而不是毫秒级，是为了在 CI 负载下也不误报——
+	// 选 1s 的恢复间隔而不是毫秒级，是为了在 CI 负载下也不误报，
 	// 毫秒级间隔里"第二个请求到达时可能已经补满"，测试会间歇性变绿。
 	limiter, err := NewRateLimiter(RateLimitConfig{GeneralPerMinute: 60, GeneralBurst: 1})
 	require.NoError(t, err)
@@ -441,7 +441,7 @@ func TestClientKey(t *testing.T) {
 	}
 }
 
-// 同一个伪造 XFF 的直连客户端不应该因为换头而被分到新桶——这是"不能
+// 同一个伪造 XFF 的直连客户端不应该因为换头而被分到新桶，这是"不能
 // 盲信 XFF"的核心断言，用它把上面那条单测固定成安全性质。
 func TestRateLimit_ForgedXFFDoesNotResetQuota(t *testing.T) {
 	clock := newFakeClock()

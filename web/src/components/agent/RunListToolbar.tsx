@@ -25,20 +25,20 @@ type Props = {
  *      要调 `hasPointerCapture`，jsdom 没实现，实测报 `target.hasPointerCapture
  *      is not a function`，用例连展开那一步都到不了。DropdownMenu 能开，但
  *      一个测试文件里只能开一次（`@radix-ui/react-menu` 的模块级状态），
- *      而这一页的行里没有别的菜单要开——不过"两个列表用同一套控件"本身
+ *      而这一页的行里没有别的菜单要开，不过"两个列表用同一套控件"本身
  *      就是更重要的理由，不该为了第二个列表换控件。
  *
  * 【这份 Chip/ToggleGroup 是复制来的，不是抽出来的】README 的判据是
- * "等第二个页面真的要用了再抽"——现在确实是第二个了，但抽成
+ * "等第二个页面真的要用了再抽"，现在确实是第二个了，但抽成
  * `components/` 根下的通用组件会动到知识库那一侧的文件（本批次不动它），
  * 所以这里先复制一份，并把差异点（多一档筛选、没有"每行操作"那类约束）
  * 写在注释里。**第三个列表要用的时候，把这一份和 knowledge 那一份一起
- * 抽到 components/ 根下**——两处各自长下去就会开始漂。
+ * 抽到 components/ 根下**，两处各自长下去就会开始漂。
  *
  * 【"一键清除筛选"的按钮不在这里】它归"筛完没有结果"那个空态
  * （见 AgentDetailPage 的 RunNoMatchState）。放两处就是同一个动作两个同名
  * 按钮，读屏软件顺序浏览时会撞见两个"清除筛选"而不知道该点哪个。
- * 筛着但有结果时，清除就是点回"全部"——那个开关自己写着 aria-pressed。
+ * 筛着但有结果时，清除就是点回"全部"，那个开关自己写着 aria-pressed。
  */
 export function RunListToolbar({
   sort,
@@ -67,7 +67,7 @@ export function RunListToolbar({
 
       {/* 【"已加载 N 条"不是装饰】排序与筛选都在客户端做（理由见
           useAgents.ts 的 sortAndFilterRuns），**没翻过的页不参与**。
-          不写这句，用户会把"筛不出来"当成"本来就没跑过失败的运行"——
+          不写这句，用户会把"筛不出来"当成"本来就没跑过失败的运行"，
           而后者正是 issue #92 要求区分开的那个空态。
           右对齐（ml-auto）是为了不和左边的筛选控件抢同一条视线。 */}
       <span className="text-muted-foreground ml-auto text-xs">已加载 {loadedCount} 条</span>

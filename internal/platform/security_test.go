@@ -19,7 +19,7 @@ import (
 )
 
 // 安全响应头同样属于"少了不会报错"的防御：没有测试就只会在评审时
-// 靠肉眼翻 curl 输出。这里钉死三件事——头值、panic 响应也带、CSP 的关键指令。
+// 靠肉眼翻 curl 输出。这里钉死三件事，头值、panic 响应也带、CSP 的关键指令。
 
 func TestSecurityHeaders_SetsBaselineHeaders(t *testing.T) {
 	gin.SetMode(gin.TestMode)
@@ -116,7 +116,7 @@ func directiveValue(t *testing.T, csp, directive string) string {
 // web/index.html 里有一段同步主题引导脚本（在首帧前应用 localStorage 里的
 // 主题，避免闪一下深色），CSP 用 sha256 精确放行它。脚本内容一改、hash
 // 没同步，线上表现是"主题偏好失效 + 控制台 CSP 报错"，而普通的 Go 测试
-// 完全不会红——除非有这条。
+// 完全不会红，除非有这条。
 //
 // 【为什么同时检查构建产物】Vite 目前把 index.html 原样复制过去，内容是
 // 一致的；但那属于构建管线的事实、不是契约。本地/CI 产物存在时顺带校验，
@@ -139,7 +139,7 @@ func TestContentSecurityPolicy_AllowsInlineThemeBootstrap(t *testing.T) {
 
 		script := bareInlineScript(t, string(data))
 		// HTML 输入流预处理会把 CRLF 归一化成 LF（HTML 标准 13.2.3.5），
-		// CSP 匹配的是归一化之后的脚本文本——用磁盘上的 CRLF 原文算出的
+		// CSP 匹配的是归一化之后的脚本文本，用磁盘上的 CRLF 原文算出的
 		// hash 在 Chromium 里匹配不上（已实测）。
 		normalized := strings.ReplaceAll(script, "\r\n", "\n")
 		sum := sha256.Sum256([]byte(normalized))

@@ -37,7 +37,7 @@ func (r *PgDocRepo) Insert(ctx context.Context, q platform.Querier, d *Document)
 	return nil
 }
 
-// documentByIDSQL 也带上分块数（issue #82）——同一个 Document 类型在
+// documentByIDSQL 也带上分块数（issue #82），同一个 Document 类型在
 // 多处被读出来，任何一处漏了 chunkCount 都会让"有的入口显示分块数、
 // 有的入口恒为 0"，而那种不一致在界面上很难被发现。
 //
@@ -90,13 +90,13 @@ func (r *PgDocRepo) UpdateStatus(ctx context.Context, q platform.Querier, id uui
 
 	// 第二层防护：SQL 里的 WHERE status = $2 是 CAS（compare-and-swap）。
 	// 这一层挡的是"业务规则本身没错，但数据库里的当前状态和调用方以为的
-	// 不一样了"——通常是并发的另一次调用先改过了。两种情况（行不存在 /
+	// 不一样了"，通常是并发的另一次调用先改过了。两种情况（行不存在 /
 	// 状态已经变了）用同一个 RowsAffected == 0 分支处理，都映射成
 	// ErrConflict：调用方需要的信息是"这次没改成功"，具体是哪种原因
 	// 对它的下一步动作没有区别。
 	//
 	// updated_at 由 Go 生成后传入而不是用 SQL 的 now()：见 KBRepo.Rename
-	// 同样的注释——两个时钟来源会导致时间戳看起来倒退。
+	// 同样的注释，两个时钟来源会导致时间戳看起来倒退。
 	tag, err := q.Exec(ctx,
 		`UPDATE documents SET status = $3, updated_at = $4 WHERE id = $1 AND status = $2`,
 		id, string(from), string(to), time.Now())
@@ -196,7 +196,7 @@ func (r *PgDocRepo) MarkForReindex(ctx context.Context, q platform.Querier, id u
 		return fmt.Errorf("mark document %s for reindex: %w", id, platform.WrapPgErr(err))
 	}
 	// 和 UpdateStatus 同一个约定：影响 0 行说明这个文档不在可重建状态里
-	// （已经在 queued、或者 id 根本不存在）——调用方需要的信息是"这次没改
+	// （已经在 queued、或者 id 根本不存在），调用方需要的信息是"这次没改
 	// 成功"，具体哪种原因对它的下一步没有区别。
 	if tag.RowsAffected() == 0 {
 		return fmt.Errorf("document %s is not in a reindexable state: %w", id, platform.ErrConflict)
@@ -222,7 +222,7 @@ func (r *PgDocRepo) markForReindexReturningIDs(ctx context.Context, q platform.Q
 	defer rows.Close()
 
 	// 【必须是空切片而不是 nil】调用方会把它传给批量入队；nil 切片的
-	// 语义是"没有文档"，而空切片也一样——但返回 nil 时如果哪一层做了
+	// 语义是"没有文档"，而空切片也一样，但返回 nil 时如果哪一层做了
 	// len() 之外的判断（比如 JSON 序列化成 null），行为会不一样。
 	out := make([]uuid.UUID, 0)
 	for rows.Next() {
@@ -245,7 +245,7 @@ func (r *PgDocRepo) markForReindexReturningIDs(ctx context.Context, q platform.Q
 // 0008 建的 documents_kb_created_id_idx (knowledge_base_id, created_at DESC,
 // id DESC) 只有一个用途：让 `WHERE knowledge_base_id = $1 ORDER BY
 // created_at DESC, id DESC LIMIT n` 沿索引取够 n 行就停下。聚合把这个
-// 用途整个抵消掉了——planner 必须先把该知识库的**每一份**文档聚合完、
+// 用途整个抵消掉了，planner 必须先把该知识库的**每一份**文档聚合完、
 // 再排序、才轮得到 LIMIT：
 //
 //	Limit
@@ -253,14 +253,14 @@ func (r *PgDocRepo) markForReindexReturningIDs(ctx context.Context, q platform.Q
 //	        ->  HashAggregate
 //	              ->  <documents 与 document_chunks 的连接>
 //
-// （实际计划里 Limit 之下那两层的形状随统计信息变——实测在 3000 份文档的
+// （实际计划里 Limit 之下那两层的形状随统计信息变，实测在 3000 份文档的
 // 库上是 `Hash Right Join + Seq Scan on documents`，issue 正文记的是
 // `Nested Loop Left Join`。不变的是 Limit 之下一定有 Sort，也就是一定
 // 先处理完整个知识库再取前 n 行。）
 //
 // 翻第 2 页的谓词 `(created_at, id) < 游标` 仍然会命中库内几乎全部文档，
 // 于是每翻一页的代价是 O(库内文档数 × 分块查找)。本地小库看不出来，
-// 但它决定了单个知识库能装多少文档——而那正是这个产品的核心场景。
+// 但它决定了单个知识库能装多少文档，而那正是这个产品的核心场景。
 //
 // 关联子查询只对**真正返回的那几行**各做一次索引查找
 // （document_chunks_document_id_idx，见 0001_init），计划变回
@@ -279,7 +279,7 @@ const documentsSelectCols = `SELECT d.id, d.knowledge_base_id, d.filename, d.sto
 //
 // 【为什么是 (created_at, id) < ($2, $3) 而不是两个 AND】行值比较是
 // Postgres 里表达「按复合键取更小的一批」的原生写法，而且能和
-// documents_kb_created_id_idx 的列顺序 + 方向逐字对上——写成
+// documents_kb_created_id_idx 的列顺序 + 方向逐字对上，写成
 // `created_at < $2 OR (created_at = $2 AND id < $3)` 语义相同，但规划器
 // 不一定能把它推成一次索引范围扫描。
 //
@@ -291,12 +291,12 @@ const documentsSelectCols = `SELECT d.id, d.knowledge_base_id, d.filename, d.sto
 // 前缀在语法上已经可有可无（歧义来自 JOIN 进来的 document_chunks，见
 // documentsSelectCols 的注释）。留着是因为它把"这一列属于哪张表"写死在
 // 每一行上：将来再有人往这条查询里加 JOIN 时，不需要逐个回头确认每个
-// 裸列名的归属——`ORDER BY created_at` 这种写法在加了 JOIN 之后不会报错，
+// 裸列名的归属，`ORDER BY created_at` 这种写法在加了 JOIN 之后不会报错，
 // 只会变成一个语义已经变了的歧义引用。
 //
 // 【没有 GROUP BY 了】分块数改成关联子查询之后，外层就只有 documents
 // 一行一份的一对一投影，不再需要"按主键分组把 JOIN 出来的多行收成一行"
-// 这件事——而正是那个分组让 LIMIT 失去提前终止的能力（issue #99）。
+// 这件事，而正是那个分组让 LIMIT 失去提前终止的能力（issue #99）。
 const listDocumentsWithCursorSQL = documentsSelectCols + `
 	 WHERE d.knowledge_base_id = $1 AND (d.created_at, d.id) < ($2, $3)
 	 ORDER BY d.created_at DESC, d.id DESC
@@ -406,7 +406,7 @@ func (r *PgDocRepo) DeleteByKnowledgeBase(ctx context.Context, q platform.Querie
 }
 
 func (r *PgDocRepo) ExistingStorageKeys(ctx context.Context, q platform.Querier, keys []string) (map[string]bool, error) {
-	// 空输入直接返回空结果，不发一条 SQL——ANY('{}') 在 PostgreSQL 里
+	// 空输入直接返回空结果，不发一条 SQL，ANY('{}') 在 PostgreSQL 里
 	// 语法上没问题，但没必要为了零个候选走一次网络往返。
 	if len(keys) == 0 {
 		return map[string]bool{}, nil

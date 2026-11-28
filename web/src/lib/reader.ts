@@ -2,8 +2,8 @@
  * 阅读器的纯函数工具。
  *
  * 【为什么从 ReaderPage.tsx 里搬出来】这几段逻辑原来都内联在组件里（parseBBox、
- * 目录高亮、bbox 定位、悬停翻译的断句），它们的共同点是**不依赖 PDF.js、
- * 也不依赖 React**——只吃参数、吐结果。留在组件里有两个代价：
+ * 目录高亮、bbox 定位和悬停翻译的断句），它们的共同点是**不依赖 PDF.js、
+ * 也不依赖 React**，只吃参数、吐结果。留在组件里有两个代价：
  *   1. 测不了：渲染 ReaderPage 要 mock 整个 pdfjs-dist（还有 Worker），
  *      为了验证"bbox 非法值返回 null"去搭那套脚手架不划算，结果就是这块
  *      从来没测过，边界值全是靠手点；
@@ -22,7 +22,7 @@ const SENTENCE_BOUNDARY = '.!?。！？；;\n'
  * 从 query 里解析归一化 bbox（"x0,y0,x1,y1"），非法值当没有。
  *
  * 【为什么非法就当没有，而不是报错】这是 URL 上的一个可选参数：
- * 用户手改、旧链接、分享工具截断都可能让它变形。阅读器本身仍然可用，
+ * 用户手改，旧链接被分享工具截断，都可能让它变形。阅读器本身仍然可用，
  * 为一个画不出来的高亮框把整页变成错误页是过度反应。
  *
  * 【为什么要求 x1 > x0 / y1 > y0】零宽/负宽的框画出来是一根线或反向的框，
@@ -45,7 +45,7 @@ export type BBoxStyle = { left: string; top: string; width: string; height: stri
  *
  * 【为什么再校验一次】调用方可能拿到已经解析过的 BBox，也可能是别处
  * （比如将来的阅读进度记录）传进来的裸数组。这里对非有限值/零面积兜底返回
- * null——渲染层拿到 null 就不画覆盖层，比画一个 NaN% 的框好。
+ * null，渲染层拿到 null 就不画覆盖层，比画一个 NaN% 的框好。
  */
 export function bboxStyle(bbox: BBox | null | undefined): BBoxStyle | null {
   if (!bbox || bbox.length !== 4) return null
@@ -64,12 +64,12 @@ export function bboxStyle(bbox: BBox | null | undefined): BBoxStyle | null {
  * 当前页落在目录的哪一项（返回下标；不在任何一节里返回 -1）。
  *
  * 【为什么用二分而不是一次遍历】目录长度是章节数（几十到几百），而调用点
- * 原来在一个 map 里对每一项都重新 reduce 一遍——O(n²)，目录长的时候每次
+ * 原来在一个 map 里对每一项都重新 reduce 一遍，O(n²)，目录长的时候每次
  * 翻页都要算几千次。二分把复杂度压到 O(log n)，而且这个函数是纯的，
  * 可以用 useMemo 包一层，只在 outline/pageNo 变化时重算。
  *
  * 【前提：outline 按 page 非递减】（契约里目录"按原文顺序排列"）。乱序数据
- * 二分的结果没有意义——这不是要在这里兜的错，是上游数据坏了。
+ * 二分的结果没有意义，这不是要在这里兜的错，是上游数据坏了。
  */
 export function activeOutlineIndex(
   outline: ReadonlyArray<{ page: number }>,
@@ -102,8 +102,8 @@ export function activeOutlineIndex(
  * 空串或从错位置开始。
  */
 export function splitSentences(full: string, offset: number): string {
-  // 夹到最后一个字符上而不是 full.length：offset 越界时用户想看的显然是
-  // 末尾那句，夹到 length 会落到"最后一个字符之后"，切出来是空串。
+  // 夹到末位字符上而不是 full.length：offset 越界时用户想看的显然是
+  // 末尾那句，而夹到 length 就落到整串之后了，切出来是空串。
   const at = Math.min(Math.max(offset, 0), Math.max(full.length - 1, 0))
   let start = 0
   let end = full.length

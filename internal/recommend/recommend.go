@@ -140,7 +140,7 @@ func Build(libraryTitles []string, papers []arxiv.Paper, votes map[string]string
 
 // QueryForTitles 用库内标题里出现频率最高的词拼一个 arXiv 查询。
 //
-// 用 all: 前缀做全字段检索（标题+摘要+作者），一条查询最多 4 个词——
+// 用 all: 前缀做全字段检索（标题+摘要+作者），一条查询最多 4 个词，
 // arXiv API 对长查询很敏感，词越多越容易返回空。
 func QueryForTitles(titles []string) string {
 	freq := map[string]int{}

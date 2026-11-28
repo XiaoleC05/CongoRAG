@@ -9,7 +9,7 @@ import (
 
 var _ Registry = (*toolRegistry)(nil)
 
-// toolRegistry 是 Registry 唯一的实现——一个加锁的 map,技术方案 §4.1
+// toolRegistry 是 Registry 唯一的实现，一个加锁的 map,技术方案 §4.1
 // 的注册表模式：装配根在启动时 Register 三个内置工具,Usecase.Start
 // 按 Agent.ToolNames 过滤出这次执行允许用哪些,工具本身的增减不影响
 // 这个类型或 Usecase 主循环的代码。

@@ -44,7 +44,7 @@ const kbB: KnowledgeBase = {
 }
 
 /**
- * 服务端当前的列表。测试在两个阶段之间改写它——GET 的 mock 每次调用时
+ * 服务端当前的列表。测试在两个阶段之间改写它，GET 的 mock 每次调用时
  * 读的都是这个变量的最新值，于是"写操作之后服务端变了"能被前端看到。
  */
 let serverList: KnowledgeBase[]
@@ -78,7 +78,7 @@ function cachedList(queryClient: QueryClient) {
  *
  * 它们钉住的是缓存 key 契约：断言走的是模块导出的 KNOWLEDGE_BASES_KEY。
  * 只要读取侧和写入侧的 key 出现分歧（写入侧的 invalidate 用了别的字面量，
- * 比如 ['knowledge-base'] 少个 s），失效就落空、缓存停在旧值上，这几条会立刻变红——
+ * 比如 ['knowledge-base'] 少个 s），失效就落空、缓存停在旧值上，这几条会立刻变红，
  * 而那正是 web/README.md §1 说的"拼错一处不会报错，只会让界面点了没反应"。
  */
 describe('useKnowledgeBaseMutations', () => {

@@ -2,7 +2,7 @@
 // 的周期任务机制上。消费方是各业务包的周期任务注册入口
 // （knowledge.Usecase.StartReconciler、conversation.Usecase.StartMemoryMaintenance、
 // worker 装配根里的 agent-checkpoint-prune），但接口本身不认识这些任务
-// 是什么——它只认识"名字 + 间隔 + 一个函数"，这样将来别的模块要加周期任务
+// 是什么，它只认识"名字 + 间隔 + 一个函数"，这样将来别的模块要加周期任务
 // 时不需要碰这个文件。
 package platform
 
@@ -21,7 +21,7 @@ import (
 // 【为什么不直接把 usecase 的 fn 注册成 river.Worker】River 的 Worker
 // 必须在构造 river.Client 之前就用 river.AddWorker 静态注册好（工作原理是
 // 泛型 + 编译期类型绑定,不支持运行期动态加一个新的 Worker 类型)。
-// 但 usecase 层的 RegisterPeriodic 调用发生在 river.Client 造好【之后】——
+// 但 usecase 层的 RegisterPeriodic 调用发生在 river.Client 造好【之后】，
 // 装配顺序上,riverScheduler 必须先用【一个】固定的 Worker 类型
 // （periodicTaskWorker）占好位置,RegisterPeriodic 只是往一个运行期的
 // map 里加"名字 → 函数"的映射,由那个固定 Worker 在任务真正触发时查表分发。
@@ -36,12 +36,12 @@ type PeriodicScheduler interface {
 // InsertOpts）。装配顺序反过来引用是不通的：apps/worker/internal/app 属于
 // apps/worker 的 internal 子树，Go 只允许 apps/worker 自己 import 它，本包
 // 引用它会直接编译不过（internal 可见性 + 包循环两重障碍）。所以名字定义在
-// 插入点这一侧，worker 的 Config.Queues 反过来引用它——两边因此共用一个
+// 插入点这一侧，worker 的 Config.Queues 反过来引用它，两边因此共用一个
 // 定义，而不是两个必须碰巧一致的字面量。
 //
 // 【对不上会怎样】任务被投进一条没有任何消费者注册的队列：不报错、不执行、
 // 日志里也只有一条普通的成功插入。对账、摘要这些维护工作会静默停摆，
-// 而界面上看不出任何异样——这正是它必须由编译器而不是靠人眼保证的原因。
+// 而界面上看不出任何异样，这正是它必须由编译器而不是靠人眼保证的原因。
 const MaintenanceQueue = "maintenance"
 
 // periodicTaskArgs 是桥接用的统一 job 类型。它的 Name 字段是任务名,
@@ -56,7 +56,7 @@ func (periodicTaskArgs) Kind() string { return "platform_periodic_task" }
 //
 // 两阶段构造是故意的：NewRiverScheduler() 不需要 river.Client 就能造出来
 // （因为它自己就是要被注册成 Worker 的那个对象,必须在 Client 构造之前存在）；
-// SetClient 在 Client 造好之后调用一次,把它接上——这就是装配根里
+// SetClient 在 Client 造好之后调用一次,把它接上，这就是装配根里
 // "先造 scheduler+worker，再造 client，再 SetClient" 这个顺序的由来。
 type riverScheduler struct {
 	mu     sync.Mutex
@@ -69,7 +69,7 @@ func NewRiverScheduler() *riverScheduler {
 }
 
 // SetClient 接上真正的 river.Client。必须在第一次 RegisterPeriodic 调用
-// 之前完成——装配根里的顺序保证了这一点（见 apps/worker/internal/app/app.go）。
+// 之前完成，装配根里的顺序保证了这一点（见 apps/worker/internal/app/app.go）。
 func (s *riverScheduler) SetClient(client *river.Client[pgx.Tx]) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -82,7 +82,7 @@ func (s *riverScheduler) RegisterPeriodic(name string, every time.Duration, fn f
 	client := s.client
 	s.mu.Unlock()
 
-	// client 为 nil 说明装配顺序错了——SetClient 应该总是先于任何
+	// client 为 nil 说明装配顺序错了，SetClient 应该总是先于任何
 	// RegisterPeriodic 调用。这里 panic 而不是静默丢弃：静默丢弃会让
 	// "孤儿文件永远没人清"这种问题只在几周后磁盘占满时才被发现。
 	if client == nil {
@@ -101,14 +101,14 @@ func (s *riverScheduler) RegisterPeriodic(name string, every time.Duration, fn f
 // 【为什么插入时就要指定队列】队列不是任务的属性，是**插入那一刻**写进
 // river_job 行的（river 的 insertParamsFromConfigArgsAndOptions：
 // insertOpts.Queue 优先于 args 自带的、再退到 default）。返回 nil
-// InsertOpts 等于把任务放回 default——文档处理也在那条队列上，而单份文档
+// InsertOpts 等于把任务放回 default，文档处理也在那条队列上，而单份文档
 // 的上限是 30 分钟（internal/knowledge/river.go 的 documentProcessingTimeout），
 // 一次批量上传就能把 default 的 10 个名额占满数小时。这正是 issue #129 要
 // 治的问题：维护任务没坏，只是排在那后面，界面上完全看不出来。
 //
 // 【为什么是"经由这个桥的任务全都进 maintenance"，而不是按任务名挑】本桥
 // 服务的全部是"按固定间隔、在后台遍历一小批数据做整理"的活（摘要压缩、
-// 偏好抽取、记忆向量补算、事件/checkpoint 回收、孤儿文件对账）——它们都是
+// 偏好抽取、记忆向量补算、事件/checkpoint 回收、孤儿文件对账），它们都是
 // 短周期任务。而真正会把队列占满的长任务只有文档处理，它不走这个桥
 // （knowledge.RiverEnqueuer 直接入队），所以"default 留给文档处理、
 // maintenance 留给周期任务"这条分工在这里天然成立。
@@ -119,7 +119,7 @@ func (s *riverScheduler) RegisterPeriodic(name string, every time.Duration, fn f
 //
 // 【为什么单独抽一个函数】RegisterPeriodic 必须先有 river.Client 才能调用
 // （没有 client 会 panic），于是"插入时带不带队列"在单元测试里没有任何
-// 观察点。抽出来之后测试可以直接断言这个返回值——队列路由退回 nil 是
+// 观察点。抽出来之后测试可以直接断言这个返回值，队列路由退回 nil 是
 // 一次单测能拦住的改动。
 func periodicTaskConstructor(name string) river.PeriodicJobConstructor {
 	return func() (river.JobArgs, *river.InsertOpts) {
@@ -144,7 +144,7 @@ type PeriodicTaskWorker struct {
 // NewPeriodicTaskWorker 把 worker 和它要分发的 scheduler 绑在一起。
 //
 // 【为什们worker 和 scheduler 是两个类型】river.AddWorker 是泛型函数，
-// 按 JobArgs 类型分发——如果让 riverScheduler 自己实现 Work 方法，
+// 按 JobArgs 类型分发，如果让 riverScheduler 自己实现 Work 方法，
 // 它就必须绑定 periodicTaskArgs 这一个具体类型，将来万一想让 scheduler
 // 服务另一种 job 类型会很别扭。分开之后 scheduler 只管"名字到函数的映射"，
 // worker 只管"River 调用协议"，两者各自清楚。
@@ -163,7 +163,7 @@ func NewPeriodicTaskWorker(sched *riverScheduler) *PeriodicTaskWorker {
 // "一轮肯定干得完"的上限,而不是沿用那个为单条任务设计的默认值。
 const periodicTaskTimeout = 30 * time.Minute
 
-// Timeout 覆写 WorkerDefaults 的 0 值——0 会让 River 拿 1 分钟的默认上限
+// Timeout 覆写 WorkerDefaults 的 0 值，0 会让 River 拿 1 分钟的默认上限
 // 截断整表扫描（见 periodicTaskTimeout 的注释）。
 func (w *PeriodicTaskWorker) Timeout(*river.Job[periodicTaskArgs]) time.Duration {
 	return periodicTaskTimeout
@@ -173,7 +173,7 @@ func (w *PeriodicTaskWorker) Work(ctx context.Context, job *river.Job[periodicTa
 	fn, ok := w.sched.lookup(job.Args.Name)
 	if !ok {
 		// 到这一步说明有一个周期任务的定义在 River 里,但对应的
-		// RegisterPeriodic 调用没有发生——版本升级时如果改名了周期任务
+		// RegisterPeriodic 调用没有发生，版本升级时如果改名了周期任务
 		// 但没清理旧的 PeriodicJobOpts.ID,可能出现这种情况。
 		return fmt.Errorf("platform: no periodic task registered for name %q", job.Args.Name)
 	}

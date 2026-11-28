@@ -33,7 +33,7 @@ func NewUsecase(compressor Compressor) *Usecase {
 //
 // 【第 3 步先减 Memory 再减 Chunk】方案没有明确这个顺序，这是本实现的
 // 选择：Chunk 是回答用户这次提问的直接证据，Memory 是"记得用户长期
-// 偏好"这类锦上添花的个性化信息——预算紧张时，优先保住能不能把问题
+// 偏好"这类锦上添花的个性化信息，预算紧张时，优先保住能不能把问题
 // 答对，个性化可以先让路。这个顺序本身不是外部承诺，只是没有更高层
 // 依据时的一个合理默认。
 func (u *Usecase) Build(ctx context.Context, req Request) (*FinalContext, error) {
@@ -46,7 +46,7 @@ func (u *Usecase) Build(ctx context.Context, req Request) (*FinalContext, error)
 	fixedCost := sumCost(fixed)
 
 	// 第 0 步：必须最先判断。写错顺序（比如先压缩再判断这一步）
-	// 就是方案警告过的"静默截断"——不可裁剪区本来就放不下时，
+	// 就是方案警告过的"静默截断"，不可裁剪区本来就放不下时，
 	// 后面的压缩/削减都是徒劳，唯一正确的结果是明确报错。
 	if fixedCost > req.Budget.Input {
 		return nil, ErrOverflow
@@ -66,7 +66,7 @@ func (u *Usecase) Build(ctx context.Context, req Request) (*FinalContext, error)
 	}
 
 	// 第 2 步：压缩可压缩区。目标 token 数是"扣掉固定区和删除区之后，
-	// 可压缩区还能占多少"——压缩器把这个目标写进提示词尽力压，压不到位
+	// 可压缩区还能占多少"，压缩器把这个目标写进提示词尽力压，压不到位
 	// 也没关系，第 3 步会接着削减删除区。
 	if len(compressible) > 0 {
 		remaining := req.Budget.Input - fixedCost - sumCost(chunkItems) - sumCost(memoryItems)
@@ -78,7 +78,7 @@ func (u *Usecase) Build(ctx context.Context, req Request) (*FinalContext, error)
 			return nil, fmt.Errorf("compress context: %w", err)
 		}
 		// 压缩结果不比被替换的区域小就整条丢掉，保留原区域。提示词里的
-		// 尺寸指令只是"尽量"，模型返回一段更啰嗦的摘要是完全可能的——
+		// 尺寸指令只是"尽量"，模型返回一段更啰嗦的摘要是完全可能的，
 		// 接受它意味着这一步不但没省下 token 还要多占预算，多出来的部分
 		// 只能从尾部 chunk 里挤（被挤掉的 chunk 的引用也跟着从下发给
 		// 客户端的流里消失，而日志里看不出这和正常的预算压力有什么区别）。
@@ -92,7 +92,7 @@ func (u *Usecase) Build(ctx context.Context, req Request) (*FinalContext, error)
 		return finalize(fixed, compressible, chunkItems, memoryItems, req.Chunks), nil
 	}
 
-	// 第 3 步：削减删除区。从尾部丢——两个切片都已经由调用方按相关度
+	// 第 3 步：削减删除区。从尾部丢，两个切片都已经由调用方按相关度
 	// 从高到低排好，尾部就是"当前存活的里面最不相关的"。
 	for len(memoryItems) > 0 && total() > req.Budget.Input {
 		memoryItems = memoryItems[:len(memoryItems)-1]
@@ -106,7 +106,7 @@ func (u *Usecase) Build(ctx context.Context, req Request) (*FinalContext, error)
 		return finalize(fixed, compressible, chunkItems, memoryItems, survivingChunks), nil
 	}
 
-	// 第 4 步：真的装不下。这里带上诊断——走到这一步意味着删除区已经全部
+	// 第 4 步：真的装不下。这里带上诊断，走到这一步意味着删除区已经全部
 	// 丢光，剩下的只有固定区加压缩区，裸的 ErrOverflow 分不出"这次请求本身
 	// 就太大"和"压缩没起作用"，而这两件事的处理方式完全不同。
 	return nil, fmt.Errorf("ctxmgr: fixed and compressed context needs %d tokens, input budget is %d: %w",
@@ -128,14 +128,14 @@ func buildFixedItems(req Request, tok llm.Tokenizer) []Item {
 }
 
 // formatAgentState 只是给 tokenizer 计数、拼进最终 prompt 用的确定性
-// 序列化——不是给别的代码反序列化用的，所以不用 JSON。
+// 序列化，不是给别的代码反序列化用的，所以不用 JSON。
 func formatAgentState(s *AgentState) string {
 	return fmt.Sprintf("current_step=%d tool_calls=%s", s.CurrentStep, strings.Join(s.ToolCalls, ","))
 }
 
 func buildCompressibleItems(req Request, tok llm.Tokenizer) []Item {
 	var items []Item
-	// Summary 排在最前——它代表"更早"的上下文，和 RecentMessages
+	// Summary 排在最前，它代表"更早"的上下文，和 RecentMessages
 	// "旧 → 新"的顺序拼在一起，整个可压缩区就是一条从旧到新的时间线。
 	if req.Summary != "" {
 		items = append(items, Item{
@@ -163,7 +163,7 @@ func buildChunkItems(chunks []domain.Chunk, tok llm.Tokenizer) []Item {
 	return items
 }
 
-// buildMemoryItems 的 Relevance 恒为零值——domain.Memory 不携带数值
+// buildMemoryItems 的 Relevance 恒为零值，domain.Memory 不携带数值
 // 相关度，调用方（conversation.RetrieveMemory）已经按相关度把切片排好，
 // Build 裁剪时依赖的是这个"顺序"本身，不读 Item.Relevance 这个字段。
 func buildMemoryItems(memories []domain.Memory, tok llm.Tokenizer) []Item {
@@ -196,7 +196,7 @@ func finalize(fixed, compressible, chunkItems, memoryItems []Item, survivingChun
 			ChunkID: c.ID, DocumentID: c.DocumentID,
 			Filename: c.Filename, Snippet: c.Content, Score: c.Score,
 			// 科研助手：把学术定位字段带进 citation。漏了这四个，
-			// SSE 的 citation 帧里 page 永远是 null——而分块里其实有页码。
+			// SSE 的 citation 帧里 page 永远是 null，而分块里其实有页码。
 			Page:        c.PageStart,
 			PageEnd:     c.PageEnd,
 			BBox:        c.BBox,

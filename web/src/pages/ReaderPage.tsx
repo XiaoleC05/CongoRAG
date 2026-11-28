@@ -56,7 +56,7 @@ function isRenderCancelled(error: unknown): boolean {
 }
 
 /**
- * 论文阅读器（科研助手）——点 citation 的「在原文中查看」跳到这里。
+ * 论文阅读器（科研助手），点 citation 的「在原文中查看」跳到这里。
  *
  * 【为什么自己用 pdfjs-dist 而不是 react-pdf】只需要"渲染 + 页码跳转 + 一个
  * 高亮框"，react-pdf 多一层组件抽象反而不好控制 canvas 与 overlay 的像素
@@ -79,7 +79,7 @@ export default function ReaderPage() {
   const bbox = parseBBox(search.get('bbox'))
 
   // 【citationPage 为什么单独传】bbox 属于"深链进来的那一页"，不是"当前页"。
-  // 用户从第 7 页的引用跳进来、再翻到第 8 页时，高亮必须只留在第 7 页——
+  // 用户从第 7 页的引用跳进来、再翻到第 8 页时，高亮必须只留在第 7 页，
   // 一直画在画布上会盖在完全无关的内容上，看起来像引用定位错了。
   return (
     <ReaderView
@@ -145,7 +145,7 @@ function ReaderView({
   // 原文抽取缓存（去重网络/解析）；翻译/原文的展示值由上面的 state 派生。
   const pageTextCache = useRef(new Map<number, string>())
   // 窄屏抽屉的开合。桌面（lg 起）用常驻双栏/左侧目录；<1024px 没有空间，
-  // 改成两个 Sheet——按钮在窄屏上仍然可见，点了必须有"看得见的结果"。
+  // 改成两个 Sheet，按钮在窄屏上仍然可见，点了必须有"看得见的结果"。
   const [outlineOpen, setOutlineOpen] = useState(false)
   const [translationOpen, setTranslationOpen] = useState(false)
 
@@ -213,7 +213,7 @@ function ReaderView({
   // 加载 PDF：url 是后端的原始文件端点（inline application/pdf）。
   //
   // 【worker 为什么每次挂载新建，而不是模块级单例】PDFDocumentLoadingTask.destroy()
-  // 会连带销毁 workerPort——这是实测出来的（R4 截图时 React StrictMode 的
+  // 会连带销毁 workerPort，这是实测出来的（R4 截图时 React StrictMode 的
   // 二次挂载直接抛 "PDFWorker.create - the worker is being destroyed"）。
   // 单例写法下，**离开阅读器再进来**（生产环境也会发生）就会白屏报错；
   // 每份文档一个新 worker 是几毫秒开销，换的是"第二次打开还能用"。
@@ -246,7 +246,7 @@ function ReaderView({
     // 【为什么先 cancel 再开新的】PDF.js 不允许同一张 canvas 上并发两次
     // render()（抛 "Cannot use the same canvas during multiple render()
     // operations"）。连续翻页/连点缩放时两次 effect 会重叠，不取消旧任务的话
-    // 这个异常会落进 loadError，用户看到的是"PDF 加载失败"——而 PDF 其实完好。
+    // 这个异常会落进 loadError，用户看到的是"PDF 加载失败"，而 PDF 其实完好。
     // 顺带取消也让"快速翻 10 页"只真正画最后一页。
     renderTaskRef.current?.cancel()
     renderTaskRef.current = null
@@ -530,7 +530,7 @@ function ReaderView({
             <List /> 目录
           </Button>
           {/* 桌面：双语/翻译是右栏的开关。窄屏没有右栏，下面另有一组按钮
-              打开抽屉——**同一个功能在不同宽度下用不同的壳，但不能一个可见、
+              打开抽屉，**同一个功能在不同宽度下用不同的壳，但不能一个可见、
               一个点了没反应**（R1 审计里记的"窄屏假按钮"就是后一种）。 */}
           <Button
             variant={bilingual ? 'default' : 'outline'}
@@ -597,7 +597,7 @@ function ReaderView({
           <OutlineList outline={outline} activeIndex={activeOutline} onGo={go} />
 
           {/* 引用图谱（M5）：参考文献 + 库内被引。
-              命中的条目用主色标出——它表示这篇参考文献的作者版本也在
+              命中的条目用主色标出，它表示这篇参考文献的作者版本也在
               当前知识库里，可以点过去看。 */}
           <h2 className="text-muted-foreground border-t px-3 py-2 text-xs font-medium">
             参考文献{references && references.length > 0 ? `（${references.length}）` : ''}
@@ -752,7 +752,7 @@ function ReaderView({
         </Sheet>
 
         {/* 窄屏「翻译」抽屉。桌面是左右双栏 + 滚动比例联动；窄屏放不下双栏，
-            改成上下排列的同一份内容（不做滚动同步——两栏都变成上下滚动的
+            改成上下排列的同一份内容（不做滚动同步，两栏都变成上下滚动的
             同一列时，同步没有意义）。 */}
         <Sheet open={translationOpen} onOpenChange={setTranslationOpen}>
           <SheetContent side="right" className="w-[92vw] max-w-md overflow-y-auto">

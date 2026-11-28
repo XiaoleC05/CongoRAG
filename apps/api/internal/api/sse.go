@@ -1,10 +1,10 @@
-// sse.go 是 conversation.EventSink 唯一的生产实现——把持久化好的事件
+// sse.go 是 conversation.EventSink 唯一的生产实现，把持久化好的事件
 // 写成 docs/sse-protocol.md 定义的线路格式，发给浏览器。
 //
 // 【为什么这个类型在 api 包，不在 conversation 包】conversation 包
 // 不认识 gin、不认识 HTTP（代码架构设计 §3 的表：业务包里没有
 // handler.go）。EventSink 接口在 conversation/port.go 声明（消费方
-// 声明它需要什么），这里是它的 HTTP 实现——和 knowledge.FileCleaner
+// 声明它需要什么），这里是它的 HTTP 实现，和 knowledge.FileCleaner
 // 由 internal/knowledge/river.go 实现是同一个"接口在消费方、实现在
 // 别处"的模式，只是这次实现方恰好是 HTTP 层而不是另一个 internal 包。
 package api
@@ -43,7 +43,7 @@ const eventErrorName = "error"
 // sseErrorData 是 error 事件的 data 字段，形状必须和 conversation 包
 // emitEvent 里那个 errorPayload 一致（docs/sse-protocol.md「事件类型」：
 // data: {"type": string, "detail": string}）。那边没有导出这个类型，
-// 这里照协议再声明一份——规范来源是那份文档，不是对方的代码。
+// 这里照协议再声明一份，规范来源是那份文档，不是对方的代码。
 type sseErrorData struct {
 	Type   string `json:"type"`
 	Detail string `json:"detail"`
@@ -65,7 +65,7 @@ type sseSink struct {
 	mu        sync.Mutex
 	lastWrite time.Time
 
-	// errorFrameSent 记录 error 帧是不是已经成功写出去过——SendMessage 在
+	// errorFrameSent 记录 error 帧是不是已经成功写出去过，SendMessage 在
 	// Send 返回错误时靠它决定要不要补一条兜底帧（见 writeFallbackError）。
 	errorFrameSent bool
 
@@ -74,7 +74,7 @@ type sseSink struct {
 	// 【为什么光有 stop 通道不够】Close 只 close(stop) 就返回的话，心跳
 	// goroutine 可能正卡在 ticker.C 到写入之间；handler 一返回，net/http 就
 	// 开始 finishRequest 收尾（chunkWriter.close 也往同一个 bufio.Writer 写），
-	// 两边就撞在一起——CI 的 -race 在 v6.7.2 上就一直报这个竞态。往一个
+	// 两边就撞在一起，CI 的 -race 在 v6.7.2 上就一直报这个竞态。往一个
 	// 已经收尾的 ResponseWriter 写，轻则丢帧，重则踩坏分块编码。
 	//
 	// 所以 Close 必须：置 closed → close(stop) → 等 hb 归零。心跳每轮先在
@@ -87,7 +87,7 @@ type sseSink struct {
 // conversation.Usecase.Send 的 sink。
 //
 // 【为什么头在这里设，不在 handler 里设】设置响应头必须在写任何响应体
-// 之前完成——把这一步和"构造 sink"绑在一起，调用方不会有机会在设置头
+// 之前完成，把这一步和"构造 sink"绑在一起，调用方不会有机会在设置头
 // 之前不小心先写了数据（那样头会被 gin 提前用默认值 flush 掉，之后
 // 再设置 Content-Type 不会生效）。
 func newSSESink(c *gin.Context) *sseSink {
@@ -176,12 +176,12 @@ func (s *sseSink) Close() {
 // conversation.Usecase 组装好的完整 JSON,直接原样写出去。
 //
 // 【ID 为 0 时整行省掉 id:，不是写 id: 0】0 是"这一帧没有对应的持久化
-// 事件"的约定值——agent.Usecase.emitUnpersisted 就用它发"run 根本没开始"
+// 事件"的约定值，agent.Usecase.emitUnpersisted 就用它发"run 根本没开始"
 // 那几类失败（两个计数器表的 next_event_id 都从 1 开始，0 不是任何真实
 // 事件的号）。SSE 规范里只有**带 id 字段**的帧才会更新客户端的 lastEventId，
 // 写成 id: 0 会把续传游标退回到起点，下次续传把整个会话重放一遍。
 // docs/sse-protocol.md「线路层怎么区分这两种帧」写的就是这一行，
-// writeFallbackError（下面那个）走的是同一条判据——两条路必须一致。
+// writeFallbackError（下面那个）走的是同一条判据，两条路必须一致。
 func (s *sseSink) Emit(ev conversation.Event) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

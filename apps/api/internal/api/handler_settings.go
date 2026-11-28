@@ -18,7 +18,7 @@ import (
 // 整个对象和每个字段在契约里都是可选的）转成 llm.Capabilities。
 //
 // 【default 只是文档,不是运行时行为】oapi-codegen 不会替我们把
-// contracts/openapi.yaml 里写的 default: true/false 应用到零值——
+// contracts/openapi.yaml 里写的 default: true/false 应用到零值，
 // 那只是给读契约的人看的说明。这个函数自己把契约声明的默认值补上，
 // 相当于把"文档里的承诺"变成"代码里真的发生的事"。
 func fromAPICapabilities(c *Capabilities) llm.Capabilities {
@@ -26,7 +26,7 @@ func fromAPICapabilities(c *Capabilities) llm.Capabilities {
 	//
 	// 【toolCalling 是 true 这件事必须有理由】这一位现在真的参与判断
 	// （internal/agent 的门控会读它），默认 false 等于默认禁掉所有带工具的
-	// Agent。默认 true 同时对应迁移 0007 对已有行的回填——两边是同一件事
+	// Agent。默认 true 同时对应迁移 0007 对已有行的回填，两边是同一件事
 	// 的两半，改一处必须改另一处。
 	out := llm.Capabilities{Chat: true, ToolCalling: true}
 	if c == nil {
@@ -72,7 +72,7 @@ func toAPIModelSummary(m *llm.Model) ModelSummary {
 	}
 }
 
-// groupModelsByProvider 是 ListProviders 用的——两次 List 调用各自查
+// groupModelsByProvider 是 ListProviders 用的，两次 List 调用各自查
 // 各自的表（llm.Usecase 没有一个"带模型的 provider"的查询，那会把两张
 // 表的关系硬编码进 SQL 层),在 handler 这一层拼起来。
 func groupModelsByProvider(models []*llm.Model) map[openapi_types.UUID][]ModelSummary {
@@ -105,7 +105,7 @@ func (s *Server) ListProviders(c *gin.Context) {
 			BaseUrl:   p.BaseURL,
 			CreatedAt: p.CreatedAt,
 			// 【make(..., 0, ...) 不是 nil】即使这个 provider 还没有模型,
-			// JSON 序列化要给 [] 不是 null——原因同 toAPIKBList 的注释。
+			// JSON 序列化要给 [] 不是 null，原因同 toAPIKBList 的注释。
 			Models: append(make([]ModelSummary, 0, len(modelsByProvider[p.ID])), modelsByProvider[p.ID]...),
 		})
 	}
@@ -130,7 +130,7 @@ func (s *Server) CreateProvider(c *gin.Context) {
 		},
 		EmbeddingModelID: req.EmbeddingModelId,
 		// AllowEmbeddingReset 是用户已经确认"会清空已有向量并重建"的标记。
-		// nil 表示没传，按契约默认的 false 处理——那时服务端会返回 409
+		// nil 表示没传，按契约默认的 false 处理，那时服务端会返回 409
 		// embedding_change_requires_reindex 让前端去弹确认框。
 		AllowEmbeddingReset: req.AllowEmbeddingReset != nil && *req.AllowEmbeddingReset,
 	})
@@ -150,7 +150,7 @@ func (s *Server) CreateProvider(c *gin.Context) {
 	}
 	// 【只有真的重建过才带这个字段】同模型同维度地重存一次也会传
 	// allowEmbeddingReset=true（前端判不出来这次会不会清），但那种情况一条
-	// 向量都没丢，服务端返回 0——它不是"用户传了 true"的回声。
+	// 向量都没丢，服务端返回 0，它不是"用户传了 true"的回声。
 	if result.RequeuedDocuments > 0 {
 		n := result.RequeuedDocuments
 		resp.RequeuedDocuments = &n

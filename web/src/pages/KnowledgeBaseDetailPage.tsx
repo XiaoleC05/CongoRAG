@@ -43,20 +43,20 @@ type Document_ = Schemas['Document']
  * 【为什么要过滤】这个页面的三个写操作（上传/开始对话/删除）失败后，
  * 能 toast 的那类（internal_error 之类，重试就行）已经由 useErrorToast 说过了，
  * 这里再渲染一份就是同一个错误两个 role="alert"，读屏软件念两遍。
- * 剩下的（要用户换一个文件、或知识库已经没了）toast 说不清，必须留在页面上——
+ * 剩下的（要用户换一个文件、或知识库已经没了）toast 说不清，必须留在页面上，
  * 直接删掉 ErrorText 的话它们会凭空消失，那比重复更糟。
  */
 const residual = (err: unknown) =>
   err && errorPresentation(err, 'mutation') !== 'toast' ? err : undefined
 
 /**
- * 知识库详情页——文件列表 + 上传按钮 + 检索调试。
+ * 知识库详情页，文件列表 + 上传按钮 + 检索调试。
  *
  * 【方案参照：Dify 文档表格】文件名 + 状态 Badge + 分块数 + 上传按钮，
  * 前端引用方案 §2.4 点名的形态。
  *
  * 【三态 + 两种空态，一个不能少】isPending/error 是所有页面的硬规矩
- *（web/README.md §2），空态在这个页面尤其重要——新建的知识库打开详情页
+ *（web/README.md §2），空态在这个页面尤其重要，新建的知识库打开详情页
  * 第一眼看到的就是空态，得清楚地引导去点上传。**"集合本来就是空的"和
  * "筛完没有结果"是两个不同的态**（§13/§19），文案与出口都不一样，
  * 所以下面把它们分成两个组件，不是同一个组件换句话。
@@ -67,7 +67,7 @@ export default function KnowledgeBaseDetailPage() {
 
   // 知识库本身也可能还没加载完（比如直接用链接打开这个 URL），
   // 用它的名字做面包屑；找不到时退化成"知识库"这个通用文案，
-  // 不阻塞文档列表本身的加载——两者是独立的数据源。
+  // 不阻塞文档列表本身的加载，两者是独立的数据源。
   const { data: kbs } = useKnowledgeBases()
   const kbName = kbs?.find((kb) => kb.id === kbId)?.name
 
@@ -87,7 +87,7 @@ export default function KnowledgeBaseDetailPage() {
   const reindexAll = useReindexKnowledgeBase(kbId)
   const createConversation = useCreateConversation()
   const navigate = useNavigate()
-  // 写操作的失败出口。三个 mutation 共用同一个——判据在 errorPresentation 里，
+  // 写操作的失败出口。三个 mutation 共用同一个，判据在 errorPresentation 里，
   // 不在这里按操作名各写各的。
   const showError = useErrorToast()
 
@@ -109,7 +109,7 @@ export default function KnowledgeBaseDetailPage() {
   const duplicateDocs = docs.filter((d) => d.status === 'ready' && d.duplicateOf)
 
   // 【为什么"开始对话"在这里,而不是一个独立的"新建会话"页面】
-  // 这一轮的会话天生要关联一个知识库才谈得上 RAG——见
+  // 这一轮的会话天生要关联一个知识库才谈得上 RAG，见
   // internal/conversation/model.go 的注释:方案没有定义这个关联,
   // 是实现时补上的决策。知识库详情页因此是唯一自然的入口:
   // 用户已经在看"这个知识库有哪些文档",顺理成章地问"关于这些文档"。
@@ -171,7 +171,7 @@ export default function KnowledgeBaseDetailPage() {
 
           【为什么阈值是 lg（1024）而不是 sm（640）】实测出来的：768px 上侧栏
           展开占 256px、页面 p-6 再吃掉 48px，正文只剩 512px，这一行要 816px
-          ——所以 640 就横排是错的，得等到 lg。flex-wrap 再兜住标题特别长的
+          ，所以 640 就横排是错的，得等到 lg。flex-wrap 再兜住标题特别长的
           情况（知识库名字很长时按钮会自己换行，而不是把按钮挤没）。 */}
       <header className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <h1 className="text-xl font-semibold">{kbName ?? '知识库'}</h1>
@@ -315,7 +315,7 @@ export default function KnowledgeBaseDetailPage() {
               <>
                 {/* 【窄屏降级：表格转卡片（issue #86 / §15、§19）】
                     六列（文件名/状态/分块/大小/上传时间/操作）的 min-content
-                    宽度是 510px：390px 上它被外层 `overflow-hidden` 裁掉——
+                    宽度是 510px：390px 上它被外层 `overflow-hidden` 裁掉，
                     "大小""上传时间""操作"三列用户根本看不见，而且因为裁掉了，
                     documentElement 的 scrollWidth 也看不出问题（只有表格自己
                     知道自己被切了）。
@@ -323,17 +323,17 @@ export default function KnowledgeBaseDetailPage() {
                     【阈值为什么是 lg（1024）】510px 是表格自己的宽度，还要加上
                     侧栏（768px 以上展开时占 256px）和页面 p-6 的 48px：要
                     ~814px 的视口才排得下。所以 640（sm）就换成表格是错的，
-                    md（768）也不够——768 上实测仍溢出 48px。1024 起正文有
+                    md（768）也不够，768 上实测仍溢出 48px。1024 起正文有
                     720px，才真的放得下。
 
                     【为什么是成对渲染而不是 JS 判断断点】用 matchMedia 在
                     JS 里选分支的话，首帧必然是"初始状态的那一个"，水合或
-                    effect 跑完才换——窄屏上会先闪一下六列表格。两套 DOM 都
+                    effect 跑完才换，窄屏上会先闪一下六列表格。两套 DOM 都
                     渲染、由 CSS 决定谁出现，就没有这一帧。
 
                     【重复的部分抽到下面的行内小件里】两个分支只有外壳不同
                     （一个 <td>、一个卡片里的一行），格子里装的东西是同一批。
-                    整段复制两份的话，改一处忘一处的那一半会安静地长歪——
+                    整段复制两份的话，改一处忘一处的那一半会安静地长歪，
                     两个分支永远不会同时出现在屏幕上，看不出来。 */}
                 <ul className="divide-border divide-y lg:hidden">
                   {visible.map((doc) => (
@@ -399,7 +399,7 @@ export default function KnowledgeBaseDetailPage() {
                         </td>
                         {/* 【分块数为什么直接显示数字】契约里它是整数、不是可空：
                             没处理完就是 0。给 0 加个"—"之类的特判会让"确实切出
-                            0 块"（切分策略有问题）和"还没轮到"看起来一样——
+                            0 块"（切分策略有问题）和"还没轮到"看起来一样，
                             恰恰把 issue #82 要暴露的那个信号盖掉了。 */}
                         <td className="text-muted-foreground px-4 py-2">{doc.chunkCount}</td>
                         <td className="text-muted-foreground px-4 py-2">
@@ -423,7 +423,7 @@ export default function KnowledgeBaseDetailPage() {
               </>
             )}
             {/* 【加载更多放在表格下方】列表按 created_at 倒序，更旧的在下面。
-                hasNextPage 为假时整个不渲染——禁用会让用户以为等一下就有了。
+                hasNextPage 为假时整个不渲染，禁用会让用户以为等一下就有了。
                 【筛完没结果时它也要在】没加载到的页不参与客户端的筛选，
                 所以要留一条"继续往后翻"的路，否则用户会以为知识库里
                 真的没有这类文档。 */}
@@ -444,7 +444,7 @@ export default function KnowledgeBaseDetailPage() {
       )}
 
       {/* 检索调试视图：RAG 项目里唯一能直接看见检索质量的地方（issue #77）。
-          放在文档列表之后——它是工具，不是这一页的主体。 */}
+          放在文档列表之后，它是工具，不是这一页的主体。 */}
       <section className="mt-8">
         <h2 className="mb-3 text-base font-semibold">检索调试</h2>
         <p className="text-muted-foreground mb-4 text-sm">
@@ -527,7 +527,7 @@ export default function KnowledgeBaseDetailPage() {
  *
  * 【为什么抽到这一层】文档列表在窄屏是卡片、`lg:` 以上是表格，两套外壳
  * 里的内容必须是同一份。这两块是"格子里装的东西"，外壳（`<td>` 还是卡片
- * 里的一行）留给调用方——表格需要的是 `<td>`，卡片需要的是能换行的一行，
+ * 里的一行）留给调用方，表格需要的是 `<td>`，卡片需要的是能换行的一行，
  * 让函数自己决定外壳反而两边都不合适。
  */
 function FilenameCell({ doc }: { doc: Document_ }) {

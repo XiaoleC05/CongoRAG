@@ -1,9 +1,9 @@
-// delivery-lib.test.mjs —— 交付形态共用工具的单元测试（issue #104）。
+// delivery-lib.test.mjs ， 交付形态共用工具的单元测试（issue #104）。
 //
 // 【为什么这一层值得单独测】upgrade.mjs 与 rollback.mjs 是仓库里代价最高的
 // 两条路径（回滚会 DROP DATABASE + 清空 /data），而它们的执行机会**只有用户
 // 的机器**：脚本被原样拷进启动包，跑错了没有第二次机会。这个文件只测
-// delivery-lib 里"不碰 docker、不碰网络"的那部分——纯函数与读写文件的边界，
+// delivery-lib 里"不碰 docker、不碰网络"的那部分，纯函数与读写文件的边界，
 // 也就是能在 CI 上每次 push 都跑得起来的那一半。
 //
 // 里面几个常量（CRC32 / SHA-256）是**手写死的公开值**，不是用实现自己算出来的：
@@ -57,7 +57,7 @@ function scratch() {
  * 这里按真正的解压器那样走：从 EOCD 拿中央目录 → 从中央目录的偏移找本地头
  * → 按本地头的长度字段取数据。偏移量算错一步就取不到数据。
  *
- * 只支持 store（method 0）——那正是实现的全部能力，不是简化。
+ * 只支持 store（method 0），那正是实现的全部能力，不是简化。
  */
 function readStoreZip(buf) {
   const eocd = buf.subarray(buf.length - 22)
@@ -138,7 +138,7 @@ test('writeZip：空包也是一个合法的 zip（只有 EOCD）', () => {
 })
 
 test('writeZip：中文路径按 UTF-8 写，读回来不mojibake', () => {
-  // 启动包里的文件名会是中文（文档名），而 zip 的 name 字段是字节串——
+  // 启动包里的文件名会是中文（文档名），而 zip 的 name 字段是字节串，
   // 按 latin1 或本地代码页写都会在这里炸。
   const dir = scratch()
   writeFileSync(join(dir, 'x'), '内容')
@@ -203,7 +203,7 @@ test('setEnvVar：就地改那一行，文件里其它内容一字不动', () =>
   setEnvVar(p, 'CONGORAG_VERSION', '4.0')
 
   // 【就地改的理由就在这里】用户会在 .env 里写注释和笔记，重写整个文件会把
-  // 它们抹掉——那是一次升级里最不该发生的事。
+  // 它们抹掉，那是一次升级里最不该发生的事。
   assert.equal(readEnvFile(p).CONGORAG_VERSION, '4.0')
   assert.equal(readEnvFile(p).KEEP, '1')
   const text = readFileSync(p, 'utf8')
@@ -253,7 +253,7 @@ test('setEnvVar：值是字面量，$ 和反斜杠不做替换展开', () => {
 // ── 卷名解析 ────────────────────────────────────────────────────
 
 test('parseVolumeName：容器不在 / 没匹配到挂载 / 只有空白，都归成 null', () => {
-  // 三种"空"必须得出同一个结论。区分它们没有意义——拿到 null 的上层要做的
+  // 三种"空"必须得出同一个结论。区分它们没有意义，拿到 null 的上层要做的
   // 都是同一件事：报错说读不到卷名，回滚/升级不能继续。
   assert.equal(parseVolumeName(null), null, 'tryRun 失败给的是 null')
   assert.equal(parseVolumeName(undefined), null)
@@ -309,7 +309,7 @@ test('pickNewestBackup：按清单里的 createdAt 挑最新，不按目录名',
 
 test('pickNewestBackup：损坏的清单不抛异常，而是被列进 corrupt', () => {
   // 这是 issue #104 的原始症状：原来的写法在 sort 的比较器里 JSON.parse，
-  // 目录下任何一份清单坏掉，回滚都会在"选备份"这一步以解析异常崩掉——
+  // 目录下任何一份清单坏掉，回滚都会在"选备份"这一步以解析异常崩掉，
   // 看不出是哪个文件，也不知道还能怎么办。
   const root = scratch()
   const broken = makeBackup(root, 'broken', { raw: '{"createdAt": "2026-09' }) // 写了一半的文件
@@ -330,7 +330,7 @@ test('pickNewestBackup：损坏的清单不抛异常，而是被列进 corrupt',
 })
 
 test('pickNewestBackup：缺 createdAt 的清单也算损坏（排序靠它）', () => {
-  // undefined 会让比较器抛 "Cannot read properties of undefined"——
+  // undefined 会让比较器抛 "Cannot read properties of undefined"，
   // 和解析异常一样是莫名其妙的崩法，换成一条能读懂的理由。
   const root = scratch()
   const bad = makeBackup(root, 'no-date', { raw: '{"fromVersion":"3.0"}' })

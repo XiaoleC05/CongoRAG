@@ -5,7 +5,7 @@ import type { ErrorContext, ErrorPresentation } from '@/lib/errors'
 
 /**
  * 呈现方式的判据表。写成数据而不是一堆 it()，是因为真正要守的约束是
- * "7 个 type × 2 个 ctx 每一格都有明确归宿"——表格漏一格时肉眼看不出来，
+ * "7 个 type × 2 个 ctx 每一格都有明确归宿"，表格漏一格时肉眼看不出来，
  * 遍历一遍就能。
  *
  * type 的取值范围和 apps/api/internal/api/problem.go 的 classify() 对齐。
@@ -37,7 +37,7 @@ const TABLE: Array<[string, ErrorPresentation, ErrorPresentation]> = [
 describe('errorPresentation', () => {
   it('表格覆盖了契约里全部 7 个 type，一个不漏一个不多', () => {
     // 比集合而不是比顺序：下面那张表是按"归宿"分组排的，
-    // 和 TYPES 的字母序不同——要守的是覆盖，不是排版。
+    // 和 TYPES 的字母序不同，要守的是覆盖，不是排版。
     expect([...TABLE.map(([t]) => t)].sort()).toEqual([...TYPES].sort())
   })
 
@@ -82,7 +82,7 @@ describe('errorPresentation', () => {
   it('两个 ctx 的取值都被覆盖到（防止将来只测一边）', () => {
     const contexts: ErrorContext[] = ['query', 'mutation']
     const outputs = contexts.map((c) => errorPresentation({ type: 'not_found' }, c))
-    // not_found 在两个 ctx 下归宿不同——用它是为了证明 ctx 真的参与了判断，
+    // not_found 在两个 ctx 下归宿不同，用它是为了证明 ctx 真的参与了判断，
     // 而不是被忽略掉
     expect(new Set(outputs).size).toBe(2)
   })

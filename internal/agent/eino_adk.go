@@ -1,11 +1,11 @@
 // eino_adk.go 是 agent 包唯一 import cloudwego/eino/adk（以及 Eino 的
 // schema/model/tool/compose 子包）的文件。和 internal/llm/eino.go 是同一个
-// 隔离原则的第二个落地点——ADK 的工具绑定/ReAct 循环需要的是 Eino 原生的
+// 隔离原则的第二个落地点，ADK 的工具绑定/ReAct 循环需要的是 Eino 原生的
 // model.ToolCallingChatModel + tool.BaseTool,不是 llm 包自己的 ChatModel
 // 包装类型,所以这条隔离线必须在 agent 包里单独画一条,不能指望 llm 包
 // 把 ADK 也藏住（见 internal/llm/port.go 的 Registry 注释）。
 //
-// 本文件对外只暴露 adkEvent（本包自己的中性事件）和 runAgent 函数——
+// 本文件对外只暴露 adkEvent（本包自己的中性事件）和 runAgent 函数，
 // usecase.go 从未见过 schema.Message 或 adk.AgentEvent。
 package agent
 
@@ -29,7 +29,7 @@ import (
 )
 
 // maxIterations 是 ADK ChatModelAgent 一次执行里"模型生成→工具调用"
-// 这个循环的最大轮数——防止模型陷入无限工具调用循环时进程被拖死。
+// 这个循环的最大轮数，防止模型陷入无限工具调用循环时进程被拖死。
 // ADK 自己的默认值也是 20（config.go 的文档注释),这里显式写出来,
 // 不依赖对方的默认值不变。
 const maxIterations = 20
@@ -37,15 +37,15 @@ const maxIterations = 20
 // resumeTurn 是恢复时重建历史要用的一轮工具调用。
 //
 // 【为什么要重建历史，而不是让 Eino 接着跑】ADR-006 决定了不接 Eino 的
-// CheckPointStore，所以编排 runtime 的状态在崩溃时就没了——重启后没有任何
+// CheckPointStore，所以编排 runtime 的状态在崩溃时就没了，重启后没有任何
 // 东西能让那张 ReAct 图"接着上次"往下走。能重建的只有**业务事实**：
 // agent_run_steps 里那些已经完成的工具调用（工具名、参数、结果）。
 // 把它们拼成"这个会话已经发生过这些事"的历史交给模型，模型自然会往下做
-// 而不是从头再来——这就是 §9.3 说的"从下一个 Step 重放"。
+// 而不是从头再来，这就是 §9.3 说的"从下一个 Step 重放"。
 //
 // 【没有 assistant 的正文】agent_run_steps 不存模型每一轮的文本输出
 // （只存 type=llm 这一行本身）。而 ReAct 里真正驱动下一步的是工具调用与
-// 结果，所以重建重点是这两样——正文缺失不影响模型继续，它看到的是
+// 结果，所以重建重点是这两样，正文缺失不影响模型继续，它看到的是
 // "这些工具已经调过、结果如下"。
 type resumeTurn struct {
 	// Seq 是这一步在 run 里的原始序号（agent_run_steps.seq）。
@@ -54,7 +54,7 @@ type resumeTurn struct {
 	// 并行请求多个工具，而它们的**结果**是乱序到达的（本包的注释自己就假设
 	// 了这一点）。崩溃现场于是可能长成"seq3 已完成、seq2 还没回来"，恢复拼
 	// 给模型的历史如果按"先完成的先放"，模型看到的调用顺序就与真实发生的
-	// 相反——不报错、不崩，但它对"已经发生过什么"的理解是错的。
+	// 相反，不报错、不崩，但它对"已经发生过什么"的理解是错的。
 	Seq        int
 	ToolName   string
 	ToolArgs   json.RawMessage
@@ -88,7 +88,7 @@ const (
 	adkEventUsage      = "usage"
 )
 
-// toolAdapter 把本包的 Tool 接口包成 Eino 的 tool.InvokableTool——
+// toolAdapter 把本包的 Tool 接口包成 Eino 的 tool.InvokableTool，
 // Info() 负责把 ToolSpec.Schema（标准 JSON Schema 文本)解析成 Eino
 // 认识的 schema.ParamsOneOf,InvokableRun() 负责把 Eino 的"字符串参数/
 // 字符串结果"协议转换成本包 Tool.Invoke 的 json.RawMessage 协议。
@@ -111,7 +111,7 @@ func (a *toolAdapter) Info(ctx context.Context) (*schema.ToolInfo, error) {
 	}, nil
 }
 
-// toolError 是"这次工具调用失败了"交回模型时的结果形状——和工具正常的
+// toolError 是"这次工具调用失败了"交回模型时的结果形状，和工具正常的
 // 返回值一样是个 JSON 对象，模型从 error 字段读到原因后可以改参数重试。
 type toolError struct {
 	Error string `json:"error"`
@@ -128,7 +128,7 @@ type toolError struct {
 //
 // 更麻烦的是报错的方向：上游返回的错误会经 agentEventError 落到
 // upstream_llm_error，而前端按这个 type 提示用户"检查 API Key 和配额"
-// ——排查方向从第一句话起就是错的。这正是 issue #34 修掉的那类误报，只是
+// 排查方向从第一句话起就是错的。这正是 issue #34 修掉的那类误报，只是
 // 换到了 Agent 这条路径上（issue #109）。所以在工具边界上主动截断。
 //
 // 【16 KiB 是怎么定的】一次检索类工具结果约合 2–4k token，对任何还有余量
@@ -140,23 +140,23 @@ const maxToolResultBytes = 16 * 1024
 //
 // 【为什么包一层对象，而不是把 JSON 剪短】tool_result 那一列是 jsonb
 // （migrations/0005_agents.up.sql:78），写一份被拦腰截断的文本进去会让整行
-// UPDATE 失败，而那个失败只记一行日志——轨迹静默缺一行。包一层既保证
+// UPDATE 失败，而那个失败只记一行日志，轨迹静默缺一行。包一层既保证
 // 结果是合法 JSON，又让模型从 truncated/notice 两个字段**明确知道**
 // "后面还有内容被拿掉了"（issue #109 要的正是"不要静默丢弃"）。
 type truncatedToolResult struct {
 	Truncated bool   `json:"truncated"`
 	Notice    string `json:"notice"`
 	// Preview 是被保留下来的那一段原文（它本身是这段结果的 JSON 文本，
-	// 在这里当字符串放，不要求它自己可解析——刀口落在哪就是哪）。
+	// 在这里当字符串放，不要求它自己可解析，刀口落在哪就是哪）。
 	Preview string `json:"preview"`
 }
 
-// capToolResult 把一份工具结果截到 maxToolResultBytes 以内——返回值的长度
+// capToolResult 把一份工具结果截到 maxToolResultBytes 以内，返回值的长度
 // 是**硬上限**，不是"接近"。
 //
 // 【为什么是循环而不是切一刀】保留下来的那一段是原文（JSON 文本），塞进
 // truncatedToolResult.Preview 这个字符串字段时每个引号都要转义成 \"，
-// 控制字符更夸张——切 16 KiB 原文有可能编出 96 KiB 的 JSON。所以要一轮轮
+// 控制字符更夸张，切 16 KiB 原文有可能编出 96 KiB 的 JSON。所以要一轮轮
 // 缩，直到序列化结果本身也在上限之内。每次至少缩 1 字节，必然终止。
 //
 // 【为什么按 rune 回退】直接切字节会把一个多字节字符劈成两半，
@@ -185,7 +185,7 @@ func capToolResult(result []byte) []byte {
 		head = head[:len(head)-len(head)/8-1]
 	}
 
-	// 原文全是控制字符之类的极端情况——宁可只交回一句通知，也不返回一份
+	// 原文全是控制字符之类的极端情况，宁可只交回一句通知，也不返回一份
 	// 超限的结果。
 	return []byte(`{"truncated":true,"notice":"结果过长，已截断。请换更精确的参数重试。"}`)
 }
@@ -201,7 +201,7 @@ func (a *toolAdapter) InvokableRun(ctx context.Context, argsJSON string, opts ..
 
 	// 参数级的失败（除零、非法 UUID、JSON 解析不了）当成一次普通的 tool
 	// result 交回模型，不能作为 Go error 返回：Eino 的 compose ToolsNode
-	// 把 InvokableTool 返回的错误当致命错误——不写 tool message，直接让
+	// 把 InvokableTool 返回的错误当致命错误，不写 tool message，直接让
 	// 整张 ReAct 图失败。模型永远收不到 tool_result，也就没有机会改参数
 	// 重试，一次 b=0 的除法就能打死整轮 run（issue #15）。
 	//
@@ -223,7 +223,7 @@ func (a *toolAdapter) InvokableRun(ctx context.Context, argsJSON string, opts ..
 // 把事件归一化成 <-chan adkEvent 返回。
 //
 // 【为什么返回 channel 而不是 AsyncIterator】usecase.go 不认识 Eino 的
-// AsyncIterator 类型——channel 是 Go 的原生同步原语,是这条边界唯一
+// AsyncIterator 类型，channel 是 Go 的原生同步原语,是这条边界唯一
 // 应该出现的类型。
 func runAgent(
 	ctx context.Context,
@@ -272,7 +272,7 @@ func runAgent(
 	// 贡献为零。恢复的唯一权威是业务层（agent_runs + agent_run_steps）。
 	runner := adk.NewRunner(ctx, adk.RunnerConfig{Agent: chatAgent, EnableStreaming: true})
 
-	// 【两条路径分开走，不合并】全新运行继续用 Query——它与 ADK 内部
+	// 【两条路径分开走，不合并】全新运行继续用 Query，它与 ADK 内部
 	// 构造首条用户消息的方式完全一致。带历史时走 Run，因为只有它接受
 	// 一批现成的消息。合并成一条 Run(msgs) 看起来更整齐，但会让全新运行
 	// 这条主路径也依赖"我们自己拼的首条消息和 ADK 拼的一样"这个假设。
@@ -286,7 +286,7 @@ func runAgent(
 			// 【工具调用 id 是这里编的】agent_run_steps 不存 Eino 给的
 			// toolCallID（那是编排层的东西），但 assistant 消息里的
 			// ToolCalls 与随后的 tool 消息必须靠 id 配对。编一个稳定的
-			// id 就够了——模型读到的是一个"叫什么名字、结果是什么"的
+			// id 就够了，模型读到的是一个"叫什么名字、结果是什么"的
 			// 历史，而不是要拿它去查什么东西。
 			callID := fmt.Sprintf("resume_%d", i)
 			msgs = append(msgs,
@@ -299,7 +299,7 @@ func runAgent(
 				}}),
 				// 【这里也过一遍上限】新写进去的结果在工具边界上已经截过了
 				// （capToolResult 在 InvokableRun 里），但库里可能还躺着加
-				// 这个上限之前存下来的超大行——恢复一条老 run 时它们会原样
+				// 这个上限之前存下来的超大行，恢复一条老 run 时它们会原样
 				// 进历史，把预算一次性撑爆。这一层是幂等的：已经截过的值
 				// 远低于上限，原样返回。
 				schema.ToolMessage(string(capToolResult(turn.ToolResult)), callID),
@@ -319,7 +319,7 @@ func runAgent(
 // 返回 false 让调用方收摊。
 //
 // 【为什么每一处发送都必须 select ctx.Done()】out 的接收方是
-// usecase.consumeEvents，它在第一次 emit 失败时就直接返回——客户端断开
+// usecase.consumeEvents，它在第一次 emit 失败时就直接返回，客户端断开
 // 时正是如此，此后没有任何人再读 out。无条件 send 会让这个 goroutine
 // 永久阻塞在一次 channel send 上，连带 Eino 的 iterator 一起泄漏，客户端
 // 每中断一次泄漏一套，且没有任何回收路径（issue #35）。
@@ -373,13 +373,13 @@ func drainIterator(ctx context.Context, iter *adk.AsyncIterator[*adk.AgentEvent]
 	}
 }
 
-// emitAssistantEvents 处理模型自己生成的这一轮输出——可能是纯文本回答
+// emitAssistantEvents 处理模型自己生成的这一轮输出，可能是纯文本回答
 // （流式,逐块发 token 事件),也可能是工具调用请求（ToolCalls 非空,
-// 一次性发,不逐块——模型决定调哪个工具这件事本身不是"渐进呈现"
+// 一次性发,不逐块，模型决定调哪个工具这件事本身不是"渐进呈现"
 // 有意义的内容,不需要流式）。
 //
 // 【手动排空流,不直接调 mv.GetMessage()】GetMessage 内部会自己消费
-// MessageStream 并 concat——如果直接调用,就拿不到中间的每一块增量,
+// MessageStream 并 concat，如果直接调用,就拿不到中间的每一块增量,
 // 前端会等到整段话生成完才看到文字,失去流式的意义。这里手动排空、
 // 边收边发 token,收完再自己 concat 一次判断有没有 ToolCalls。
 //

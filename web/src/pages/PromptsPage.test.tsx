@@ -121,13 +121,13 @@ describe('Prompt 审计页', () => {
     expect(screen.getByText(/提示词不是藏在代码里的字符串/)).toBeTruthy()
 
     // 每个条目一张卡片、标题是 h2：层级不跳（headingStructure.test.ts 管 h1）。
-    // 用 findBy 等数据到齐——h1 在加载态就渲染了，找到它不代表卡片已经在了。
+    // 用 findBy 等数据到齐，h1 在加载态就渲染了，找到它不代表卡片已经在了。
     expect(await screen.findByRole('heading', { level: 2, name: '对话系统提示词' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 2, name: '写作 Copilot 提示词' })).toBeTruthy()
     expect(screen.getByText('chat.system')).toBeTruthy()
     expect(screen.getByText('Active v2')).toBeTruthy()
 
-    // 变量：必填/可选都要看得见——这是"提示词契约"里运行时的那一半。
+    // 变量：必填/可选都要看得见，这是"提示词契约"里运行时的那一半。
     expect(screen.getByText('chunks')).toBeTruthy()
     expect(screen.getByText('必填')).toBeTruthy()
     expect(screen.getByText('question')).toBeTruthy()

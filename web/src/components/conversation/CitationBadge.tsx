@@ -10,7 +10,7 @@ import type { DisplayCitation } from '@/hooks/useMessages'
 
 /**
  * Perplexity 式引用角标：正文里的 [1] [2]，悬停或点击展开来源卡片。
- * 前端引用方案 §2.2 点名的交互——citation 是一等公民,随流下发,
+ * 前端引用方案 §2.2 点名的交互，citation 是一等公民,随流下发,
  * 不是等答案生成完才给（这个属性由后端保证,这里只负责展示）。
  *
  * 【引用只在流式那条气泡上存在】契约里消息没有 citations 字段，引用不落库：
@@ -35,7 +35,7 @@ export function CitationBadge({ index, citation }: { index: number; citation: Di
   const [open, setOpen] = useState(false)
 
   // 「在原文中查看」的地址：页码 + bbox + 章节。没有页码的引用（md/txt）
-  // 不渲染这个链接——阅读器只对 PDF 有意义。
+  // 不渲染这个链接，阅读器只对 PDF 有意义。
   const readerHref =
     citation.page != null && citation.page > 0
       ? '/documents/' +
@@ -59,12 +59,12 @@ export function CitationBadge({ index, citation }: { index: number; citation: Di
             必然丢掉一边。所以 sup 只负责"这是个上标"，里面那个 button 才是
             真控件（§14：交互元素必须是 button / a / Radix 组件）。
             【为什么是 button 而不是 span + role】不需要自己补 role /
-            tabIndex / onKeyDown——原生 button 自带键盘与焦点语义，
+            tabIndex / onKeyDown，原生 button 自带键盘与焦点语义，
             而这里要的就是"可聚焦、可点击"这一件事。
 
             【leading-none 与那圈 padding 是给命中区的，不是给排版的】
             Tailwind 的 preflight 把 sup 写成 `line-height: 0`（它要为"上标
-            不影响行高"负责），于是角标的盒子高度实测是 0px——旧版那个 sup
+            不影响行高"负责），于是角标的盒子高度实测是 0px，旧版那个 sup
             也一样。0 高的盒子本身没有可命中的面积，能点中靠的是文字的字形盒
             （实测：坐标点在那一点上，命中的是 sup 的文字）。字形盒只有 9px
             高，做触屏目标太小：这里给 sup 一个 line-height: 1、给按钮前后

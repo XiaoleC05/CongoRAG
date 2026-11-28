@@ -10,14 +10,14 @@ type Props = {
   status: Message['status']
   /**
    * 这条回答对应的提问。找不到时（第一页正好截在半轮对话之间）没有可重发的
-   * 正文，两个动作都不渲染——渲染一个点了没反应的按钮比不渲染更糟。
+   * 正文，两个动作都不渲染，渲染一个点了没反应的按钮比不渲染更糟。
    */
   question: string | null
   /** 这一条是被用户按「停止」停下来的那次生成。 */
   stopped?: boolean
   /** 这一条已经被重新生成取代（旧回答保留为一条分支）。 */
   regenerated?: boolean
-  /** 这一条正是正在进行的那次重试/重新生成——按钮位置改显示进行中。 */
+  /** 这一条正是正在进行的那次重试/重新生成，按钮位置改显示进行中。 */
   active?: 'retry' | 'regenerate' | null
   /** 会话里已经有流在跑：所有动作都不许再点（README §16 防重复提交）。 */
   busy?: boolean
@@ -39,7 +39,7 @@ type Props = {
  *
  * 【三种状态怎么表达】失败的那一轮给「重试」，成功的回答给「重新生成」，
  * 被停止的那一轮也归在失败侧（它在库里的终态就是 failed）。这不是前端
- * 自己发明状态机——status 就是契约里那个枚举，只是把 failed 拆成两种出处
+ * 自己发明状态机，status 就是契约里那个枚举，只是把 failed 拆成两种出处
  * 不同的展示：用户自己停的，和真的出错的。这个区分只能由前端记着
  * （stoppedIds），因为普通聊天那一侧两种都写 failed。
  *
@@ -63,7 +63,7 @@ export function MessageActions({
   const hasAction = question !== null && (isFailed || status === 'completed')
 
   // 什么都没有就整行不渲染：留一个空的 div 会白白撑出一段间距，而消息之间
-  // 的间距是排版语言的一部分。（active 也要算进"有东西"——它是个进行中
+  // 的间距是排版语言的一部分。（active 也要算进"有东西"，它是个进行中
   // 指示，藏掉它等于把"正在重试"这件事也一起藏了。）
   if (!hasAction && !stopped && !regenerated && !active) return null
 
@@ -78,7 +78,7 @@ export function MessageActions({
       )}
 
       {/* 【旧回答保留为一条分支，不假装它没存在过】后端没有删消息的端点，
-          这一轮已经落库、已经被引用、也已经计过费——前端把它藏起来只会让
+          这一轮已经落库、已经被引用、也已经计过费，前端把它藏起来只会让
           界面和数据库分叉。改成明确标出"你看到的是一条旧分支"，用户能对照
           两次采样，也解释得清下面为什么还有一条同样的提问。 */}
       {regenerated && (
@@ -89,7 +89,7 @@ export function MessageActions({
 
       {active ? (
         // 【进行中要有 loading 态】按钮已经 disabled，但"我在做什么"必须写在
-        // 用户刚点的那个位置上——不然这一轮的重试和下一轮的重试在界面上
+        // 用户刚点的那个位置上，不然这一轮的重试和下一轮的重试在界面上
         // 长得一模一样。旋转图标旁边有文字（README §21）。
         <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
           <Loader2 className="size-3 animate-spin" />

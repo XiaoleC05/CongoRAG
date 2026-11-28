@@ -1,4 +1,4 @@
-// memory_postgres.go 是 MemoryRepo 唯一的实现——长期记忆存取，和会话/
+// memory_postgres.go 是 MemoryRepo 唯一的实现，长期记忆存取，和会话/
 // 消息/事件那批 SQL（postgres.go）分开放在自己的文件里，理由和
 // knowledge 包 document_postgres.go 分离出 postgres.go 一样：
 // 表不同、关注点不同，放一个文件只会增加找起来的成本。
@@ -18,7 +18,7 @@ import (
 
 var _ MemoryRepo = (*PgMemoryRepo)(nil)
 
-// PgMemoryRepo 是无状态的，连接由调用方通过 q 传入——和本包其余 Repo
+// PgMemoryRepo 是无状态的，连接由调用方通过 q 传入，和本包其余 Repo
 // 同一个模式。
 type PgMemoryRepo struct{}
 
@@ -49,7 +49,7 @@ func (r *PgMemoryRepo) ListNeedingEmbedding(ctx context.Context, q platform.Quer
 	// 这边要的正是它清完之后的样子，外加从来就没算过向量的那些行。
 	//
 	// 【必须用 IS DISTINCT FROM 而不是 <>】embedding_model 为 NULL 的行用
-	// `<> $1` 比较得到 NULL 而不是 true，会被漏掉——而那些行恰恰是最需要
+	// `<> $1` 比较得到 NULL 而不是 true，会被漏掉，而那些行恰恰是最需要
 	// 补算的（向量为空、模型标记也为空）。
 	rows, err := q.Query(ctx,
 		`SELECT id, scope, content
@@ -95,7 +95,7 @@ func (r *PgMemoryRepo) UpdateEmbedding(ctx context.Context, q platform.Querier, 
 //
 // 【按 scope 过滤,不是全表检索】方案没有多用户预期（部署边界是本地
 // 单机应用，见开发文档 §1），scope 因此不是"哪个用户"，而是"哪一类
-// 记忆"的分类维度（比如"全局偏好" vs 未来可能的"某个知识库下的偏好"）——
+// 记忆"的分类维度（比如"全局偏好" vs 未来可能的"某个知识库下的偏好"），
 // MemoryRequest 没有携带 scope 字段是本实现的选择：ExtractPreferences
 // 目前只写一种 scope（见 usecase 里的 defaultMemoryScope），
 // 多 scope 场景出现之前不提前给 MemoryRequest 加一个用不上的参数。
@@ -132,7 +132,7 @@ func (r *PgMemoryRepo) SearchByRelevance(ctx context.Context, q platform.Querier
 }
 
 // metadataJSON/unmarshalMetadata 把 map[string]any 和 jsonb 列互相转换。
-// 反序列化失败时返回空 map 而不是报错——和 scanMessages 处理坏掉的
+// 反序列化失败时返回空 map 而不是报错，和 scanMessages 处理坏掉的
 // token_usage 同一个取舍（postgres.go 的注释）：一行历史数据格式不对,
 // 不该让整条 SearchByRelevance 查询失败。
 func metadataJSON(m map[string]any) []byte {

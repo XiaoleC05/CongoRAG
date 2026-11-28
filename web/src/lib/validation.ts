@@ -16,7 +16,7 @@ export const MAX_NAME_LEN = 200
 export function validateName(raw: string): string | null {
   const name = raw.trim()
   if (name === '') return '名字不能为空'
-  // 按字符数算，不是字节数——中文一个字算一个
+  // 按字符数算，不是字节数，中文一个字算一个
   if ([...name].length > MAX_NAME_LEN) return `名字不能超过 ${MAX_NAME_LEN} 个字`
   return null
 }

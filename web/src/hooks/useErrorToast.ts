@@ -8,7 +8,7 @@ import { errorPresentation } from '@/lib/errors'
  * 写操作失败的统一出口。
  *
  * 返回 true 表示【调用方还得自己把这个错误渲染出来】；返回 false 表示
- * toast 已经说过了，调用方不要再渲染一遍——同一条错误同时出现在两个
+ * toast 已经说过了，调用方不要再渲染一遍，同一条错误同时出现在两个
  * role="alert" 上，读屏软件会念两遍（见 web/README.md 的错误展示约定）。
  *
  * 【判据不在这里】走 lib/errors.ts 的 errorPresentation(err, 'mutation')。

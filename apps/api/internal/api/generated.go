@@ -456,7 +456,7 @@ type ArxivRecommendationRequest struct {
 	Limit *int `json:"limit,omitempty"`
 }
 
-// Capabilities 模型声明支持的能力，全部由用户手动勾选——OpenAI 兼容 API
+// Capabilities 模型声明支持的能力，全部由用户手动勾选，OpenAI 兼容 API
 // 不保证能自动查询这些（技术方案 §五）。embedding 这一位不在这里：
 // 它由服务端根据这个模型是 chatModel 还是 embeddingModel 自动决定，
 // 不需要用户勾选。
@@ -469,7 +469,7 @@ type Capabilities struct {
 
 // ChatModelInput defines model for ChatModelInput.
 type ChatModelInput struct {
-	// Capabilities 模型声明支持的能力，全部由用户手动勾选——OpenAI 兼容 API
+	// Capabilities 模型声明支持的能力，全部由用户手动勾选，OpenAI 兼容 API
 	// 不保证能自动查询这些（技术方案 §五）。embedding 这一位不在这里：
 	// 它由服务端根据这个模型是 chatModel 还是 embeddingModel 自动决定，
 	// 不需要用户勾选。
@@ -561,7 +561,7 @@ type Conversation struct {
 	CreatedAt time.Time          `json:"createdAt"`
 	Id        openapi_types.UUID `json:"id"`
 
-	// KnowledgeBaseId 可选关联的知识库——关联了，发消息时会做检索增强；
+	// KnowledgeBaseId 可选关联的知识库，关联了，发消息时会做检索增强；
 	// 不关联就是一次不带 RAG 的纯对话。方案文档没有定义这个字段，
 	// 是实现时补上的决策（见 internal/conversation/model.go 的注释）。
 	KnowledgeBaseId *openapi_types.UUID `json:"knowledgeBaseId,omitempty"`
@@ -624,7 +624,7 @@ type CreateProviderRequest struct {
 	BaseUrl   string         `json:"baseUrl"`
 	ChatModel ChatModelInput `json:"chatModel"`
 
-	// EmbeddingModelId 只要模型名——维度不用填，服务端用这个字段连同 baseUrl/apiKey
+	// EmbeddingModelId 只要模型名，维度不用填，服务端用这个字段连同 baseUrl/apiKey
 	// 发一次真实的 embedding 请求探测出来。
 	//
 	//
@@ -643,7 +643,7 @@ type Document struct {
 	// 它也是"文档到底处理完没有"的第二个信号：status 是 ready 但
 	// chunkCount 是 0，说明切分或向量化那一轮实际上什么都没产出。
 	//
-	// 未处理完的文档是 0——不是 null。null 会让前端多写一条分支，
+	// 未处理完的文档是 0，不是 null。null 会让前端多写一条分支，
 	// 而"还没有分块"和"没有这个字段"对用户是同一件事。
 	ChunkCount int64     `json:"chunkCount"`
 	CreatedAt  time.Time `json:"createdAt"`
@@ -656,7 +656,7 @@ type Document struct {
 	DuplicateFilename *string `json:"duplicateFilename,omitempty"`
 
 	// DuplicateOf 上传时语义去重：如果正文与同库另一份文档高度重合，这里是那份
-	// 旧文档的 id；为空表示没有检测到重复（不是"未检测"——未处理完
+	// 旧文档的 id；为空表示没有检测到重复（不是"未检测"，未处理完
 	// 的文档也不会带这个字段）。
 	DuplicateOf *string `json:"duplicateOf,omitempty"`
 
@@ -665,7 +665,7 @@ type Document struct {
 	Id              openapi_types.UUID `json:"id"`
 	KnowledgeBaseId openapi_types.UUID `json:"knowledgeBaseId"`
 
-	// PageCount PDF 页数；md/txt 文档是 0（不是 null——"没有页概念"与"未知"
+	// PageCount PDF 页数；md/txt 文档是 0（不是 null。"没有页概念"与"未知"
 	// 对前端是同一个分支，少一个空态）。
 	PageCount int `json:"pageCount"`
 
@@ -752,14 +752,14 @@ type KnowledgeSearchRequest struct {
 	// TopK 最多返回多少个命中分块。省略时用 5。
 	//
 	// 【越界返回 400，不静默夹取】夹取会让人以为"只命中这么多"，
-	// 而实际是被服务端截断了——调试视图上这个区别很关键。
+	// 而实际是被服务端截断了，调试视图上这个区别很关键。
 	TopK *int `json:"topK,omitempty"`
 }
 
 // KnowledgeSearchResult defines model for KnowledgeSearchResult.
 type KnowledgeSearchResult struct {
 	// Hits 按相似度从高到低。可能是空数组（这个知识库没有任何向量，
-	// 或者 query 与所有分块都不相关）——空数组与"检索失败"是两件事，
+	// 或者 query 与所有分块都不相关），空数组与"检索失败"是两件事，
 	// 前者前端应显示"没有命中"，后者是一个 4xx/5xx。
 	Hits []KnowledgeSearchHit `json:"hits"`
 }
@@ -836,7 +836,7 @@ type MessagePage struct {
 
 // ModelSummary defines model for ModelSummary.
 type ModelSummary struct {
-	// Capabilities 模型声明支持的能力，全部由用户手动勾选——OpenAI 兼容 API
+	// Capabilities 模型声明支持的能力，全部由用户手动勾选，OpenAI 兼容 API
 	// 不保证能自动查询这些（技术方案 §五）。embedding 这一位不在这里：
 	// 它由服务端根据这个模型是 chatModel 还是 embeddingModel 自动决定，
 	// 不需要用户勾选。
@@ -953,7 +953,7 @@ type ProviderWithModels struct {
 	Models    []ModelSummary     `json:"models"`
 
 	// RequeuedDocuments 这一次真的被重新排队的文档数。只有 POST /providers 在确实执行了
-	// 重建时才是一个数字；GET /providers 恒为 null——它描述的是"这一次
+	// 重建时才是一个数字；GET /providers 恒为 null，它描述的是"这一次
 	// 请求做了什么"，不是一个可以持久化的状态。
 	RequeuedDocuments *int `json:"requeuedDocuments,omitempty"`
 }
@@ -978,7 +978,7 @@ type ReferenceEntry struct {
 
 // ReindexAccepted defines model for ReindexAccepted.
 type ReindexAccepted struct {
-	// Enqueued 本次真的排进队列的文档数。已经在排队或正在处理的文档不计入——
+	// Enqueued 本次真的排进队列的文档数。已经在排队或正在处理的文档不计入，
 	// 它们本来就会被重新处理一遍。
 	Enqueued int `json:"enqueued"`
 }
@@ -1038,7 +1038,7 @@ type UpdateAgentRequest struct {
 
 // UpdateModelRequest defines model for UpdateModelRequest.
 type UpdateModelRequest struct {
-	// Capabilities 模型声明支持的能力，全部由用户手动勾选——OpenAI 兼容 API
+	// Capabilities 模型声明支持的能力，全部由用户手动勾选，OpenAI 兼容 API
 	// 不保证能自动查询这些（技术方案 §五）。embedding 这一位不在这里：
 	// 它由服务端根据这个模型是 chatModel 还是 embeddingModel 自动决定，
 	// 不需要用户勾选。
@@ -1046,7 +1046,7 @@ type UpdateModelRequest struct {
 	ContextWindow   int          `json:"contextWindow"`
 	MaxOutputTokens int          `json:"maxOutputTokens"`
 
-	// ModelId 模型名（比如 `gpt-4o-mini`）。**embedding 模型不能改这一项**——
+	// ModelId 模型名（比如 `gpt-4o-mini`）。**embedding 模型不能改这一项**，
 	// 见契约里 updateModel 的 description。
 	ModelId string `json:"modelId"`
 
@@ -1057,7 +1057,7 @@ type UpdateModelRequest struct {
 // UsageByModel defines model for UsageByModel.
 type UsageByModel struct {
 	// Calls 调用次数。**哪怕上游没回 usage 也会计一次**（那一行的 token 记 0）
-	// ——行数代表调用次数，是可观测事实。
+	// ，行数代表调用次数，是可观测事实。
 	Calls            int64            `json:"calls"`
 	CompletionTokens int64            `json:"completionTokens"`
 	Kind             UsageByModelKind `json:"kind"`
@@ -1210,7 +1210,7 @@ type ServiceUnavailable = Problem
 // ListAgentRunsParams defines parameters for ListAgentRuns.
 type ListAgentRunsParams struct {
 	// Limit 一页最多返回多少条。省略时用 50；允许 1..200，越界返回 400
-	// （不静默夹取——那会让你以为拿满了，实际少了一半）。
+	// （不静默夹取，那会让你以为拿满了，实际少了一半）。
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Cursor 上一页响应里 nextCursor 的值，用来取下一页。第一页省略它。
@@ -1236,14 +1236,14 @@ type StartAgentRunParams struct {
 	//
 	// 保留窗口与会话消息那条路径共用同一个值（24 小时，见
 	// docs/adr/008-idempotency-replay-window.md）。过期之后同一个键
-	// 可以重新执行——这是有意的产品语义，不是缺陷。
+	// 可以重新执行，这是有意的产品语义，不是缺陷。
 	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
 }
 
 // ListConversationsParams defines parameters for ListConversations.
 type ListConversationsParams struct {
 	// Limit 一页最多返回多少条。省略时用 50；允许 1..200，越界返回 400
-	// （不静默夹取——那会让你以为拿满了，实际少了一半）。
+	// （不静默夹取，那会让你以为拿满了，实际少了一半）。
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Cursor 上一页响应里 nextCursor 的值，用来取下一页。第一页省略它。
@@ -1266,7 +1266,7 @@ type SubscribeConversationEventsParams struct {
 // ListConversationMessagesParams defines parameters for ListConversationMessages.
 type ListConversationMessagesParams struct {
 	// Limit 一页最多返回多少条。省略时用 50；允许 1..200，越界返回 400
-	// （不静默夹取——那会让你以为拿满了，实际少了一半）。
+	// （不静默夹取，那会让你以为拿满了，实际少了一半）。
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Cursor 上一页响应里 nextCursor 的值，用来取下一页。第一页省略它。
@@ -1295,7 +1295,7 @@ type SendMessageParams struct {
 // ListDocumentsParams defines parameters for ListDocuments.
 type ListDocumentsParams struct {
 	// Limit 一页最多返回多少条。省略时用 50；允许 1..200，越界返回 400
-	// （不静默夹取——那会让你以为拿满了，实际少了一半）。
+	// （不静默夹取，那会让你以为拿满了，实际少了一半）。
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Cursor 上一页响应里 nextCursor 的值，用来取下一页。第一页省略它。
@@ -1409,7 +1409,7 @@ type ServerInterface interface {
 	// ListAgentRuns 列出一个 Agent 的历史执行记录（按创建时间倒序，keyset 分页）
 	// (GET /api/v1/agents/{id}/runs)
 	ListAgentRuns(c *gin.Context, id openapi_types.UUID, params ListAgentRunsParams)
-	// StartAgentRun 启动一次 Agent 执行，响应是 SSE 流（text/event-stream）——
+	// StartAgentRun 启动一次 Agent 执行，响应是 SSE 流（text/event-stream），
 	// 和 sendMessage 同一个模式,帧格式见 docs/sse-protocol.md。
 	//
 	// **流的首帧永远是 `run_started`**（data: {"runId": ...}），
@@ -1425,7 +1425,7 @@ type ServerInterface interface {
 	//
 	// 【为什么排序键不是 createdAt】这个列表的用处是"回到刚才那个会话"，
 	// 而一个三天前建的会话可能刚刚才被用过。按创建时间排会让它沉到列表
-	// 底部，用户每次都得往下翻——列表的意义正好没了。
+	// 底部，用户每次都得往下翻，列表的意义正好没了。
 	//
 	// 【形状与另外三个列表一致】items + nextCursor，不是裸数组
 	// （v3.0 把三个列表端点统一成了这个形状，新端点跟着走，
@@ -1545,7 +1545,7 @@ type ServerInterface interface {
 	CreateProvider(c *gin.Context)
 	// CancelAgentRun 取消一次在途的 Agent 运行。
 	//
-	// 取消后 run 的状态是 `cancelled`（不是 `failed`）——两者对用户的含义
+	// 取消后 run 的状态是 `cancelled`（不是 `failed`），两者对用户的含义
 	// 完全不同：前者是他自己要求的，后者是出错了。已经跑到终态的 run
 	// 不可取消（409 conflict），没跑完的那一步保持 `interrupted`
 	// （取消发生在 run 层，step 没有 cancelled 这一态）。
@@ -1555,7 +1555,7 @@ type ServerInterface interface {
 	CancelAgentRun(c *gin.Context, runId openapi_types.UUID)
 	// SubscribeRunEvents 补发一条 run 已经记录的事件（run 维度的断线重订阅）。
 	//
-	// **补发完已有的历史就结束响应**，不持有连接等新事件——与会话维度那条
+	// **补发完已有的历史就结束响应**，不持有连接等新事件，与会话维度那条
 	// GET /conversations/{id}/events 是同一条语义。要看后续内容就再连一次。
 	//
 	// `after_event_id` 省略时从 0 开始，也就是把这条 run 的事件从头补发
@@ -1566,14 +1566,14 @@ type ServerInterface interface {
 	// 首帧同样是 run_started。
 	//
 	// **先检查再开流**：所有拒绝理由都在这条请求变成流之前判掉，
-	// 所以下面那三种 409 是正常的 Problem 响应，而不是流里的一帧——
+	// 所以下面那三种 409 是正常的 Problem 响应，而不是流里的一帧，
 	// 客户端能按 type 给出准确的下一步提示。
 	//
 	// 拒绝的三种情况：
 	//   - `conflict`：只有 interrupted 的 run 可以恢复（别的状态要么已经
 	//     结束、要么正在跑）。
 	//   - `state_schema_version_mismatch`：这条 run 的快照是旧版本的代码
-	//     写的，结构已经不兼容——明确拒绝并提示重新发起，而不是硬解出
+	//     写的，结构已经不兼容，明确拒绝并提示重新发起，而不是硬解出
 	//     一个半截状态。
 	//   - `tool_effect_already_applied` / `replay_unsafe`：没跑完的那一步
 	//     不允许被平台自动重放（副作用可能已经生效，或工具自己声明了

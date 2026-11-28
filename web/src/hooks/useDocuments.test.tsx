@@ -81,7 +81,7 @@ function renderDetail(queryClient: QueryClient) {
 }
 
 // 分页（issue #45）之后缓存形状是 {pages, pageParams}，每一页是
-// {items, nextCursor}。读的时候摊平——断言仍然只看「文档数组」这一件事。
+// {items, nextCursor}。读的时候摊平，断言仍然只看「文档数组」这一件事。
 function cachedDocs(queryClient: QueryClient) {
   const data = queryClient.getQueryData<InfiniteData<Page<Document>>>(documentsKey(KB_ID))
   return data ? data.pages.flatMap((page) => page.items) : []
@@ -93,7 +93,7 @@ function cachedDocs(queryClient: QueryClient) {
  *
  * 它们钉住的是缓存 key 契约：queryKey 由 documentsKey(kbId) 生成，失效也走同一个
  * 函数。key 里丢掉 kbId（或写成别的形状）会让失效落空，缓存停在旧值上，
- * 这几条会立刻变红——那正是 web/README.md §1 说的"拼错一处不会报错，
+ * 这几条会立刻变红，那正是 web/README.md §1 说的"拼错一处不会报错，
  * 只会让界面点了没反应"。
  */
 describe('useDocumentMutations', () => {
@@ -220,7 +220,7 @@ describe('sortAndFilterDocuments', () => {
   const doc = (over: Partial<Document>): Document => ({ ...readyDoc, ...over })
 
   // createdAt 故意用不同时区偏移写字面量：按字符串排序会得出和按时间排序
-  // 不同的结果——这正是"不切片、不用字符串比"这条规矩要防的坑。
+  // 不同的结果，这正是"不切片、不用字符串比"这条规矩要防的坑。
   const older = doc({
     id: 'aaaaaaaa-0000-4000-8000-000000000001',
     filename: '旧.md',
@@ -248,7 +248,7 @@ describe('sortAndFilterDocuments', () => {
   it('最早上传在前：按时间戳比，不按字符串比', () => {
     const names = sortAndFilterDocuments(all, 'oldest', 'all').map((d) => d.filename)
     // 按字符串比的话 '2026-09-20T20:00:00+08:00' 会排在最后（'2' > '0' 在
-    // 第 12 位比较时才见分晓），结果就是 [中, 新, 旧]——错误顺序。
+    // 第 12 位比较时才见分晓），结果就是 [中, 新, 旧]，错误顺序。
     expect(names).toEqual(['旧.md', '中.md', '新.md'])
   })
 

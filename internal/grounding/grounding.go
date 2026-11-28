@@ -9,7 +9,7 @@
 //
 // 【两层检查】第一层是编号检查（Verify）：句子有没有挂一个真实存在的
 // [n]。第二层是语义支持度（AssessSupport，见 support.go）：这句话是不是
-// 真的被它所引的那段正文支持——词面覆盖率、数字一致性、否定极性三样一起
+// 真的被它所引的那段正文支持，词面覆盖率、数字一致性、否定极性三样一起
 // 看。第一层挡"没有引用"，第二层挡"引用挂在不相干的话上"。
 //
 // 【第二层为什么不是 NLI 模型】那需要又一次模型调用（延迟 + 成本），而且
@@ -43,13 +43,13 @@ type Report struct {
 	// 且至少出现过一个引用。空回答（模型什么都没说）不算 valid。
 	Valid bool `json:"valid"`
 	// Support 是第二层检查（引用正文的语义支持度）。nil 表示调用方没提供
-	// 引用正文——老的 Verify(answer, n) 路径就是这种状态，此时只有编号检查。
+	// 引用正文，老的 Verify(answer, n) 路径就是这种状态，此时只有编号检查。
 	Support *Support `json:"support,omitempty"`
 }
 
 // Verify 扫描回答文本，返回检查报告。
 //
-// citations 是这次随流下发的引用条数（domain.Citation 的数量）——编号从 1
+// citations 是这次随流下发的引用条数（domain.Citation 的数量），编号从 1
 // 开始，所以合法范围是 [1, citations]。
 func Verify(answer string, citations int) Report {
 	sentences := splitSentences(answer)

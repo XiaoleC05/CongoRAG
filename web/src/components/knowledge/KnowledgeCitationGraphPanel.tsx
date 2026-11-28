@@ -14,7 +14,7 @@ import { useCitationGraph, useCitationSurvey } from '@/hooks/useDocuments'
  *
  * 后端把"每篇文档的参考文献命中库内标题"聚合成有向图并算 PageRank；
  * 这一块只做两件事：用 SVG 把图摆出来，把 PageRank 最高的几篇列成
- * "基石论文"表。不引第三方图库——几十个节点的环形布局用几十行 SVG
+ * "基石论文"表。不引第三方图库，几十个节点的环形布局用几十行 SVG
  * 就够，少一个依赖也少一份打包体积。
  */
 const W = 720

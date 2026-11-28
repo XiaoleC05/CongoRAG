@@ -11,11 +11,11 @@ import { useRunSteps } from '@/hooks/useAgents'
 import { formatDateTime } from '@/lib/format'
 
 /**
- * 执行轨迹页——从数据库读回的 Step 记录,按 seq 升序,一步一卡。
+ * 执行轨迹页，从数据库读回的 Step 记录,按 seq 升序,一步一卡。
  *
  * 【和 AgentDetailPage 的流式时间线是两个组件,故意不共用】那边是
  * SSE 事件驱动的本地状态（正在发生),这里是 GET /runs/{runId}/steps
- * 的查询结果（已经发生、落库的事实)——即使这次运行刚结束、内容看起来
+ * 的查询结果（已经发生、落库的事实)，即使这次运行刚结束、内容看起来
  * 一样,数据来源不同,合并成一个组件会让"这个组件到底订阅的是什么"
  * 变得含糊。
  *
@@ -23,7 +23,7 @@ import { formatDateTime } from '@/lib/format'
  * 东西（agent_run_steps 的每一行都对应流里的一对 tool_call/tool_result），
  * 卡片长成两副样子只会让人以为是两种不同的记录。所以这里复用
  * ToolCallCard，只是把"跑完了没有"的判据从"有没有收到事件"换成 step.status
- * ——事后视图里 toolResult 是 null 与"还没返回"同形。
+ * 事后视图里 toolResult 是 null 与"还没返回"同形。
  */
 export default function RunTracePage() {
   const { agentId, runId } = useParams<{ agentId: string; runId: string }>()
@@ -32,7 +32,7 @@ export default function RunTracePage() {
   return (
     <div className="mx-auto max-w-3xl p-6">
       <div className="mb-4">
-        {/* 绝对路径,不用相对的 ".."——agents/:id 和 agents/:agentId/runs/:runId
+        {/* 绝对路径,不用相对的 ".."，agents/:id 和 agents/:agentId/runs/:runId
             在路由树里是同级（都直接挂在 AppLayout 下),不是父子嵌套关系,
             相对路径在这里解析出来的不是想要的目标。 */}
         <Button variant="ghost" size="sm" asChild className="-ml-2">
@@ -73,7 +73,7 @@ export default function RunTracePage() {
                 {/* 状态徽章是共用的那一份映射（README §17）：文案与配色只有
                     一个定义处，不会和实时视图、历史列表各说各话。step 少了
                     cancelled 这一态（取消发生在 run 层），所以它只会出现其中
-                    五种——表不因此分叉成两张。 */}
+                    五种，表不因此分叉成两张。 */}
                 <RunStatusBadge status={step.status} className="ml-auto" />
               </div>
 

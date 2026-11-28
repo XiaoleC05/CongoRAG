@@ -23,7 +23,7 @@ import (
 )
 
 // problemContentType 是契约里所有错误响应声明的媒体类型。
-// 取值来自 platform——中间件写的是同一种媒体类型，定义只有一处。
+// 取值来自 platform，中间件写的是同一种媒体类型，定义只有一处。
 const problemContentType = platform.ProblemContentType
 
 // writeProblem 按 RFC 7807 写出错误响应。
@@ -35,7 +35,7 @@ const problemContentType = platform.ProblemContentType
 // 拿到形状不同的错误体（issue #112）。
 func writeProblem(c *gin.Context, status int, p Problem) {
 	// Problem 是生成器产出的类型（Title / Detail 是 *string），换成 platform
-	// 那份值类型——nil 和空串在 JSON 里同样是被省略。
+	// 那份值类型，nil 和空串在 JSON 里同样是被省略。
 	pp := platform.Problem{Type: p.Type, Status: status}
 	if p.Title != nil {
 		pp.Title = *p.Title
@@ -49,7 +49,7 @@ func writeProblem(c *gin.Context, status int, p Problem) {
 // fail 把业务层的错误翻译成 HTTP 响应并写出去。
 //
 // 业务错误只有这一条出口。其他层只用 %w 包错误往上传递，它们不 import
-// net/http，也不知道 404 和 500 的区别。（中间件那条路径不走这里——
+// net/http，也不知道 404 和 500 的区别。（中间件那条路径不走这里，
 // 请求还没进业务就被拒，写法见 platform.abortWithProblem。）
 func (s *Server) fail(c *gin.Context, err error) {
 	status, typ, title := classify(err)
@@ -82,11 +82,11 @@ func (s *Server) fail(c *gin.Context, err error) {
 	// innermostMessage 只取最内层，得到 "knowledge base <id>: not found"。
 	//
 	// 经 platform.SafeDetail 而不是直接调它会多一次判断（这里 status 必然
-	// < 500，走的就是透传那支），换来的是和 SSE 的 error 帧同一份判据——
+	// < 500，走的就是透传那支），换来的是和 SSE 的 error 帧同一份判据，
 	// 两条协议不会各写一套"5xx 不说原文"。
 	detail := platform.SafeDetail(status, err)
 
-	// 4xx 也要记一条日志——否则"客户端说报 400 了"这类反馈无从查起。
+	// 4xx 也要记一条日志，否则"客户端说报 400 了"这类反馈无从查起。
 	// 用 Warn 不是 Error：4xx 是调用方的问题，不是服务的故障。
 	s.deps.Logger.Warn("request rejected",
 		"request_id", platform.RequestIDFrom(c.Request.Context()),
@@ -140,7 +140,7 @@ func BindErrorHandler(c *gin.Context, err error, statusCode int) {
 	//	Invalid format for parameter id: parsing value: invalid UUID length: 10
 	//
 	// 有时还会带上 Go 的类型名（如 *uuid.UUID）。参数名是客户端该知道的，
-	// Go 的内部类型名不是——它既帮不上调用方，又暴露了实现细节。
+	// Go 的内部类型名不是，它既帮不上调用方，又暴露了实现细节。
 	// bindErrorDetail 只保留参数名那一段。
 	detail := bindErrorDetail(err)
 	writeProblem(c, statusCode, Problem{
@@ -153,7 +153,7 @@ func BindErrorHandler(c *gin.Context, err error, statusCode int) {
 
 // bindErrorMsgPrefix 是 oapi-codegen 生成的绑定错误的固定前缀，
 // 见 generated.go 里的 fmt.Errorf("Invalid format for parameter %s: %w", ...)。
-// 生成器换版本时这段文案可能变——变了的话下面的测试会红，不会静默失效。
+// 生成器换版本时这段文案可能变，变了的话下面的测试会红，不会静默失效。
 const bindErrorMsgPrefix = "Invalid format for parameter "
 
 // bindErrorDetail 从生成器的绑定错误里提取出客户端该看到的那部分。
@@ -161,7 +161,7 @@ const bindErrorMsgPrefix = "Invalid format for parameter "
 // 输入 "Invalid format for parameter id: parsing value: invalid UUID length: 10"
 // 输出 "参数 id 的格式不正确"。
 //
-// 认不出格式时返回一句通用的，不回退到 err.Error()——回退就等于这个函数白写。
+// 认不出格式时返回一句通用的，不回退到 err.Error()，回退就等于这个函数白写。
 func bindErrorDetail(err error) string {
 	if err == nil {
 		return "参数不合法"
@@ -181,13 +181,13 @@ func bindErrorDetail(err error) string {
 
 // classify 把 error 翻译成 (HTTP 状态码, Problem.type, Problem.title)。
 //
-// 只有两档在这里特判，其余全部走 platform.Classify——REST 的 Problem.type
+// 只有两档在这里特判，其余全部走 platform.Classify，REST 的 Problem.type
 // 和 SSE error 帧的 type 共用那一张表，同一个错误不会在实时帧里是 conflict、
 // 在断线重放里变成 internal_error（issue #112）。
 //
 // 【为什么这两档不能挪到 platform】ctxmgr.ErrOverflow 和
 // llm.ErrEmbeddingResetRequired 是那两个包自己的领域概念，而它们都依赖
-// platform（反向 import 会成环），platform.Classify 认不了——和 conversation
+// platform（反向 import 会成环），platform.Classify 认不了，和 conversation
 // 的 eventErrorType 特判 context_overflow 是同一个理由。两档都必须排在前面：
 // platform 那边有更宽的匹配（ErrConflict），顺序反了会被先接走。
 func classify(err error) (status int, typ, title string) {
@@ -199,7 +199,7 @@ func classify(err error) (status int, typ, title string) {
 		return http.StatusBadRequest, "context_overflow", "上下文超出了模型窗口"
 
 	// llm.ErrEmbeddingResetRequired 是同一个模式（issue #39）。它必须是独立的
-	// type——前端要按它弹"确认清空并重建"的对话框，混进笼统的 conflict 里
+	// type，前端要按它弹"确认清空并重建"的对话框，混进笼统的 conflict 里
 	// 就分不出来。
 	case errors.Is(err, llm.ErrEmbeddingResetRequired):
 		return http.StatusConflict, "embedding_change_requires_reindex", "换 embedding 模型需要先确认清空重建"

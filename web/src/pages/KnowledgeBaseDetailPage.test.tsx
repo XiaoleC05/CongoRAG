@@ -18,7 +18,7 @@ vi.mock('@congorag/api-client', () => ({
 }))
 
 // Toaster 的主题来自 useTheme（另一个 agent 正在改的文件）。这个用例测的是
-// "错误走了哪条通道"，和主题无关——把它钉住，免得那边的改动让这里无辜变红。
+// "错误走了哪条通道"，和主题无关，把它钉住，免得那边的改动让这里无辜变红。
 vi.mock('@/hooks/useTheme', () => ({
   useTheme: () => ({ theme: 'dark', toggle: () => {} }),
 }))
@@ -40,7 +40,7 @@ const kb = {
  * 管的是失败重试，管不到轮询）。要看"筛完没结果"，筛一个没人有的状态即可，
  * 不必真造一条那种文档。
  *
- * createdAt 反过来（notes 更早、坏文件更晚），而服务器的顺序是时间倒序——
+ * createdAt 反过来（notes 更早、坏文件更晚），而服务器的顺序是时间倒序，
  * 于是"最早在前"这个排序一定能看出行序真的变了，不是碰巧和原顺序一样。
  */
 const doc: Document = {
@@ -105,7 +105,7 @@ function renderPage() {
 
   // Toaster 是 main.tsx 里挂在路由树外面的那个，测试里照搬：
   // 页面本身不认识 toast，它只是把错误交给 useErrorToast。
-  // 外面套一层 data-testid 的 div 是为了能只断言"页面这一块"——
+  // 外面套一层 data-testid 的 div 是为了能只断言"页面这一块"，
   // sonner 不用 portal，它的 DOM 和页面在同一个 container 里。
   // 【注意】Radix 的弹窗、下拉走 portal，挂在 document.body 上，不在这个 div 里，
   // 所以"页面上没有内联渲染"这类断言用 within(page) 是准的。
@@ -129,7 +129,7 @@ function renderPage() {
  * 【为什么不能再按"唯一"来找这个文件名（issue #86）】列表现在是**成对渲染**：
  * 窄屏一份卡片、`sm:` 以上一份表格，由 CSS 决定谁出现（理由见页面里的注释）。
  * jsdom 不解析 Tailwind 的类名，两份都在 DOM 里，所以 `findByText` 会撞上
- * 多个匹配直接抛错。这里要回答的问题是"数据到了没有"，不是"只有一个"——
+ * 多个匹配直接抛错。这里要回答的问题是"数据到了没有"，不是"只有一个"，
  * `findAllBy*` 才对得上。
  */
 async function waitForDocs() {
@@ -140,7 +140,7 @@ async function waitForDocs() {
  * 表格里按行列出文件名，用来断言顺序。表头那一行排掉。
  *
  * 【卡片分支不进这个函数】卡片用的是 `<li>`，没有 row 角色，所以
- * `getAllByRole('row')` 天然只拿到表格那一边——排序断言本来就是关于
+ * `getAllByRole('row')` 天然只拿到表格那一边，排序断言本来就是关于
  * 表格（桌面）那一套的。
  */
 function rowFilenames() {
@@ -159,7 +159,7 @@ function rowFilenames() {
  *
  * 【整个文件只能用一次】打开过一次之后，同一个文件里再打开任何 Radix
  * DropdownMenu 都不再渲染内容（`@radix-ui/react-menu` 在模块作用域留了状态，
- * 换新的 root、清空 document.body 都不管用——实测过）。所以下面把删除这条
+ * 换新的 root、清空 document.body 都不管用，实测过）。所以下面把删除这条
  * 路径的全部断言压在**一个**用例里，不是偷懒，是这里只能开一次。
  * AlertDialog 不受影响（可以反复打开），筛选用的是普通开关按钮，也没有这个问题。
  */
@@ -192,7 +192,7 @@ describe('文档行的状态与分块数（issue #82）', () => {
     mockDocList()
     renderPage()
 
-    // 等表格渲染出来再断言——不然看到的是骨架屏
+    // 等表格渲染出来再断言，不然看到的是骨架屏
     await waitForDocs()
 
     // 【限定在表格里查】"就绪""失败"这两个词同时也是筛选开关的文案，
@@ -215,10 +215,10 @@ describe('文档行的状态与分块数（issue #82）', () => {
 
     // 可访问名带文件名（§14）：一串"重新索引"里要能听出是哪一行
     // 【两个分支都要有（issue #86）】表格行与卡片各渲染一份，所以是 2 个。
-    // 只查一个分支的话，另一个分支漏改不会被发现——而用户看到的正是漏改的
+    // 只查一个分支的话，另一个分支漏改不会被发现，而用户看到的正是漏改的
     // 那一个（窄屏看卡片）。这条断言同时钉住了"成对渲染没有只做一半"。
     expect(screen.getAllByRole('button', { name: `重新索引 ${failedDoc.filename}` })).toHaveLength(2)
-    // 就绪的那一行不该有它——这是失败态的"下一步"，不是每行都有的操作
+    // 就绪的那一行不该有它，这是失败态的"下一步"，不是每行都有的操作
     expect(screen.queryByRole('button', { name: `重新索引 ${doc.filename}` })).toBeNull()
   })
 })
@@ -243,7 +243,7 @@ describe('删除文档（issue #91）', () => {
     renderPage()
     await waitForDocs()
 
-    // §19：不在每行堆按钮——行里没有裸的删除按钮，只有"xxx 的操作"
+    // §19：不在每行堆按钮，行里没有裸的删除按钮，只有"xxx 的操作"
     expect(screen.queryByRole('button', { name: `删除 ${doc.filename}` })).toBeNull()
 
     openRowMenu(doc.filename)
@@ -297,7 +297,7 @@ describe('排序与筛选（issue #92）', () => {
     // 两种空态是两件事（§13/§19）：这里知识库里有文档，只是没匹配上
     expect(screen.getByText('没有「处理中」的文档')).toBeTruthy()
     expect(screen.queryByText('还没有文档')).toBeNull()
-    // 出口是"清除筛选"，不是"上传第一个文档"——而且这个按钮只有一个
+    // 出口是"清除筛选"，不是"上传第一个文档"，而且这个按钮只有一个
     // 【为什么是 queryAllBy】成对渲染之后同一个文件名在页面上有两个节点
     //（表格 + 卡片，见 waitForDocs），断言的是"一个都没有"，不是"只有一个"。
     expect(screen.queryAllByText(doc.filename)).toHaveLength(0)
@@ -430,7 +430,7 @@ describe('检索调试视图（issue #77）', () => {
 
     await search('向量检索用什么索引？', '80')
 
-    // 夹取会让人以为"只命中这么多"，实际是被服务端截断了——契约里也写了
+    // 夹取会让人以为"只命中这么多"，实际是被服务端截断了，契约里也写了
     // 越界返 400。所以这里连请求都不该发。
     expect(postMock).not.toHaveBeenCalled()
     expect(screen.getByText('只能填 1–50 之间的整数，留空用默认值')).toBeTruthy()

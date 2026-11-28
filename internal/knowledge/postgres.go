@@ -18,7 +18,7 @@ var _ KBRepo = (*PgRepo)(nil)
 
 // PgRepo 是无状态的。
 //
-// 连接不由它持有，而是每次调用时通过 q 参数传入——这样事务边界由调用方控制。
+// 连接不由它持有，而是每次调用时通过 q 参数传入，这样事务边界由调用方控制。
 // 所以这里没有字段，构造函数也不收参数。
 type PgRepo struct{}
 
@@ -156,7 +156,7 @@ func (r *PgRepo) Delete(ctx context.Context, q platform.Querier, id uuid.UUID) e
 	}
 
 	// 这里不判断 RowsAffected，与 Rename 不同：
-	// DELETE 做成幂等的——删一个已经不存在的东西，结果和删成功一样。
+	// DELETE 做成幂等的，删一个已经不存在的东西，结果和删成功一样。
 	// 要和 Rename 保持一致（不存在就报 ErrNotFound）也可以，是个取舍。
 	return nil
 }

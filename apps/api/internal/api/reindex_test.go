@@ -28,7 +28,7 @@ import (
 // recordingDocRepo 在 noopDocRepo 之上只覆盖重新索引这条路径会走到的方法。
 //
 // 【为什么内嵌哑实现】这个文件测的是 HTTP 边界（状态码、响应体形状），
-// 不是业务语义——业务语义在 internal/knowledge/reindex_test.go 里。
+// 不是业务语义，业务语义在 internal/knowledge/reindex_test.go 里。
 // 内嵌之后只需要写真正相关的那几个方法。
 type recordingDocRepo struct {
 	noopDocRepo
@@ -107,7 +107,7 @@ func TestReindexDocument_ConflictBecomes409(t *testing.T) {
 	assert.Contains(t, w.Header().Get("Content-Type"), "application/problem+json")
 }
 
-// 响应体必须是 {enqueued: N}，不能是 null——和 toAPIKBList 那条
+// 响应体必须是 {enqueued: N}，不能是 null，和 toAPIKBList 那条
 // 「空切片不能是 null」是同一个约定。
 func TestReindexKnowledgeBase_ReturnsEnqueuedCount(t *testing.T) {
 	kbRepo := &fakeKBRepo{}
@@ -144,7 +144,7 @@ func TestReindexKnowledgeBase_ZeroIsNotJSONNull(t *testing.T) {
 // 两个新端点必须声明它们真的会返回的状态码。
 //
 // 【为什么必须有这条】契约漏一个状态码不会有任何东西报错，只会让按声明
-// 状态集写代码的调用方少处理一个分支——和 TestContractDeclares404WhenParentRowIsMissing
+// 状态集写代码的调用方少处理一个分支，和 TestContractDeclares404WhenParentRowIsMissing
 // 拦的是同一类问题。
 func TestContractDeclaresReindexResponses(t *testing.T) {
 	for _, tt := range []struct {
@@ -164,7 +164,7 @@ func TestContractDeclaresReindexResponses(t *testing.T) {
 	}
 }
 
-// createProvider 的 409 必须指向那条专门的响应，而不是笼统的 Conflict——
+// createProvider 的 409 必须指向那条专门的响应，而不是笼统的 Conflict，
 // 前端要按 type 弹确认框。
 func TestContractCreateProvider409PointsAtReindexResponse(t *testing.T) {
 	raw, err := os.ReadFile(contractPath(t))

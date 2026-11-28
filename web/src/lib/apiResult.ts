@@ -3,13 +3,13 @@
  *
  * 【为什么需要这一层】openapi-fetch 用**返回值**表示失败（`{ data, error, response }`），
  * 而 TanStack Query 和 React 事件处理都认"抛异常"。每个 hook 各写一遍
- * `if (error) throw error` 看着只有一行，坏处是兜底写法会漂——本次重构前
+ * `if (error) throw error` 看着只有一行，坏处是兜底写法会漂，本次重构前
  * useDocuments.ts 里有 11 处手写 fetch，最典型的两处漂移是：
  *   1. `throw new Error(await res.text())`：把 RFC 7807 的 Problem 对象包进普通
  *      Error。`lib/errors.ts` 的 errorType()/errorMessage() 靠 `err.type` 选文案，
  *      包一层之后永远走兜底分支，界面上出现一行 JSON 原文（违反 web/README §4）。
  *   2. 204 没有响应体时把 `undefined` 当成功数据返回，调用方在后面某个
- *      `data!.xxx` 上炸掉——报错点离真正的原因隔了好几层。
+ *      `data!.xxx` 上炸掉，报错点离真正的原因隔了好几层。
  *
  * 【为什么原样抛 error 对象，不 new Error(...)】Problem 对象就是契约里的数据
  * 形状，`type` 是机器读的枚举。包一层等于把机器可读的信息降级成字符串：
@@ -19,7 +19,7 @@
  *
  * 【没有 error 但 response.ok 为假怎么办】契约里有几处错误响应没有 body
  * （比如重复处理文档的 409），openapi-fetch 会给 `error: undefined`。这时没有
- * type 可用，但状态码对排查仍然有用，所以抛一个带状态码的 Error——它走
+ * type 可用，但状态码对排查仍然有用，所以抛一个带状态码的 Error，它走
  * errorMessage() 的兜底分支，至少不说谎。
  */
 import type { Schemas } from '@congorag/api-client'
@@ -79,7 +79,7 @@ export function unwrap<T>(result: FetchResult<T>): T {
  * 解包一次"没有响应体"的请求（204，或调用方不关心 202 的返回内容）。
  *
  * 【为什么单独一个函数】204 的成功响应本来就没有 data，用 unwrap 会被
- * "空响应体"误判成失败——一次成功的删除显示成失败。反过来把 unwrap 放宽成
+ * "空响应体"误判成失败，一次成功的删除显示成失败。反过来把 unwrap 放宽成
  * "data 可以缺席"，需要 data 的调用方又得自己断言非空。两个出口各自表达
  * 意图，比一个可空返回值安全。
  */

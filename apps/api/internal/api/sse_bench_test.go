@@ -2,12 +2,12 @@ package api
 
 // 这组 benchmark 覆盖 SSE 写帧的常数成本：单帧一次、以及多 goroutine 争用
 // 同一把写锁时的量级。它们只依赖 gin 的测试上下文与一个丢弃型 ResponseWriter，
-// 不碰网络、不碰数据库、不需要模型——所以能放进 make bench / CI，不会变成
+// 不碰网络、不碰数据库、不需要模型，所以能放进 make bench / CI，不会变成
 // "只有某个人的机器能跑"的基准。
 //
 // 【为什么要测并发那条】v6.4.0 起同一个 sseSink 上多了一个心跳 goroutine，
 // 所有写入口共用一把 sync.Mutex（见 sse.go 的注释）。单帧 benchmark 量的是
-// 格式化+锁成本；并发 benchmark 量的是"锁竞争把成本放大了多少"——两条一起看，
+// 格式化+锁成本；并发 benchmark 量的是"锁竞争把成本放大了多少"，两条一起看，
 // 才能判断将来往 sink 上加更多写者（例如分片批量发送）是否值得。
 
 import (
@@ -26,7 +26,7 @@ import (
 //
 // 【为什么不能用 httptest.ResponseRecorder】Recorder 会把每一帧都留在内存里，
 // b.N 上百万时测出来的会是"内存分配与拷贝"，而不是"写一帧"的常数。这里只
-// 累加长度；Flush 提供空实现是为了满足 http.Flusher——sseSink 的写入口会调它。
+// 累加长度；Flush 提供空实现是为了满足 http.Flusher，sseSink 的写入口会调它。
 type benchResponseWriter struct {
 	bytes int64
 }

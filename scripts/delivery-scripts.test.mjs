@@ -1,18 +1,18 @@
-// delivery-scripts.test.mjs —— upgrade / rollback / release 的冒烟门禁（issue #104 / #105）。
+// delivery-scripts.test.mjs：upgrade / rollback / release 的冒烟门禁（issue #104 / #105）。
 //
 // 【为什么是"跑到某一步的报错"而不是完整跑一遍】这三条路径的完整执行需要一台
-// Docker、一个跑着的 congorag-api、导进来的镜像，还有一份真备份——CI 上没有，
+// Docker、一个跑着的 congorag-api（带导进来的镜像）和一份真备份，CI 上没有，
 // 而"平时不跑、跑的时候不能错"恰恰是它们的性质：脚本被原样拷进启动包，唯一的
-// 执行机会是用户的机器。所以这里卡的是**语法、模块导入、参数名、以及出错时的
+// 执行机会是用户的机器。所以这里卡的是**语法、模块导入与参数名，以及出错时的
 // 那句话**：参数改了名 / delivery-lib 少导出一个函数 / rollback 又用未捕获的
 // 异常收场，都会在这里红，而且每条断言都对着用户实际会看到的那一行。
 //
 // 【为什么不用 issue 原文里那条命令】原文建议 CI 跑
 // `node scripts/upgrade.mjs --dir deployments/startup --dry-run`，并注明"纯打印、
 // 不碰容器"。实际不是：`--dry-run` 分支排在"读正在跑的容器 / 查镜像是否在本地 /
-// 探测 postgres 是否在跑"之后，而这些都要真 Docker 和一套活着的环境才能过。
+// 探测 postgres 是否在跑"之后，这些都要真 Docker 和一套活着的环境才能过。
 // 所以那条命令在 CI 上会以"读不到容器"失败。这里改成把前置检查用**不可能存在的
-// 容器名**逼到同一个分支——覆盖的是原文真正想覆盖的东西（参数与语法），
+// 容器名**逼到同一个分支，覆盖的是原文真正想覆盖的东西（参数与语法），
 // 而且不依赖 Docker。
 //
 // 【dry-run 的"不写东西"也在这里钉住】每次调用之后都核对夹具目录没多出任何文件。
@@ -134,7 +134,7 @@ test('upgrade.mjs：参数面能走通到前置检查，且报错点名了容器
 
   assert.notEqual(res.status, 0, '读不到容器时必须失败，不能继续往下做')
   assert.match(res.stderr, /读不到容器 congorag-no-such-container-for-tests/)
-  // 参数改名的话会退回默认的 congorag-api，上面那条断言就会红——这正是
+  // 参数改名的话会退回默认的 congorag-api，上面那条断言就会红，这正是
   // issue 里"把参数改名挡在发布前"要的效果。
   assert.doesNotMatch(res.stderr, /at file:\/\/|SyntaxError|TypeError/, '不能是崩出来的栈')
 
@@ -204,7 +204,7 @@ test('rollback.mjs：--backup 指到损坏的清单，同样是可操作的报�
  * 一个自带坏 origin 的假仓库。
  *
  * 【origin 指向一个不存在的路径】这样远端**一定**不可达：dry-run 只要真去
- * ls-remote，就会以 git 的报错退出——那正是 issue #105 的症状。它同时保证了
+ * ls-remote，就会以 git 的报错退出，那正是 issue #105 的症状。它同时保证了
  * 这个用例不会联网（本地路径立刻失败，不产生任何网络流量）。
  */
 function releaseRepo({ tag } = {}) {
@@ -240,7 +240,7 @@ test('release.mjs：远端不可达时 --dry-run 仍然成功，且说明远端�
   const dir = releaseRepo()
 
   // 【反向对照】先证明这个 origin 真的不可达。少了这一步，就算 dry-run 去查了
-  // 远端、而远端恰好能连上，这个用例也会"通过"——那就什么都没证明。
+  // 远端、而远端恰好能连上，这个用例也会"通过"，那就什么都没证明。
   let remoteOk = true
   try {
     git(dir, ['ls-remote', '--tags', 'origin', 'refs/tags/v9.9'])
@@ -258,7 +258,7 @@ test('release.mjs：远端不可达时 --dry-run 仍然成功，且说明远端�
 })
 
 test('release.mjs：本地已有这个 tag 时，dry-run 仍然查得到（PATCH 分支）', { skip: !hasGit && '没装 git' }, () => {
-  // 上一条只证明了"不再查远端"，这一条证明"本地那一份还在查"——两条合起来
+  // 上一条只证明了"不再查远端"，这一条证明"本地那一份还在查"，两条合起来
   // 才是那次改动的完整效果：拆开本地/远端，而不是把检查整个删掉。
   const dir = releaseRepo({ tag: 'v9.9' })
   const res = runScript(RELEASE, ['9.9', '--dry-run', '--allow-existing-tag'], { cwd: dir, env: NO_TOKEN })

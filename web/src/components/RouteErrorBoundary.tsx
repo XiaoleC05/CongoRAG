@@ -12,7 +12,7 @@ type State = { error: Error | null }
  *
  * 【为什么它不是可选项，而是懒加载的配套】
  * React.lazy 的动态 import 会 reject。真实场景：换版本时二进制被替换，
- * 而浏览器里还开着上一版的 index.html——那页 HTML 指向的 chunk 文件名带 hash，
+ * 而浏览器里还开着上一版的 index.html，那页 HTML 指向的 chunk 文件名带 hash，
  * 构建时的 emptyOutDir 已经把旧文件删了，于是 import() 404，
  * 整个 lazy 组件 reject。
  *
@@ -23,7 +23,7 @@ type State = { error: Error | null }
  * 用户看到的是一句能读懂的说明 + 一个能自救的按钮。
  *
  * 【为什么必须给"刷新页面"按钮】React 会把 lazy 的失败结果缓存住，
- * 再渲染同一个组件也不会重新发起 import——组件树自己恢复不了，
+ * 再渲染同一个组件也不会重新发起 import，组件树自己恢复不了，
  * 唯一的出路是整页重载（重新拿到 index.html 和新的一批 chunk）。
  * 给一个"重试"按钮是骗人的：它什么都不会发生。
  *

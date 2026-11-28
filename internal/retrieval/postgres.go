@@ -1,5 +1,5 @@
 // Repo 的 PostgreSQL 实现。这是全项目唯一一处真正把向量编码进 SQL 参数
-// 的地方——上面 usecase.go 只处理 Go 的 []float32，这里才转成 pgvector
+// 的地方，上面 usecase.go 只处理 Go 的 []float32，这里才转成 pgvector
 // 认识的 halfvec。
 package retrieval
 
@@ -21,7 +21,7 @@ import (
 
 var _ Repo = (*PgRepo)(nil)
 
-// PgRepo 同样是无状态的——连接由调用方通过 q 传入，和 knowledge.PgRepo
+// PgRepo 同样是无状态的，连接由调用方通过 q 传入，和 knowledge.PgRepo
 // 是同一个模式。
 type PgRepo struct{}
 
@@ -34,7 +34,7 @@ func NewPgRepo() *PgRepo {
 // 【为什么从逐条改成多值】逐条 Exec 是"一份文档几十到几百个分块 =
 // 几十到几百次往返"。issue #97 之后 DELETE + INSERT 跑在调用方开的一个
 // 事务里（见 usecase.go 的 ReplaceChunks），而这个事务的全部意义就是
-// "别让删除和插入之间留下中间态"——往返次数越多，事务开着、行锁攥着、
+// "别让删除和插入之间留下中间态"，往返次数越多，事务开着、行锁攥着、
 // 连接被占着的时间就越长。批量写入因此从"优化"变成了"让这个事务尽快
 // 提交"这件事的一部分。
 //
@@ -50,7 +50,7 @@ const insertRowsPerStmt = 256
 // InsertChunks 批量写入分块：每 insertRowsPerStmt 行组成一条多值 INSERT。
 //
 // vecs 与 chunks 按下标一一对应（这个对应关系由 usecase.EmbedChunks
-// 保证），这里再挡一次长度不等的情况——错位不会报任何 SQL 错误，
+// 保证），这里再挡一次长度不等的情况，错位不会报任何 SQL 错误，
 // 只会让 A 段的向量安静地挂到 B 段上，检索时表现为"答案对不上原文"，
 // 是这条路径上最难查的一类缺陷。
 func (r *PgRepo) InsertChunks(ctx context.Context, q platform.Querier, docID uuid.UUID, chunks []domain.Chunk, vecs [][]float32, model string) error {
@@ -72,7 +72,7 @@ func (r *PgRepo) InsertChunks(ctx context.Context, q platform.Querier, docID uui
 // insertChunkBatch 把一批分块拼成一条多值 INSERT 发出去。
 //
 // 占位符的编号按下标算（第 i 行是 $5i+1..$5i+5），行的顺序就是 chunks 的
-// 顺序——多值 INSERT 不保证任何插入顺序，但这里也不依赖顺序：每行自带
+// 顺序，多值 INSERT 不保证任何插入顺序，但这里也不依赖顺序：每行自带
 // id 和它自己的向量。
 func (r *PgRepo) insertChunkBatch(ctx context.Context, q platform.Querier, docID uuid.UUID, chunks []domain.Chunk, vecs [][]float32, model string) error {
 	var sql strings.Builder
@@ -151,7 +151,7 @@ func (r *PgRepo) DeleteByDocument(ctx context.Context, q platform.Querier, docID
 // 过滤发生在 JOIN documents 之后，也就是索引扫描之上：近似扫描先按距离
 // 吐出约 hnsw.ef_search（默认 40）个候选，再由上层丢掉不属于本知识库的行，
 // 候选耗尽扫描就停止。于是"大表里只占一小部分的知识库"可能只拿到 topK 中
-// 的一两行，甚至一行都没有——不报错、不打日志，调用方看到的是"这个知识库
+// 的一两行，甚至一行都没有，不报错、不打日志，调用方看到的是"这个知识库
 // 里没有相关信息"。
 //
 // 打开 hnsw.iterative_scan / 调大 hnsw.ef_search 都救不了这个形状：过滤
@@ -227,10 +227,10 @@ func (r *PgRepo) SearchLexical(ctx context.Context, q platform.Querier, kbID uui
 //   - d.knowledge_base_id = $1：检索范围限定在一个知识库内，不跨库搜。
 //   - dc.embedding IS NOT NULL：文档刚入库、还没跑完向量化管道时这一列
 //     是空的（0001_init 的注释），排除掉还没准备好的分块。
-//   - dc.embedding_model = $2：技术方案 §六反复强调的那条——不加这个
+//   - dc.embedding_model = $2：技术方案 §六反复强调的那条，不加这个
 //     过滤，一旦表里同时存在不同维度的向量，<=> 运算会直接报 22000。
 //
-// JOIN documents 只为了拿 filename——domain.Chunk.Filename 只有 Search
+// JOIN documents 只为了拿 filename，domain.Chunk.Filename 只有 Search
 // 的返回值会填（见 domain.go 的注释），citation 展示要用到文件名。
 func (r *PgRepo) searchANN(ctx context.Context, q platform.Querier, kbID uuid.UUID, vec []float32, model string, topK int) ([]domain.Chunk, error) {
 	rows, err := q.Query(ctx,
@@ -259,7 +259,7 @@ func (r *PgRepo) searchANN(ctx context.Context, q platform.Querier, kbID uuid.UU
 // searchExact 先过滤再排序：把属于这个知识库、且是这个模型算出来的分块
 // 先挑出来，再对这批行算距离排序取前 topK。结果与过滤无关（这个知识库
 // 有几行匹配、就返回其中最近的 min(topK, 行数) 行），代价是必须把知识库
-// 的分块全部算一遍距离——触发它的场景（近似索引短路）本来就意味着这个
+// 的分块全部算一遍距离，触发它的场景（近似索引短路）本来就意味着这个
 // 知识库在大表里只是小头，扫描量不会大。
 //
 // 【MATERIALIZED 不能省】不加它 CTE 会被内联，整条查询又塌回原来的形状，

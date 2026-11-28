@@ -97,7 +97,7 @@ func TestVersionHistory_IsNonDecreasing(t *testing.T) {
 
 func TestChatSystemPrompt_KeepsGroundingContract(t *testing.T) {
 	// 第 2 版的核心契约：逐句 [n]、无证据拒答。这两句是 grounding 检查的前提，
-	// 改提示词时若删掉它们，grounding 会变成永远无效的检查——这里钉死。
+	// 改提示词时若删掉它们，grounding 会变成永远无效的检查，这里钉死。
 	content := ""
 	for _, e := range Catalog() {
 		if e.Key == "chat.system" {
@@ -117,7 +117,7 @@ func TestChatSystemPrompt_KeepsGroundingContract(t *testing.T) {
 func TestValidateRegistry_CatchesBrokenEntries(t *testing.T) {
 	// 取一条真实条目做底，逐字段造坏。
 	// 【必须深拷贝】registry 的 Versions 是切片；按值返回 Entry 时切片仍与
-	// 全局注册表共享底层数组——某个变异用例改了版本号，后面的用例会一起看到
+	// 全局注册表共享底层数组，某个变异用例改了版本号，后面的用例会一起看到
 	// 被改过的全局状态（第一版测试就是这么红的）。
 	base := func() Entry {
 		for _, e := range registry {

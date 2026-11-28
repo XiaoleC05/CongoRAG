@@ -19,7 +19,7 @@ import (
 // ════════════════════════════════════════════════════════════════
 // 按 Capabilities.ToolCalling 门控 Agent（issue #38）
 //
-// 这一位在实现之前是「只写不读」：用户勾了它、平台存了它、GET /providers
+// 这一位在实现之前是「只写不读」：用户勾了它、平台存了它，GET /providers
 // 原样返回，但没有任何生产代码读它，Agent 也一直无条件绑工具。于是把一个
 // 不支持 function calling 的模型配给要用工具的 Agent，表现是运行到一半
 // 失败、错误指向模型返回，而不是"你配错了模型"。
@@ -27,16 +27,16 @@ import (
 
 // fakeLLMRegistry 只对「当前生效的模型是谁」给出答案。
 //
-// 其余方法一律 panic——门控只走 ActiveModel，别的被走到就说明测试的意图
+// 其余方法一律 panic，门控只走 ActiveModel，别的被走到就说明测试的意图
 // 变了；默默返回零值会让这种变化被吞掉（和 fakeRepo 的既有风格一致）。
 type fakeLLMRegistry struct {
 	model    *llm.Model
 	modelErr error
-	// endpointErr 非空时，ResolveChatEndpoint 返回它——用来让一次运行走到
+	// endpointErr 非空时，ResolveChatEndpoint 返回它，用来让一次运行走到
 	// "建了 run 行、发了 run_started、然后失败收尾"这条路径，
 	// 而不需要真的去连一个模型（见那个方法的注释）。
 	endpointErr error
-	// usages 收集 RecordUsage 的调用——ADK 路径的用量记账只能由调用方上报
+	// usages 收集 RecordUsage 的调用，ADK 路径的用量记账只能由调用方上报
 	// （见 eino_adk.go 的文件头注释），所以这条路径的断言落在它身上。
 	usages []llm.Usage
 }
@@ -75,9 +75,9 @@ func (f *fakeLLMRegistry) Capabilities(ctx context.Context, modelID string) (llm
 	panic("fakeLLMRegistry.Capabilities: 这个测试不该走到这里")
 }
 
-// ResolveChatEndpoint 默认 panic——走到它说明这个测试真的想跑一次模型。
+// ResolveChatEndpoint 默认 panic，走到它说明这个测试真的想跑一次模型。
 //
-// 【endpointErr 非空时改成返回它】`Start` 的测试关心的不是模型输出，而是
+// 【endpointErr 非空时改成返回它】`Start` 的测试关心的只有一件事：
 // "建 run 行 → 发 run_started → 收尾"这条路径的形状；给一个必失败的
 // endpoint 就能走完整条路径，而不需要真的去连一个模型。
 func (f *fakeLLMRegistry) ResolveChatEndpoint(ctx context.Context, modelID string) (string, string, string, error) {
@@ -102,7 +102,7 @@ func newChatModel(humanName string, toolCalling bool) *llm.Model {
 // newTestUsecase 装一个依赖齐全的 Usecase。
 //
 // 【必须走 NewUsecase，不能裸写结构体】Usecase 现在持有在途运行表与事务
-// 管理器（run 维度事件流要用），裸结构体那两个是 nil——发事件时会以
+// 管理器（run 维度事件流要用），裸结构体那两个是 nil，发事件时会以
 // "assignment to entry in nil map" 或空指针的形式炸在离原因很远的地方。
 func newTestUsecase(repo Repo, cp CheckpointStore, tools Registry, reg llm.Registry) *Usecase {
 	return NewUsecase(repo, cp, tools, reg, newFakeIdempotencyStore(), fakeTx{}, nil, nil)
@@ -170,7 +170,7 @@ func TestCreateAgent_ModelWithToolCalling_Allowed(t *testing.T) {
 // 【这条同时钉四件事】
 //
 //	① Start 返回 ErrInvalid；
-//	② 恰好推了一条 error 帧，type 是 invalid_argument——不是
+//	② 恰好推了一条 error 帧，type 是 invalid_argument，不是
 //	   upstream_llm_error，也不是 internal_error（issue #34 修掉的误报形状）；
 //	③ InsertRun 没被调用（没有留下一条用户从没见过的 running 行）；
 //	④ 拦截发生在解析模型之后、runAgent 之前，所以不会去碰真实上游。
@@ -229,7 +229,7 @@ func TestCreateAgent_NoActiveModel_IsNotFound(t *testing.T) {
 // ════════════════════════════════════════════════════════════════
 
 // ADK 循环自己构造 Eino 原生模型、绕开 llm 包的适配器，所以它的用量必须
-// 由调用方上报——而 Agent 恰恰是最贵的一条路径（一次运行最多 20 轮模型调用）。
+// 由调用方上报，而 Agent 恰恰是最贵的一条路径（一次运行最多 20 轮模型调用）。
 //
 // 【这一条钉的是"事件真的被转成了记账"】光有 adkEventUsage 这个事件类型
 // 不够：consumeEvents 的 switch 里漏一个 case，用量就静默地全丢了，

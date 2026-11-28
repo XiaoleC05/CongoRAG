@@ -65,7 +65,7 @@ describe('MessageBubble 的 Markdown 渲染', () => {
   })
 
   // README §12：一个页面有且只有一个 h1，层级不许跳。模型写出的标题是
-  // 答案的排版，不是这一页的大纲——落成 h1-h6 会往会话页里塞进一个 h1，
+  // 答案的排版，不是这一页的大纲，落成 h1-h6 会往会话页里塞进一个 h1，
   // 会话页恰恰是"有意不设标题"的那个例外。
   it('Markdown 标题不落成 h1-h6', () => {
     const { container } = render(<MessageBubble role="assistant" content={'# 结论\n\n正文'} />)
@@ -79,7 +79,7 @@ describe('MessageBubble 的 Markdown 渲染', () => {
   // 流式追加时最刺眼的一种"渲染到一半"是代码围栏只来了一半：如果它先按
   // 段落渲染、等闭合反引号到了再翻成代码块，整条消息会在那一帧重排。
   // CommonMark 规定未闭合的围栏一直吃到文末，所以从敲下围栏那一行起它
-  // 就已经是代码块了——这条钉住这个性质（实测，不是照文档抄的）。
+  // 就已经是代码块了，这条钉住这个性质（实测，不是照文档抄的）。
   it('只来了一半的代码围栏已经是代码块，不会先渲染成段落再翻牌', () => {
     const { container } = render(
       <MessageBubble role="assistant" content={'说明：\n\n```ts\nconst a = 1\n'} pending />,
@@ -100,7 +100,7 @@ describe('MessageBubble 的 Markdown 渲染', () => {
   })
 
   // 【这条只是一个弱版本】高亮插件是动态 import 的，这个文件里没有任何地方
-  // 等过它，所以断言跑在"插件还没到位"的那一帧上——它钉住的是"没有高亮时
+  // 等过它，所以断言跑在"插件还没到位"的那一帧上，它钉住的是"没有高亮时
   // DOM 长什么样"，而不是"插件认不认识这个语言"。真正走异常分支的那条
   // （先等子集内的语言着色，再断言子集外的语言零 token）在
   // MarkdownContent.test.tsx 里，那个文件才是 issue #116 的回归面。

@@ -12,7 +12,7 @@ import (
 	"github.com/XiaoleC05/CongoRAG/internal/llm"
 )
 
-// fakeChatModel 记录最后一次 Generate 收到的完整消息列表——这里要验证的
+// fakeChatModel 记录最后一次 Generate 收到的完整消息列表，这里要验证的
 // 正是"尺寸约束有没有真的进到发给模型的提示词里"，所以必须看得见那条
 // 提示词，不能只断言返回值。
 type fakeChatModel struct {
@@ -33,7 +33,7 @@ func (m *fakeChatModel) Stream(ctx context.Context, msgs []llm.Message, opts ...
 }
 
 // fakeRegistry 只实现 LLMCompressor 用得到的那两个方法，其余方法一律
-// 返回错误——"这条路径没实现"比返回零值更容易在测试里被发现。
+// 返回错误，"这条路径没实现"比返回零值更容易在测试里被发现。
 type fakeRegistry struct {
 	chat *fakeChatModel
 }
@@ -46,7 +46,7 @@ func (r *fakeRegistry) ActiveModelID(ctx context.Context, kind llm.Kind) (string
 	return "fake-chat-model", nil
 }
 
-// 压缩器只用 Chat/Generate，从不问"当前是哪个模型"——走到这里说明
+// 压缩器只用 Chat/Generate，从不问"当前是哪个模型"，走到这里说明
 // 被测代码的依赖方向变了。
 func (r *fakeRegistry) ActiveModel(ctx context.Context, kind llm.Kind) (*llm.Model, error) {
 	return nil, errors.New("fakeRegistry.ActiveModel: 这个测试不该走到这里")
@@ -78,7 +78,7 @@ func (r *fakeRegistry) ProbeEmbeddingDimension(ctx context.Context, baseURL, api
 
 // targetTokens 必须真的进到提示词里：它是 Build 算出来的"可压缩区还允许
 // 占多少 token"，模型看不见这个数字就只能自由发挥，压出来的摘要多长全
-// 看运气——而多出来的长度是从尾部 chunk 的预算里挤的。
+// 看运气，而多出来的长度是从尾部 chunk 的预算里挤的。
 func TestCompress_PutsTokenBudgetIntoPrompt(t *testing.T) {
 	chat := &fakeChatModel{}
 	c := NewLLMCompressor(&fakeRegistry{chat: chat})
@@ -114,7 +114,7 @@ func TestCompress_ZeroBudget_AsksForShortestPossible(t *testing.T) {
 
 // 压缩提示词里必须看得出"谁说的"：可压缩区里混着 user 和 assistant，
 // 两类条目如果共用 Source 当标签，模型看到的就是两段无主文本，压出来的
-// 摘要会把助手自己的话记成"用户说……"——而这个错误归属会被持久化进
+// 摘要会把助手自己的话记成"用户说……"，而这个错误归属会被持久化进
 // summary，跨摘要边界一路带下去。
 func TestFormatCompressibleItems_LabelsSpeakerByRole(t *testing.T) {
 	items := []Item{
@@ -131,7 +131,7 @@ func TestFormatCompressibleItems_LabelsSpeakerByRole(t *testing.T) {
 	assert.NotContains(t, got, "recent: ", "Recent 条目不能用 Source 当标签")
 }
 
-// Role 为空的 Recent 条目退回 Source 标签——标签可以是"来源"，但不能
+// Role 为空的 Recent 条目退回 Source 标签，标签可以是"来源"，但不能
 // 什么都不写（一行以 ": " 开头的文本对模型毫无意义）。
 func TestFormatCompressibleItems_FallsBackToSourceWhenRoleMissing(t *testing.T) {
 	got := formatCompressibleItems([]Item{

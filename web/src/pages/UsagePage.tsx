@@ -18,18 +18,18 @@ import { dayToRFC3339, useUsage } from '@/hooks/useUsage'
  * 【为什么不引图表库】前端引用方案 §2.5 明确写了"按模型聚合的 token_usage
  * 数字卡片即可，**不引入图表库**"。这条不是审美偏好：这个项目是本地优先的
  * 单机工具，一张表 + 三个数字已经能回答"我用掉了多少"，为此拉进一个
- * 图表库（以及它自己的主题、动画、可访问性补丁）是净亏——而且图表对读屏
+ * 图表库（以及它自己的主题、动画、可访问性补丁）是净亏，而且图表对读屏
  * 用户比表格更难用，表格是浏览器原生可访问的。
  *
  * 【它只有按模型这一维】`GET /api/v1/usage` 只做按模型聚合，不做按会话
- * 聚合——后者被明确判定过不做（要 JOIN `messages`，而只有聊天主路径有
+ * 聚合，后者被明确判定过不做（要 JOIN `messages`，而只有聊天主路径有
  * `message_id`，按会话加起来会天然少于总量）。**不要顺手把按会话那一列
  * 补上**：补不出来，硬凑的数字是错的。
  */
 export default function UsagePage() {
   // 【为什么存的是日期字符串，而不是 Date 对象】`<input type="date">` 的
   // value 天生就是 `YYYY-MM-DD`。先转成 Date 再存，就得在每次 onChange 时
-  // 把用户还没打完的中间态（"2026-0"）丢掉——那会让输入框变得没法用。
+  // 把用户还没打完的中间态（"2026-0"）丢掉，那会让输入框变得没法用。
   // 转换只发生在这两个字符串变成请求参数的那一刻（dayToRFC3339）。
   const [sinceDay, setSinceDay] = useState('')
   const [untilDay, setUntilDay] = useState('')
@@ -78,7 +78,7 @@ export default function UsagePage() {
               onChange={(e) => setUntilDay(e.target.value)}
             />
           </div>
-          {/* 没有条件可清时整个不渲染，而不是渲染成禁用——禁用的按钮
+          {/* 没有条件可清时整个不渲染，而不是渲染成禁用，禁用的按钮
               会让人以为"等一下就能点"，而这里永远不会。 */}
           {filtered && (
             <Button
@@ -127,7 +127,7 @@ export default function UsagePage() {
             <div className="border-border overflow-hidden rounded-xl border">
               {/* 【窄屏降级：表格转卡片（issue #86 / §15、§19）】这五列在
                   390px 上装不下：表格的 min-content 宽度超过容器，最后那一列
-                  "输出 token" 被外层 `overflow-hidden` 整列裁掉——而且
+                  "输出 token" 被外层 `overflow-hidden` 整列裁掉，而且
                   documentElement 的 scrollWidth 看不出来（裁掉的部分不参与
                   滚动），所以它是一条静默的缺陷：用户以为这一页只有四列。
                   【阈值与另外两张表一致用 lg（1024）】这张表比它们窄（五列、
@@ -170,7 +170,7 @@ export default function UsagePage() {
                   {data.byModel.map((row) => (
                     // 【key 用 modelId（uuid）而不是 modelName】两个 provider
                     // 可以配同名的模型（甚至同一个 provider 里重复配过），
-                    // 用名字做 key 会撞——React 撞 key 的表现是漏渲染或串行，
+                    // 用名字做 key 会撞，React 撞 key 的表现是漏渲染或串行，
                     // 而且只在特定数据下出现。modelId 是 llm_models 的主键。
                     <tr key={row.modelId} className="border-border border-t">
                       <td className="px-4 py-2 font-medium">{row.modelName}</td>
@@ -211,7 +211,7 @@ export default function UsagePage() {
  * 【为什么在客户端加，而不是后端给一个 totalCalls】契约里只给了
  * totalPromptTokens / totalCompletionTokens 两个总量，没有调用次数总量。
  * 这里加的是同一份响应里的数字，不产生新的口径差异。**不要**因为它就顺手
- * 加一个"按会话"的维度——那条被明确判定过不做（见文件头的注释）。
+ * 加一个"按会话"的维度，那条被明确判定过不做（见文件头的注释）。
  */
 function sumCalls(rows: { calls: number }[]): number {
   return rows.reduce((acc, row) => acc + row.calls, 0)
@@ -219,7 +219,7 @@ function sumCalls(rows: { calls: number }[]): number {
 
 /**
  * 千位分隔。手写而不是用 `Intl` / `toLocaleString`：本地工具站不需要
- * 本地化，而 `toLocaleString` 的输出跟着浏览器的 locale 走——同一个数字
+ * 本地化，而 `toLocaleString` 的输出跟着浏览器的 locale 走，同一个数字
  * 在两台机器上可能长得不一样，截图和 issue 里的数字就对不上了。
  */
 function formatCount(n: number): string {

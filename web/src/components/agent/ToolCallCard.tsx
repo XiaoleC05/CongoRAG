@@ -18,7 +18,7 @@ type Props = {
    * 【为什么判据可以由外面给】实时视图（AgentDetailPage）手里只有事件，
    * 而事后轨迹页（RunTracePage）读的是数据库里的 Step 行：那一行知道
    * 这次调用是 failed 还是 interrupted（实时视图看不到这两态），也知道
-   * 它的 tool_result 列是不是空的——空列序列化出来是 `null`，与"工具
+   * 它的 tool_result 列是不是空的，空列序列化出来是 `null`，与"工具
    * 真的返回了 null"在 JSON 里同形，前端分不出来，只有 step.status 能
    * 说清。判据由调用方给，卡片不替它猜。
    */
@@ -39,7 +39,7 @@ const RESULT_PREVIEW_CHARS = 2000
  *
  * 【为什么要兜一层】契约里 toolArgs / toolResult 是 unknown，形状由具体
  * 工具决定。JSON.stringify 对 undefined 和函数返回 undefined、对循环引用
- * 和 BigInt 直接抛——抛在这里会让整条轨迹白屏，而那恰恰是最需要看轨迹的
+ * 和 BigInt 直接抛，抛在这里会让整条轨迹白屏，而那恰恰是最需要看轨迹的
  * 时刻（工具返回了怪东西）。
  */
 function toText(value: unknown): string {
@@ -51,24 +51,24 @@ function toText(value: unknown): string {
 }
 
 /**
- * 可折叠的工具调用卡片（issue #80）——前端引用方案 §2.2 点名的交互形态，
+ * 可折叠的工具调用卡片（issue #80），前端引用方案 §2.2 点名的交互形态，
  * 插在流式时间线里，默认收起（只显示工具名 + 状态），点开看参数与结果。
  *
  * 【为什么不折叠就渲染不了】工具是 Agent 能力的全部证据：模型选了哪个
  * 工具、传了什么参数、拿回了什么，三者缺一就没法回答"它为什么答错"。
- * 但把三者全铺在时间线上又会让一屏只放得下一次调用——折叠是"默认不打扰、
+ * 但把三者全铺在时间线上又会让一屏只放得下一次调用，折叠是"默认不打扰、
  * 需要时全都在"的取舍。
  *
  * 【没有用 shadcn 的 Collapsible】这个项目没引入那个组件；一个 useState
  * 足够表达"点开/收起"，不需要 Radix 的无障碍能力（焦点管理、动画状态机）
- * 来配这么小的一块 UI。aria-expanded 自己给上——那是展开控件必须有的语义。
+ * 来配这么小的一块 UI。aria-expanded 自己给上，那是展开控件必须有的语义。
  *
  * 【为什么是 memo】流式过程中每来一个 token，AgentDetailPage 就重渲染一次
  * （`useStartAgentRun` 的 appendText 每帧 `setTimeline([...items])`），而它
  * 喂给这里的 props 在 token 之间一个都没变：时间线只是换了个新数组，条目
  * 对象还是同一批（那个 hook 是就地改 content / result 的）。没有 memo 的话，
  * 一个跑了五六次检索的 Agent，每一帧都要把每张卡片的完整结果重新序列化
- * 一遍——屏幕上却什么都没有变，用户看到的是流式发顿。
+ * 一遍，屏幕上却什么都没有变，用户看到的是流式发顿。
  * memo 之后只有"真的收到 tool_result 的那一张"会重算。
  *
  * props 都是原始值或稳定引用（AgentDetailPage 传 item.args / item.result，
@@ -83,16 +83,16 @@ export const ToolCallCard = memo(function ToolCallCard({
   const [expanded, setExpanded] = useState(false)
   const [showFull, setShowFull] = useState(false)
 
-  // 状态字直接用全站那一份六态映射（README §17）——同一件事在徽章上写
+  // 状态字直接用全站那一份六态映射（README §17），同一件事在徽章上写
   // "运行中"、在卡片上写别的措辞，只会让人以为是两种状态。
   const state: RunStatus = stepStatus ?? (result !== undefined ? 'completed' : 'running')
   const running = state === 'running' || state === 'pending'
-  // 「这次调用已经收场」——收场之后才谈得上"结果"这一栏。
+  // 「这次调用已经收场」，收场之后才谈得上"结果"这一栏。
   const settled = !running
   const hasResult = settled && result !== undefined
 
   // 【为什么按 result 记忆】toText 是全量 JSON.stringify，而下面那个截断是
-  // 对**序列化之后的字符串**做的——所以就算卡片是收起的、就算只看前 2000 字，
+  // 对**序列化之后的字符串**做的，所以就算卡片是收起的、就算只看前 2000 字，
   // 每一帧也仍然要把完整结果重新序列化一遍，再乘上 token 数（几十万字 ×
   // 每 token 一次）。记忆之后只在结果真的换了一个值时才重算。
   // 截断本身是 O(显示长度) 的切片，不必再包一层。
@@ -103,7 +103,7 @@ export const ToolCallCard = memo(function ToolCallCard({
   return (
     <div className="border-border bg-muted/30 w-fit max-w-full min-w-64 rounded-lg border text-sm">
       {/* 【复制按钮是按钮的兄弟节点，不是子节点】展开控件本身是个 button，
-          把复制按钮嵌进去就是 button 套 button——HTML 不允许，浏览器会把
+          把复制按钮嵌进去就是 button 套 button，HTML 不允许，浏览器会把
           内层拆出去，DOM 结构和读屏软件看到的顺序都会和写的不一样。 */}
       <div className="flex items-center">
         <button

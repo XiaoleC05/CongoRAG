@@ -61,7 +61,7 @@ type KBRepo interface {
 // 【为什么是 knowledge 声明、pdfparse 实现】依赖方向要从业务包指向
 // 装配根：knowledge 不知道 PDF 是 Python 解析的还是 Go 解析的，只声明
 // "我需要一个能返回页码/坐标/章节的东西"。pdfparse.Client 的方法签名
-// 与本接口逐字相同，装配根直接把实例 SetPDFParser 进去——两边零 import 边。
+// 与本接口逐字相同，装配根直接把实例 SetPDFParser 进去，两边零 import 边。
 //
 // 返回 pageCount/parser 是为了落库：page_count 给前端显示"15 页"，
 // parser 记录"这批块是谁解析的"（换解析器导致引用变化时便于排查）。
@@ -81,7 +81,7 @@ type DocumentFingerprint struct {
 
 // DocRepo 是文档的存取接口。
 //
-// 名字必须是 DocRepo，不能叫 Repo——同一个包里已经有 KBRepo，
+// 名字必须是 DocRepo，不能叫 Repo，同一个包里已经有 KBRepo，
 // §5.3 的 Usecase 同时持有它们，两个接口各自一个名字才不会混。
 type DocRepo interface {
 	Insert(ctx context.Context, q platform.Querier, d *Document) error
@@ -122,7 +122,7 @@ type DocRepo interface {
 	// ListOutline 返回文档的章节大纲：heading 分块按页码与出现顺序排列，
 	// Level 来自 section_path 的层级深度（见 domain.OutlineEntry）。
 	//
-	// 文档不存在（没有任何分块）时返回空切片而不是 ErrNotFound——"空大纲"
+	// 文档不存在（没有任何分块）时返回空切片而不是 ErrNotFound，"空大纲"
 	// 和"没有这个文档"在这里不可区分，调用方会先 ByID 校验文档存在。
 	ListOutline(ctx context.Context, q platform.Querier, id uuid.UUID) ([]domain.OutlineEntry, error)
 
@@ -136,14 +136,14 @@ type DocRepo interface {
 	// 【cur 为 nil 表示第一页】limit 由调用方（usecase）校验过区间。
 	//
 	// 返回值里的 bool 是 hasMore：还有没有下一页。它是**多取一条**得来的，
-	// 不是 COUNT(*)——见实现里的注释。
+	// 不是 COUNT(*)，见实现里的注释。
 	//
 	// 【两个并列键缺一不可】同一毫秒创建的两行 created_at 相同，只按时间
 	// 翻页会稳定地多出或漏掉一行。id 作为第二排序键让它成为严格全序。
 	ListByKnowledgeBase(ctx context.Context, q platform.Querier, kbID uuid.UUID, cur *platform.ListCursor, limit int) ([]*Document, bool, error)
 
 	// Delete 删除单个文档，返回它的 storage_key（调用方用它异步清理磁盘）。
-	// 找不到时返回 platform.ErrNotFound——和 DeleteByKnowledgeBase 不同，
+	// 找不到时返回 platform.ErrNotFound，和 DeleteByKnowledgeBase 不同，
 	// 那个方法删的是"一批，可能是零个"，天然幂等；这里删的是"一个具体的东西"，
 	// 客户端指名删一个不存在的文档，报错比默默当成功更诚实。
 	Delete(ctx context.Context, q platform.Querier, id uuid.UUID) (storageKey string, err error)
@@ -152,7 +152,7 @@ type DocRepo interface {
 	// storage_key 列表，调用方（Usecase.Delete）用它们去异步清理磁盘文件。
 	//
 	// 【故意不依赖 ON DELETE CASCADE】级联删除会删掉数据库里的行，但不会
-	// 告诉调用方"删了哪些 storage_key"——而磁盘文件的清理恰恰需要这份名单。
+	// 告诉调用方"删了哪些 storage_key"，而磁盘文件的清理恰恰需要这份名单。
 	// 所以这里用显式 DELETE ... RETURNING，级联删除仍然存在（保护
 	// document_chunks），只是不再是清理磁盘的唯一依据。
 	DeleteByKnowledgeBase(ctx context.Context, q platform.Querier, kbID uuid.UUID) ([]string, error)
@@ -162,7 +162,7 @@ type DocRepo interface {
 	//
 	// 【这是对方案里 OrphanCandidates 签名的修正】原始签名
 	// `OrphanCandidates(ctx, q, before time.Time) ([]string, error)` 只靠
-	// 一个时间参数、不接触文件系统，无法回答"磁盘上哪些文件没人认领"——
+	// 一个时间参数、不接触文件系统，无法回答"磁盘上哪些文件没人认领"，
 	// 这个问题的答案必须同时看"磁盘上有什么"（FileStore.List）和
 	// "数据库认领了什么"，任何单独一侧都给不出来。真正的对账逻辑挪到
 	// Usecase.StartReconciler 里做（见 usecase.go），这个方法只负责
@@ -176,7 +176,7 @@ type DocRepo interface {
 	// 这里要同时覆盖 ready / failed / processing 三种。
 	//
 	// 【这三个方法必须是无分页的全量语义】将来给列表查询加 limit/offset 时，
-	// 绝不能把它们改成复用带分页的列表方法——重建一个 500 份文档的库却只
+	// 绝不能把它们改成复用带分页的列表方法，重建一个 500 份文档的库却只
 	// 排了 20 份，而且不报错，是这条路径上最像"看起来成功了"的缺陷。
 
 	// MarkForReindex 把一份文档标回 queued，供单文档重建用。
@@ -189,7 +189,7 @@ type DocRepo interface {
 	MarkKnowledgeBaseForReindex(ctx context.Context, q platform.Querier, kbID uuid.UUID) ([]uuid.UUID, error)
 
 	// MarkAllForReindex 把所有可重建的文档标回 queued，返回它们的 id。
-	// 换 embedding 模型时用它——那件事影响的是全库，不只是某一个知识库。
+	// 换 embedding 模型时用它，那件事影响的是全库，不只是某一个知识库。
 	MarkAllForReindex(ctx context.Context, q platform.Querier) ([]uuid.UUID, error)
 }
 
@@ -226,7 +226,7 @@ type FileStore interface {
 	// 但删除本身也可能失败（句柄还没关、被杀毒软件占着），那条路径返回的
 	// 路径是空串，调用方拿不到文件名、也就没法补一刀。而 tmp/ 对
 	// FileStore.List 是不可见的（它只扫 rootDir 顶层），孤儿对账因此看不见
-	// 这些文件——没有这个口子的话它们只增不减，谁也观察不到。
+	// 这些文件，没有这个口子的话它们只增不减，谁也观察不到。
 	SweepTemp(ctx context.Context, olderThan time.Time) error
 }
 
@@ -236,7 +236,7 @@ type FileInfo struct {
 	ModTime    time.Time
 }
 
-// Enqueuer 是 River 的窄接口，让 knowledge 不需要 import river——
+// Enqueuer 是 River 的窄接口，让 knowledge 不需要 import river，
 // 只声明"我需要能把一个文档 ID 塞进处理队列"这一个能力。
 type Enqueuer interface {
 	EnqueueProcessing(ctx context.Context, q platform.Querier, documentID uuid.UUID) error
@@ -250,7 +250,7 @@ type Enqueuer interface {
 }
 
 // ChunkIndexer 是【规则 A】的例子：knowledge 声明它需要什么，
-// retrieval.Usecase 实现它——knowledge 因此不需要 import llm
+// retrieval.Usecase 实现它，knowledge 因此不需要 import llm
 // （embed 和落库都在 retrieval，见代码架构设计 §2.1 的警告）。
 //
 // 【为什么拆成 EmbedChunks / ReplaceChunks 两个方法（issue #97）】
@@ -259,13 +259,13 @@ type Enqueuer interface {
 // 的 Timeout），ReplaceChunks 只在数据库里先删后插。
 //
 // 合成一个方法的话，调用方只有两种选择，而两种都错：
-//   - 把整段网络往返包进 InTx：事务握着连接池的一个连接等 HTTP——worker
+//   - 把整段网络往返包进 InTx：事务握着连接池的一个连接等 HTTP，worker
 //     的 MaxWorkers 是 10，连接池没配 pool_max_conns（pgx 默认
 //     max(4, NumCPU)），几个并发文档任务就能把池攥干，把同一队列里的文件
 //     清理、周期维护任务一起堵死。项目把"事务里不要做慢速网络调用"写死在
 //     internal/llm/usecase.go 和 internal/platform/db.go，Bootstrap 遵守了它。
 //   - 完全不开事务：DELETE 与 INSERT 之间失败会留下"旧分块删了、新的没插上"
-//     的中间态，而文档停在 processing——检索一条都命中不到它，直到下一次
+//     的中间态，而文档停在 processing，检索一条都命中不到它，直到下一次
 //     成功索引才恢复。
 //
 // 拆开之后调用方两头都要：EmbedChunks 在事务外，ReplaceChunks 与"状态置
@@ -273,7 +273,7 @@ type Enqueuer interface {
 //
 // 因此两个方法的 q 语义不同，这也是 port 里唯一一处因方法而异的约定：
 //   - EmbedChunks 的 q 必须是**连接池**，不能是事务（它要发网络请求）；
-//   - ReplaceChunks 的 q 可以是事务——"删了旧分块但没插上新的"不留库，
+//   - ReplaceChunks 的 q 可以是事务，"删了旧分块但没插上新的"不留库，
 //     正是靠调用方把事务传进来实现的；repo 自己不 Committer 任何东西。
 //
 // DeleteByDocument 不碰网络，跟着 ReplaceChunks 的约定走（可以传事务）。
@@ -283,7 +283,7 @@ type ChunkIndexer interface {
 	// 的人类可读模型名，vecs 与 chunks 按下标一一对应。
 	//
 	// 零个分块时返回 (nil, "", nil)：空文档没有要 embed 的东西，也不该
-	// 因为"还没配 embedding 模型"而失败——调用方仍然要清掉它的旧分块。
+	// 因为"还没配 embedding 模型"而失败，调用方仍然要清掉它的旧分块。
 	EmbedChunks(ctx context.Context, q platform.Querier, docID uuid.UUID, chunks []domain.Chunk) (vecs [][]float32, model string, err error)
 
 	// ReplaceChunks 把文档上一次的分块换成本次的：先删后插。只有这一半
@@ -305,7 +305,7 @@ type ChunkIndexer interface {
 //
 // 【为什么是 Schedule 不是 Remove】删知识库时，磁盘清理必须在事务外
 // （文件系统不支持回滚，见代码架构设计 §8.3），而且不该阻塞住那次
-// HTTP 请求——用户点"删除"不该等磁盘 I/O。Schedule 把 storageKeys 交给
+// HTTP 请求，用户点"删除"不该等磁盘 I/O。Schedule 把 storageKeys 交给
 // 异步任务，方法本身立刻返回。
 type FileCleaner interface {
 	Schedule(storageKeys []string)

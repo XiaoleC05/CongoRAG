@@ -67,11 +67,11 @@ type RateLimitConfig struct {
 // RateLimiter 是两档令牌桶的持有者。
 //
 // 【两档是独立的桶，不是同一桶的两把尺】expensive 请求只看 expensive 桶，
-// 不额外消耗 general 令牌——否则一次对话会同时扣两档，limits 之间会
+// 不额外消耗 general 令牌，否则一次对话会同时扣两档，limits 之间会
 // 互相污染，"general 240、expensive 30"就不再是各自承诺的数字。
 //
 // 【为什么 general 档关闭时 expensive 请求回落 general】两档都关=不限流；
-// 只开 general 时，expensive 端点仍然应该受 general 保护——那是它唯一
+// 只开 general 时，expensive 端点仍然应该受 general 保护，那是它唯一
 // 剩下的防线。反过来 general 开着、expensive 关着，是最容易出现的配置
 // （只调 LLM 额度），这时昂贵端点不该变成完全裸奔。
 type RateLimiter struct {
@@ -102,7 +102,7 @@ func newRateLimiter(cfg RateLimitConfig, now func() time.Time) (*RateLimiter, er
 //
 // 【只限 /api/ 前缀】页面资源（/assets/*.js、index.html）与前端路由的
 // 请求不算：一次页面加载会并发取几十个静态文件，而 /readyz 这类探针
-// 每几秒一次——把它们算进 general 会让"打开页面"本身就把额度打满，
+// 每几秒一次，把它们算进 general 会让"打开页面"本身就把额度打满，
 // 真正的防线（接口滥用）反而失去意义。静态资源的成本是磁盘读，
 // 本地单机场景没有保护价值。
 //
@@ -137,7 +137,7 @@ func RateLimit(rl *RateLimiter) gin.HandlerFunc {
 		}
 
 		// Retry-After 是整秒（RFC 9110 的 delta-seconds 形式）；
-		// 令牌桶算出来的等待通常带小数，向上取整——向下取整会让客户端
+		// 令牌桶算出来的等待通常带小数，向上取整，向下取整会让客户端
 		// 在恢复前一瞬间重试、再吃一次 429。
 		seconds := int(math.Ceil(retryAfter.Seconds()))
 		if seconds < 1 {
@@ -195,7 +195,7 @@ var expensiveRoutes = map[string]struct{}{
 // 【为什么要看 FullPath 而不是 URL.Path】实际 URL 里 id 是具体的 uuid，
 // 模板匹配表不能按实际路径查；gin 在进入中间件之前已经完成路由匹配，
 // c.FullPath() 拿到的就是路由模板。对 404（NoRoute）它返回空串，落回
-// general 档——不存在的端点没有"昂贵"属性。
+// general 档，不存在的端点没有"昂贵"属性。
 func isExpensiveRequest(method, fullPath string) bool {
 	if method != http.MethodPost {
 		return false
@@ -212,7 +212,7 @@ func isExpensiveRequest(method, fullPath string) bool {
 // 场景），这时才看 XFF 的第一跳。
 //
 // 【第一跳指的是最左边那个】按 RFC 7239/事实标准，代理把原始客户端 IP
-// 追加在最左边？——不，事实标准是追加在右边、原始客户端在最左边。
+// 追加在最左边？，不，事实标准是追加在右边、原始客户端在最左边。
 // 因此 nginx 必须用覆盖式配置（proxy_set_header X-Forwarded-For
 // $remote_addr）而不是追加式（$proxy_add_x_forwarded_for）：追加式下
 // 最左边是客户端自己可以伪造的值，攻击者轮换伪造值即可绕过限流。
@@ -305,7 +305,7 @@ func newTokenBuckets(name string, perMinute, burst int, now func() time.Time) (*
 
 // allow 尝试从 key 的桶里取一个令牌。
 //
-// 返回 (是否放行, 建议等待时长)。被拒绝时不扣令牌——拒绝本身不是一次
+// 返回 (是否放行, 建议等待时长)。被拒绝时不扣令牌，拒绝本身不是一次
 // 额度消耗；等待时长按"还差多少令牌 / 每秒恢复几个"算出来。
 func (t *tokenBuckets) allow(key string) (bool, time.Duration) {
 	now := t.now()

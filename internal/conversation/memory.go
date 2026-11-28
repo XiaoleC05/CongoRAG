@@ -1,7 +1,7 @@
 // memory.go 实现代码架构设计 §5.6 的长期记忆，和 §6.4 的滚动摘要维护。
 //
 // 【为什么摘要维护和长期记忆放在同一个文件】两者都是"从历史对话里提炼
-// 出更紧凑的表示,定期跑,不是每轮同步"这同一类工作——开发文档 §6.4:
+// 出更紧凑的表示,定期跑,不是每轮同步"这同一类工作，开发文档 §6.4:
 // "长期记忆的读写时机要显式设计:何时抽取偏好落库(推荐每 N 轮由 worker
 // 跑,不是每轮同步)……Summary 管刚才聊了什么,Memory 管这个用户长期的
 // 偏好"。两者分工不同,但触发时机、运行方式(周期任务)是同一套机制,
@@ -27,12 +27,12 @@ import (
 // 统一使用的 scope 值。
 //
 // 【为什么只有一个 scope】方案的部署边界是本地单机应用,没有多用户预期
-// （开发文档 §1）——scope 这一列因此现在只用来做"这一类记忆"的分类,
+// （开发文档 §1），scope 这一列因此现在只用来做"这一类记忆"的分类,
 // 不是"哪个用户"的分类。多用户/多租户场景出现之前,不提前设计一个
 // 用不上的 scope 划分方案。
 const defaultMemoryScope = "user_preference"
 
-// memoryTopK 是 RetrieveMemory 每次检索取的条数上限——和
+// memoryTopK 是 RetrieveMemory 每次检索取的条数上限，和
 // retrieval.defaultTopK 同样的量级、同样的理由:长期记忆是个性化增强,
 // 不是回答问题的直接证据,不需要取很多条。
 const memoryTopK = 3
@@ -41,7 +41,7 @@ const memoryTopK = 3
 // 自上次摘要覆盖到的位置之后,新增了这么多条消息才触发一次压缩。
 //
 // 【为什么不是"每轮同步压"】开发文档 §6.4 明确推荐"每 N 轮由 worker 跑,
-// 不是每轮同步"——理由是压缩本身要调一次 LLM,同步做会拖慢每一次
+// 不是每轮同步"，理由是压缩本身要调一次 LLM,同步做会拖慢每一次
 // Send 的响应时间,而摘要这件事本身不需要绝对实时(差几轮不影响可用性,
 // ctxmgr 的预算阶梯在摘要滞后的情况下,只是把还没被摘要吸收的历史
 // 也当作 RecentMessages 一起塞进可压缩区,不会丢信息)。
@@ -55,12 +55,12 @@ const summaryMaintenanceInterval = 5 * time.Minute
 // 【为什么和摘要维护是两个独立周期,不合并成一次扫描】二者的触发门槛
 // 不同(summaryTriggerMessages vs preferenceExtractionMessages)、失败
 // 互相独立(摘要压缩失败不该连累偏好抽取,反之亦然)、未来各自的运行
-// 频率可能需要单独调整——合并成一次扫描省下的只是 ListConversationIDs
+// 频率可能需要单独调整，合并成一次扫描省下的只是 ListConversationIDs
 // 这一次查询,不值得为此让两件独立的事互相耦合。
 const preferenceExtractionInterval = 10 * time.Minute
 
 // preferenceExtractionMessages 是 ExtractPreferences 判断"要不要抽取"的
-// 门槛,和 summaryTriggerMessages 同样的道理但独立计数——偏好抽取比
+// 门槛,和 summaryTriggerMessages 同样的道理但独立计数，偏好抽取比
 // 摘要压缩更"贵"(需要 LLM 判断"这段话有没有透露长期偏好",不是单纯
 // 压缩文本),门槛设得更高,减少不必要的 LLM 调用。
 const preferenceExtractionMessages = 40
@@ -69,7 +69,7 @@ const preferenceExtractionMessages = 40
 //
 // 【为什么和偏好抽取同一个量级】它平时什么都不做（一条待补的记忆都没有），
 // 而真正有事可做只发生在换 embedding 模型之后。10 分钟意味着换完模型到
-// 记忆重新可用最多等一个 tick——这个延迟对"长期记忆"这种增强能力完全可以接受，
+// 记忆重新可用最多等一个 tick，这个延迟对"长期记忆"这种增强能力完全可以接受，
 // 而更短的间隔会让一条空转的查询每几分钟打一次库。
 const memoryEmbeddingInterval = 10 * time.Minute
 
@@ -85,7 +85,7 @@ const memoryReembedBatch = 256
 // ────────────────────────────────────────────────────────────────
 
 // RetrieveSummary 取一个会话当前的摘要文本和它覆盖到的 sequence_no。
-// 从没压缩过时返回 ("", 0, nil)——0 让调用方（send）的 RecentMessages
+// 从没压缩过时返回 ("", 0, nil)，0 让调用方（send）的 RecentMessages
 // 查询退化成"取全部历史"，和没有摘要机制之前的行为完全一致。
 func (u *Usecase) RetrieveSummary(ctx context.Context, convID uuid.UUID) (summary string, coveredUntil int64, err error) {
 	s, err := u.repo.GetSummary(ctx, u.db, convID)
@@ -98,7 +98,7 @@ func (u *Usecase) RetrieveSummary(ctx context.Context, convID uuid.UUID) (summar
 	return s.Summary, s.CoveredUntilSequenceNo, nil
 }
 
-// summarizePrompt 复用 ctxmgr.LLMCompressor 同一个思路的独立提示词——
+// summarizePrompt 复用 ctxmgr.LLMCompressor 同一个思路的独立提示词，
 // 【为什么不直接调 ctxmgr.Compressor】那个接口的输入是 []ctxmgr.Item,
 // 输出目标是"压到某个 token 数以内"(服务的是请求路径实时的预算阶梯);
 // 这里的输入是 []*Message,目标是"把新消息合并进已有摘要"(服务的是
@@ -113,7 +113,7 @@ const summarizePrompt = "你会看到一份已有的对话摘要（可能为空�
 // 注册的周期任务调用,也可以在测试里直接调用(不需要真的等到周期触发)。
 //
 // 【为什么门槛不够时直接返回 nil,不是报错】"这个会话新消息还不够多,
-// 这一轮不用处理"是正常状态,不是异常——和 knowledge.Usecase 的孤儿对账
+// 这一轮不用处理"是正常状态,不是异常，和 knowledge.Usecase 的孤儿对账
 // job 遇到"没有候选文件"时直接返回 nil 是同一个模式。
 //
 // 【这条路自己取数，周期任务那条路不】周期任务已经用一条 JOIN 把判据和
@@ -137,7 +137,7 @@ func (u *Usecase) MaintainSummary(ctx context.Context, convID uuid.UUID) error {
 //
 // 【为什么要把取数拆出去】MaintainSummary 原来在这一段里把
 // RetrieveSummary 调了两次（第一次只为拿 coveredUntil 就把正文丢掉，
-// 第二条在水位线判断之后再查一遍同样的行）——同一次调用里对同一行发两条
+// 第二条在水位线判断之后再查一遍同样的行），同一次调用里对同一行发两条
 // SQL。把已经取到的 priorSummary 传进来，那一对重复查询就没有了；
 // 周期任务那条路还能顺便把它并进候选集的 JOIN 里（issue #118）。
 func (u *Usecase) maintainSummaryWith(ctx context.Context, convID uuid.UUID, priorSummary string, coveredUntil, latest int64) error {
@@ -147,7 +147,7 @@ func (u *Usecase) maintainSummaryWith(ctx context.Context, convID uuid.UUID, pri
 		return nil
 	}
 
-	// 一次最多处理 summaryTriggerMessages 条——和第 5.6 节的
+	// 一次最多处理 summaryTriggerMessages 条，和第 5.6 节的
 	// MessagesAfter 文档注释解释的一致:一轮处理不完时,下一轮周期任务
 	// 会接着从新的 covered_until_sequence_no 继续,不会遗漏。
 	msgs, err := u.repo.MessagesAfter(ctx, u.db, convID, coveredUntil, summaryTriggerMessages)
@@ -157,13 +157,13 @@ func (u *Usecase) maintainSummaryWith(ctx context.Context, convID uuid.UUID, pri
 
 	// 截到"最后一条已定稿的消息"为止：批次尾部可能还是生成中的行，
 	// 而水位线一旦跨过它，生成结束后才写进去的正文就既不在摘要里、
-	// 又被 RecentMessages（sequence_no > covered_until）排除——这条已完成
+	// 又被 RecentMessages（sequence_no > covered_until）排除，这条已完成
 	// 的回答从此对模型永久不可见，无错误、无日志、无重试。
 	//
 	// 【为什么在这里截断，而不是给 MessagesAfter 加 status 断言】客户端
 	// 断开或上游中途报错时留下的 failed 行是助手已经生成的正文（客户端
 	// 不会再补写完成态），按状态整批过滤会把它从摘要里也删掉，而水位线
-	// 照样越过它——等于换个触发方式制造同一个 bug。截断只丢掉尾部尚未
+	// 照样越过它，等于换个触发方式制造同一个 bug。截断只丢掉尾部尚未
 	// 定稿的行，夹在中间那些已经冻结的行照常被吸收；被截掉的行留在
 	// 水位线之后，下一次触发时会被正常吸收，不是丢弃。
 	lastCompleted := -1
@@ -177,7 +177,7 @@ func (u *Usecase) maintainSummaryWith(ctx context.Context, convID uuid.UUID, pri
 	}
 	msgs = msgs[:lastCompleted+1]
 
-	// 【priorSummary 是参数带进来的】这里原来自己再查一次 GetSummary——
+	// 【priorSummary 是参数带进来的】这里原来自己再查一次 GetSummary，
 	// 同一次调用里对同一行发的第二条 SQL（issue #118）。
 	chatModelID, err := u.registry.ActiveModelID(ctx, llm.KindChat)
 	if err != nil {
@@ -209,7 +209,7 @@ func (u *Usecase) maintainSummaryWith(ctx context.Context, convID uuid.UUID, pri
 	}
 
 	// 空 completion 当作失败，不能落库：summary 列是 text NOT NULL，空串
-	// 满足约束，写进去就是一次"成功的"整体替换——旧摘要被空串覆盖、水位线
+	// 满足约束，写进去就是一次"成功的"整体替换，旧摘要被空串覆盖、水位线
 	// 照常前移，被它覆盖的那段历史从此既不在摘要里也不在 RecentMessages
 	// 里，而旧摘要的文本已经找不回来。返回 error 让 maintainAllSummaries
 	// 记下这一轮失败，摘要与水位线都保持原样，下一个 tick 再试（和
@@ -219,7 +219,7 @@ func (u *Usecase) maintainSummaryWith(ctx context.Context, convID uuid.UUID, pri
 		return fmt.Errorf("chat model returned an empty summary for conversation %s: %w", convID, platform.ErrUpstream)
 	}
 
-	// 水位线取自"真正被吸收进摘要的最后一条"——上面的截断保证了它是一条
+	// 水位线取自"真正被吸收进摘要的最后一条"，上面的截断保证了它是一条
 	// 已定稿的消息，不是批次返回的最后一行。
 	newCoveredUntil := msgs[len(msgs)-1].SequenceNo
 	if err := u.repo.UpsertSummary(ctx, u.db, &Summary{
@@ -265,7 +265,7 @@ func (u *Usecase) RetrieveMemory(ctx context.Context, req domain.MemoryRequest) 
 	return memories, nil
 }
 
-// extractPrompt 要求模型只在真的看到长期偏好/事实时才输出内容——
+// extractPrompt 要求模型只在真的看到长期偏好/事实时才输出内容，
 // 大多数对话轮次里用户不会说任何值得长期记住的话,模型必须能识别
 // "这一批消息里什么都不用记"这种情况,而不是每次都硬造一条记忆出来。
 const extractPrompt = "分析下面这批对话消息，找出用户明确表达的、值得长期记住的偏好或事实" +
@@ -274,7 +274,7 @@ const extractPrompt = "分析下面这批对话消息，找出用户明确表达
 	"如果这批消息里没有任何值得长期记住的内容，输出一个空字符串，不要编造。"
 
 // ExtractPreferences 从最近一批消息里抽取长期偏好,写入 memories 表。
-// 输入是 []llm.Message（线路类型,不是 []Message）——和技术方案 §5.6
+// 输入是 []llm.Message（线路类型,不是 []Message），和技术方案 §5.6
 // 定义的签名一致:调用方只需要文本内容,不需要数据库那些字段。
 func (u *Usecase) ExtractPreferences(ctx context.Context, convID uuid.UUID, recent []llm.Message) ([]domain.Memory, error) {
 	if len(recent) == 0 {
@@ -349,17 +349,17 @@ func (u *Usecase) ExtractPreferences(ctx context.Context, convID uuid.UUID, rece
 // （issue #39）。
 //
 // 【它为什么存在】换 embedding 模型时，memories.embedding 会被 api 的切换
-// 事务清空——那一步是必需的（不同模型的向量空间不通用，留着它们检索会返回
+// 事务清空，那一步是必需的（不同模型的向量空间不通用，留着它们检索会返回
 // 语义上错误的结果）。但 memories 不能像文档那样在同一个事务里重新排队：
 // 它的向量由这条周期任务产生，重建的成本与时机和文档不同，而且它只有一张
 // 表、不需要 River 那种按份重试的粒度。
 //
 // 【一次一批，不是一次全量】见 memoryReembedBatch 的注释。剩下的留给下一次
-// tick，不会永久遗漏——ListNeedingEmbedding 的判据是"当前状态"，处理过的
+// tick，不会永久遗漏，ListNeedingEmbedding 的判据是"当前状态"，处理过的
 // 行自动不再入选。
 //
 // 【没有 embedding 模型时安静返回】引导还没做、或者用户清空了配置，这都不该
-// 被记成周期任务失败——那会刷满日志而没有任何可操作的信息。
+// 被记成周期任务失败，那会刷满日志而没有任何可操作的信息。
 func (u *Usecase) reembedAllMemories(ctx context.Context) error {
 	model, err := u.activeEmbeddingModel(ctx, u.db)
 	if err != nil {
@@ -378,7 +378,7 @@ func (u *Usecase) reembedAllMemories(ctx context.Context) error {
 	}
 
 	// 和本文件其余周期任务同一个取舍：ctx 被取消（关停、任务超时）时
-	// 当成失败上报，而不是静默记成 completed——否则一轮被截断的重建
+	// 当成失败上报，而不是静默记成 completed，否则一轮被截断的重建
 	// 看起来就像"做完了，只是没东西可做"。
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("memory reindex interrupted before embedding (context done): %w", err)
@@ -410,7 +410,7 @@ func (u *Usecase) reembedAllMemories(ctx context.Context) error {
 	return nil
 }
 
-// activeEmbeddingModel 找出当前配置的 embedding 模型——和
+// activeEmbeddingModel 找出当前配置的 embedding 模型，和
 // retrieval.Usecase.activeEmbeddingModel 是同一段逻辑的独立副本,不是
 // 共用一个函数:两个包不允许互相依赖对方的私有实现细节(依赖图规则),
 // "当前是哪个模型"这条判据本身的定义处仍然只有 llm.LatestByKind 一份。
@@ -432,13 +432,13 @@ func (u *Usecase) activeEmbeddingModel(ctx context.Context, q platform.Querier) 
 
 // StartMemoryMaintenance 注册本包全部的周期任务：摘要滚动压缩、长期偏好
 // 抽取、记忆向量补算（#39）、事件表剪枝（#98）。worker 进程启动时调用
-// 一次——和 knowledge.Usecase.StartReconciler 同样的模式
+// 一次，和 knowledge.Usecase.StartReconciler 同样的模式
 // (platform.PeriodicScheduler,不认识 River 的存在)。
 //
 // 【事件剪枝为什么挂在这个函数里而不是单开一个入口】装配根
 // （apps/worker/internal/app/app.go）只调这一个方法，单开一个
 // StartEventRetention 的话得同时改装配根，而那个改动不在本次范围内；
-// 这四个任务也确实是同一类东西——本包拥有的、后台按固定间隔跑的清理/
+// 这四个任务也确实是同一类东西，本包拥有的、后台按固定间隔跑的清理/
 // 维护工作，注册点放在一起，漏注册一个的可能性最小。
 func (u *Usecase) StartMemoryMaintenance(ctx context.Context, sched platform.PeriodicScheduler) {
 	sched.RegisterPeriodic("conversation-summary", summaryMaintenanceInterval, func(ctx context.Context) error {
@@ -449,7 +449,7 @@ func (u *Usecase) StartMemoryMaintenance(ctx context.Context, sched platform.Per
 	})
 	// 【换 embedding 模型之后 memories 的自愈路径（issue #39）】
 	// 清空在 api 的切换事务里完成（与 document_chunks 共用同一段 SQL），
-	// 重建在这里。两个进程之间不需要协调——api 只负责"把不属于新模型的
+	// 重建在这里。两个进程之间不需要协调，api 只负责"把不属于新模型的
 	// 向量清掉"，worker 的下一次 tick 会发现它们需要重算。
 	sched.RegisterPeriodic("conversation-memory-embeddings", memoryEmbeddingInterval, func(ctx context.Context) error {
 		return u.reembedAllMemories(ctx)
@@ -463,12 +463,12 @@ func (u *Usecase) StartMemoryMaintenance(ctx context.Context, sched platform.Per
 // maintainAllSummaries 处理所有「摘要该更新」的会话。
 //
 // 【单个会话失败不该拖垮整轮】和 asyncFileCleaner.Schedule 里"删不掉
-// 只是浪费一点磁盘空间,不是数据错误"同样的取舍——一个会话的摘要这一轮
+// 只是浪费一点磁盘空间,不是数据错误"同样的取舍，一个会话的摘要这一轮
 // 没更新成功(比如正好那个会话的 chat 模型调用超时),不该导致其它
 // 会话这一轮也不被处理,下一轮还会再试。
 //
 // 【候选集是查出来的，不是遍历出来的（issue #118）】原来的做法是拿全部
-// 会话 id、再对每个会话各发 2~3 条 SQL——N 个会话就是 2N~3N 次往返，
+// 会话 id、再对每个会话各发 2~3 条 SQL，N 个会话就是 2N~3N 次往返，
 // 空闲也照跑。现在一条 JOIN 把「哪些会话需要处理」和「处理它需要的三个
 // 输入」一次拿回来（Repo.SummaryMaintenanceCandidates），往返次数只与
 // 需要处理的会话数有关。
@@ -485,7 +485,7 @@ func (u *Usecase) maintainAllSummaries(ctx context.Context) error {
 	}
 	// 单个会话失败可以容忍,ctx 被取消不行:那说明这一轮是被 job 超时
 	// 截断的,排在后面的会话根本轮不到。返回 ctx.Err() 让 River 把这次
-	// job 记为失败/重试——一直 return nil 的话,被截断的一轮和完整跑完的
+	// job 记为失败/重试，一直 return nil 的话,被截断的一轮和完整跑完的
 	// 一轮在 river_job 里都是 completed,长期记忆的构建被静默饿死。
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("summary maintenance interrupted (context done): %w", err)
@@ -498,19 +498,19 @@ func (u *Usecase) maintainAllSummaries(ctx context.Context) error {
 //
 // 【门槛判断为什么在这里,不在 ExtractPreferences 内部】ExtractPreferences
 // 的签名（技术方案 §5.6）接收的是调用方已经选好的 []llm.Message,它不
-// 认识"这个会话上一次抽取到哪条为止"这个进度概念——那个进度追踪是
+// 认识"这个会话上一次抽取到哪条为止"这个进度概念，那个进度追踪是
 // 周期任务自己的调度逻辑,和"给一批消息抽偏好"这个纯操作分开职责。
 // 这里复用 conversation_summaries 表的 covered_until_sequence_no 语义
 // 不合适(那张表是给 Summary 用的),所以这里用 LatestSequenceNo 和一个
 // 更粗的门槛（preferenceExtractionMessages）做近似判断,不追求精确的
-// "只抽取没抽取过的那一段"——重复抽取到同一条已经提过的偏好，后果只是
+// "只抽取没抽取过的那一段"，重复抽取到同一条已经提过的偏好，后果只是
 // memories 表里出现内容相近的两行，不是错误，下一步的手动去重/合并
 // 留给 M5 的运维工具做,不在这一轮的范围内。
 //
 // 【门槛由一次查询判定（issue #118）】见函数体第一段的说明。
 func (u *Usecase) extractAllPreferences(ctx context.Context) error {
 	// 【门槛也在 SQL 里，不再是每会话一条 LatestSequenceNo（issue #118）】
-	// 原来对每个会话先查一次 latest 才判断门槛——门槛恰恰就是这个数，
+	// 原来对每个会话先查一次 latest 才判断门槛，门槛恰恰就是这个数，
 	// 于是"跳过空闲会话"这个动作本身要发 N 条 SQL。
 	ids, err := u.repo.PreferenceExtractionCandidates(ctx, u.db, preferenceExtractionMessages)
 	if err != nil {

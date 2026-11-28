@@ -26,14 +26,14 @@ const citation: DisplayCitation = {
  *
  * 【它防的是什么】触屏上没有 hover 这件事：只有 HoverCard 的话，手指点不动
  * 角标、来源卡片永远打不开（README §15）。这条用例用 click 走的就是手指的
- * 那条路——jsdom 里没有真的触屏，但点击是两种输入共用的终点。
+ * 那条路，jsdom 里没有真的触屏，但点击是两种输入共用的终点。
  */
 describe('引用角标的展开', () => {
   it('触发器是真按钮，点一下展开来源卡片、再点一下收起', async () => {
     render(<CitationBadge index={1} citation={citation} />)
 
     // §14：交互元素必须是真控件。按角色查等于同时钉住了"它是 button、
-    // 而且可访问名是 [1]"——换成可点击的 sup / span 这条会直接红。
+    // 而且可访问名是 [1]"，换成可点击的 sup / span 这条会直接红。
     const trigger = screen.getByRole('button', { name: '[1]' })
 
     // 一开始不展开：卡片里的文件名不该在页面上
@@ -41,7 +41,7 @@ describe('引用角标的展开', () => {
 
     fireEvent.click(trigger)
     expect(await screen.findByText(citation.filename)).toBeTruthy()
-    // 分数与片段也在卡片里——这是"来源卡片"和"一句 tooltip"的区别
+    // 分数与片段也在卡片里，这是"来源卡片"和"一句 tooltip"的区别
     expect(screen.getByText('相似度 87%')).toBeTruthy()
 
     fireEvent.click(trigger)

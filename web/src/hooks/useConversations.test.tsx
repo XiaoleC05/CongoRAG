@@ -16,7 +16,7 @@ type Conversation = Schemas['Conversation']
 /**
  * 请求体的形状按 useCreateConversation 的签名写，不用契约里的 CreateConversationRequest：
  * 契约那一侧 knowledgeBaseId 是 `string | null`（CreateConversationRequest 允许显式传 null），
- * hook 的入参签名收窄成了 `string | undefined`。两者不一致，直接用契约类型会编译不过——
+ * hook 的入参签名收窄成了 `string | undefined`。两者不一致，直接用契约类型会编译不过，
  * 这是 hook 签名与契约的既有差异，不在本文件的改动范围里。
  */
 type CreateConversationInput = { title?: string; knowledgeBaseId?: string }
@@ -42,7 +42,7 @@ function makeWrapper(queryClient: QueryClient) {
 }
 
 /**
- * 【这条不是回归测试】issue #50 说每个写操作都没作废列表缓存——这里连"列表"都不存在：
+ * 【这条不是回归测试】issue #50 说每个写操作都没作废列表缓存，这里连"列表"都不存在：
  * useConversations.ts:8-12 的注释写明这一轮没有 GET /api/v1/conversations，
  * contracts/openapi.yaml 里 /api/v1/conversations 也只声明了 post。
  * 没有 list query 可失效，所以"作废缓存"这件事在这里没有可断言的对象，
@@ -78,7 +78,7 @@ describe('useCreateConversation', () => {
 
     expect(postMock).toHaveBeenCalledWith('/api/v1/conversations', { body: input })
     expect(returned?.id).toBe(savedConversation.id)
-    // 关联的知识库要原样回来——会话页靠它决定发消息时做不做检索增强。
+    // 关联的知识库要原样回来，会话页靠它决定发消息时做不做检索增强。
     expect(returned?.knowledgeBaseId).toBe(KB_ID)
   })
 })

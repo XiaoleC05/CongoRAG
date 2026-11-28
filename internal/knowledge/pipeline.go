@@ -1,7 +1,7 @@
 // pipeline.go 是文档处理管道里属于 knowledge 的那一半：parse → chunk。
 //
 // 【为什么 embed 不在这里】代码架构设计 §2.1 明确警告过：knowledge 里没有
-// `llm`，管线在这里被切成两段——knowledge 只做 parse → chunk，产出
+// `llm`，管线在这里被切成两段，knowledge 只做 parse → chunk，产出
 // []domain.Chunk 交给 ChunkIndexer；embed 和落库都在 retrieval（它才有
 // llm.Registry）。这个文件如果调用了任何 embedding API，就等于新加一条
 // `knowledge → llm` 的依赖边，得先改依赖表 + 记 ADR。
@@ -14,9 +14,9 @@ import (
 	"github.com/XiaoleC05/CongoRAG/internal/domain"
 )
 
-// maxChunkChars 是一个分块的目标上限（按字符数，不是字节数——理由同
+// maxChunkChars 是一个分块的目标上限（按字符数，不是字节数，理由同
 // usecase.go 的 maxNameLen：中文一个字三字节，按字节算的话上限会随语言
-// 变化）。这是 M1 起步的粗粒度切分，不是最终的切分策略——技术方案 §4.1
+// 变化）。这是 M1 起步的粗粒度切分，不是最终的切分策略，技术方案 §4.1
 // 把"Chunk 切分策略：按文档类型选择"列为策略模式的应用位置，MD/TXT 之外的
 // 格式、更聪明的切分算法（按标题分层、语义边界）留给之后需要时再加，
 // 现在只做"够用、可预测"的版本：按空行分段，贪心地把段落装进不超过
@@ -25,11 +25,11 @@ const maxChunkChars = 1200
 
 // parseAndChunk 把原始文档内容切成若干个 domain.Chunk。
 //
-// 【MD/TXT 起步】两种格式都当纯文本处理——不解析 Markdown 的标题/列表
+// 【MD/TXT 起步】两种格式都当纯文本处理，不解析 Markdown 的标题/列表
 // 结构，只按空行分段。技术方案附录 A 把"更深入的文档解析"列为故意不做
 // 的事，M1 的验收只要求"文档上传落盘 + 入队链路可用"，不要求解析质量。
 //
-// 返回的 Chunk 只填 Content 一个字段——ID/DocumentID/Score 由调用方
+// 返回的 Chunk 只填 Content 一个字段，ID/DocumentID/Score 由调用方
 // （retrieval.Usecase.ReplaceChunks）在落库时补上，这里不需要知道
 // 文档是哪一个、也不需要关心相关性分数（那是检索时才有意义的字段）。
 func parseAndChunk(content []byte) []domain.Chunk {
@@ -79,7 +79,7 @@ func parseAndChunk(content []byte) []domain.Chunk {
 }
 
 // normalizeNewlines 把 Windows 的 \r\n 和旧 Mac 的 \r 都统一成 \n，
-// 否则"空行分段"这条规则在不同换行风格的文件上会得到不同结果——
+// 否则"空行分段"这条规则在不同换行风格的文件上会得到不同结果，
 // 同一份内容因为保存时用的编辑器不同，切出来的分块数量都会不一样。
 func normalizeNewlines(s string) string {
 	s = strings.ReplaceAll(s, "\r\n", "\n")
@@ -112,7 +112,7 @@ func splitParagraphs(text string) []string {
 	return paragraphs
 }
 
-// hardSplit 把一个超长段落按 maxChars（rune 数）切成若干块，不管语义边界——
+// hardSplit 把一个超长段落按 maxChars（rune 数）切成若干块，不管语义边界，
 // 这是"总要有个不失败的兜底"，用户上传一个没有任何空行的超长文件时
 // （比如压缩过的日志、单行 CSV）触发。按 rune 切避免在多字节字符中间
 // 切断，产出无效的 UTF-8。

@@ -13,7 +13,7 @@ function useTwoThemes() {
 }
 
 describe('useTheme', () => {
-  // readTheme 读的是 <html> 上的类名，不是任何模块内状态——
+  // readTheme 读的是 <html> 上的类名，不是任何模块内状态，
   // 上一个用例留下的 DOM/localStorage 会直接变成下一个用例的初始状态，
   // 所以每个用例前后都要把环境恢复到"index.html 的原样"（深色为默认）。
   beforeEach(() => {
@@ -41,7 +41,7 @@ describe('useTheme', () => {
       result.current.sidebar.toggle()
     })
 
-    // (a) 两个实例都跟着变了——修复前 content.theme 仍然是 'dark'
+    // (a) 两个实例都跟着变了，修复前 content.theme 仍然是 'dark'
     expect(result.current.sidebar.theme).toBe('light')
     expect(result.current.content.theme).toBe('light')
 

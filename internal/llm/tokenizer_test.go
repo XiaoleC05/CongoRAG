@@ -3,7 +3,7 @@ package llm
 import "testing"
 
 // 开发文档 §6.2：token_cost 算错，整个预算阶梯都是错的，所以这三条不是
-// "能跑就行"的冒烟测试——期望值是拿真实字符串喂给官方 Python tiktoken
+// "能跑就行"的冒烟测试，期望值是拿真实字符串喂给官方 Python tiktoken
 // （pip install tiktoken，tiktoken.get_encoding(...).encode(...)）跑出来的
 // token 数，逐条人工核对过，不是估出来的。
 //
@@ -43,7 +43,7 @@ func TestNewTokenizer_UnsupportedType_Errors(t *testing.T) {
 }
 
 // ValidTokenizerTypes 是"保存时就拒绝"的依据（validateBootstrapRequest 用它），
-// newTokenizer 是"消费时拒绝"的依据——两者必须恰好是同一个集合。
+// newTokenizer 是"消费时拒绝"的依据，两者必须恰好是同一个集合。
 // 一旦漂移（例如集合里多了一个 newTokenizer 建不出来的值），坏配置又会
 // 从引导页溜进去，然后每条消息才失败。
 func TestValidTokenizerTypes_MatchesNewTokenizer(t *testing.T) {

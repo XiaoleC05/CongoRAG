@@ -16,7 +16,7 @@ type Props = {
  *
  * 【为什么是一排开关按钮，而不是两个下拉】
  *   1. 取值是固定的几个（状态 5 个、排序 3 个），摊开一共两行就到，
- *      点一次完成；收进下拉要点两次，还要记住"上次选的是哪个"——
+ *      点一次完成；收进下拉要点两次，还要记住"上次选的是哪个"，
  *      工具条上的开关自己就写着当前状态。
  *   2. `aria-pressed` 让读屏软件直接念出"已按下"，不需要用户展开一个下拉
  *      才知道现在是筛着还是没筛。
@@ -25,12 +25,12 @@ type Props = {
  *      `target.hasPointerCapture is not a function`，用例连展开这一步都到不了。
  *      DropdownMenu 能打开，但**一个测试文件里只能打开一次**（`@radix-ui/react-menu`
  *      的模块级状态；换新 root、清空 document.body 都不管用，都实测过）。
- *      工具条上的两个控件如果是下拉，就吃掉了那个唯一的名额——行尾的溢出菜单
+ *      工具条上的两个控件如果是下拉，就吃掉了那个唯一的名额，行尾的溢出菜单
  *      （issue #91 要求必须有的）会变得测不了。换成开关按钮，两边都能测。
  *
  * 【"已加载 N 份"不是装饰】排序与筛选都在客户端做（理由见 useDocuments.ts 的
  * sortAndFilterDocuments），**没翻过的页不参与**。不写这句，用户会把
- * "筛不出来"当成"本来就没有"——而后者正是 issue #92 要求区分开的那个空态。
+ * "筛不出来"当成"本来就没有"，而后者正是 issue #92 要求区分开的那个空态。
  * 右对齐（ml-auto）是为了不和左边的筛选控件抢同一条视线。
  */
 export function DocumentListToolbar({
@@ -61,7 +61,7 @@ export function DocumentListToolbar({
       {/* 【"一键清除筛选"的按钮不在这里】它归"筛完没有结果"那个空态
           （见 KnowledgeBaseDetailPage 的 NoMatchState）。放两处是同一个动作
           两个同名按钮，读屏软件的顺序浏览会撞见两个"清除筛选"，而他并不知道
-          该点哪个。筛着但有结果时，清除就是点回"全部"——那个开关自己写着
+          该点哪个。筛着但有结果时，清除就是点回"全部"，那个开关自己写着
           aria-pressed，也已经说明了现在筛的是什么。 */}
 
       <span className="text-muted-foreground ml-auto text-xs">已加载 {loadedCount} 份</span>
@@ -92,7 +92,7 @@ function ToggleGroup({ label, children }: { label: string; children: React.React
  * 【为什么不用 shadcn 的 Button】Button 是"动作"，这里是"状态"：
  * 需要 aria-pressed 和一套"选中/未选中"的样式，塞进 Button 的 variant 表里
  * 会让那张表同时表达两件事（动作类型 + 选中态）。这正是 §12 说的
- * "层级是标签的事，字号是排版的事"的同一类判断——语义归语义，样式归样式。
+ * "层级是标签的事，字号是排版的事"的同一类判断，语义归语义，样式归样式。
  *
  * 【键盘可聚焦 + 焦点可见】它就是原生 button，Tab 能到；焦点框沿用
  * shadcn 组件那套 ring。**不写 `outline-none`**（§14：可操作元素把默认焦点框

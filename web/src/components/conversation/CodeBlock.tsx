@@ -33,7 +33,7 @@ function hastText(node: HastChild): string {
  * MarkdownContent 里的 highlightPlugin 认得的话再往前塞一个 `hljs`（实测产物：
  * `class="hljs language-ts"`）。所以不能只看第一个类名，要按前缀找。
  * 语言没写、或者不在 MarkdownContent 的 HIGHLIGHT_GRAMMARS 子集里时，
- * 这里返回 undefined——上层照常渲染成无高亮的等宽块，不报错（插件对不在
+ * 这里返回 undefined，上层照常渲染成无高亮的等宽块，不报错（插件对不在
  * 子集里的语言保留原文返回，那条降级路径有 MarkdownContent.test.tsx 钉着）。
  */
 function languageOf(node: HastNode | undefined): string | undefined {
@@ -60,7 +60,7 @@ function languageOf(node: HastNode | undefined): string | undefined {
  * pre 只可能来自代码块，判据是干净的。
  *
  * 【高亮不在这里做】token 的颜色来自 MarkdownContent 的 highlightPlugin 在构建
- * hast 时插进去的 hljs-* 类名，映射表在 src/index.css。组件里因此不出现任何色值——
+ * hast 时插进去的 hljs-* 类名，映射表在 src/index.css。组件里因此不出现任何色值，
  * README §9 的零硬编码色值判据对这一块成立。
  *
  * 【外壳：语言标签 + 复制按钮 + 横向滚动】
@@ -71,7 +71,7 @@ function languageOf(node: HastNode | undefined): string | undefined {
  *     （窄屏的完整响应式策略是 issue #86，但代码块不撑破布局是底线）。
  *
  * 【背景为什么是 bg-background 而不是 bg-muted】气泡本身就是 bg-muted，
- * 代码块再用一层同色等于没有底色，只剩边框——那看起来像"这里还没画完"。
+ * 代码块再用一层同色等于没有底色，只剩边框，那看起来像"这里还没画完"。
  * 用 bg-background 和已有的 ToolCallCard 里那段 `<pre>` 是同一个做法
  * （它在 bg-muted/30 的卡片里也用 bg-background），深浅两个主题下都能
  * 和气泡分开。

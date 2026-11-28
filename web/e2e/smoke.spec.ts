@@ -128,7 +128,7 @@ test.describe('窄屏 smoke（390×844）', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: /论文阅读器：sample\.pdf/ }),
     ).toBeAttached()
-    // canvas 的 aria-label 里带"共 N 页"——N 只有 pdf.js 真的解析完文档才知道。
+    // canvas 的 aria-label 里带"共 N 页"，N 只有 pdf.js 真的解析完文档才知道。
     // 不用"下一页是否可用"当信号：这份 fixture 只有 1 页，下一页本来就该禁用。
     await expect(page.locator('canvas')).toHaveAttribute('aria-label', /PDF 第 1 页，共 1 页/)
     await expectNoHorizontalOverflow(page, '阅读器（窄屏）')
@@ -142,7 +142,7 @@ test.describe('窄屏 smoke（390×844）', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
-    // 窄屏「双语对照」抽屉：这是 R4 修的"假按钮"——点了必须有抽屉。
+    // 窄屏「双语对照」抽屉：这是 R4 修的"假按钮"，点了必须有抽屉。
     await page.getByRole('button', { name: '双语对照' }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await expect(

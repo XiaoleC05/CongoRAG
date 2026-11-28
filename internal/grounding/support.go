@@ -20,7 +20,7 @@ import (
 // 算覆盖率，再用数字一致性和否定极性做否决。它能挡住"引用与句子无关"和
 // "数字/极性被改写"，挡不住同义改写（"召回率提升" vs "召回率上升"会被判
 // 成覆盖率不足，落到 unsupported 而不是 contradicted）。这样取舍的原因是
-// 它不额外调模型、不增加延迟、结果可复现——一个会在每次运行时轻微漂移的
+// 它不额外调模型、不增加延迟、结果可复现，一个会在每次运行时轻微漂移的
 // 判定器没法当闸门用。
 //
 // 【为什么 contradicted 的门槛比 entailed 高】判"被支持"只要覆盖率够；
@@ -32,7 +32,7 @@ const (
 	// entailCoverage 是判定"被支持"的内容词覆盖率下限。
 	//
 	// 0.34 是量出来的经验值：同一件事的复述通常落在 0.35–0.7，借一个编号
-	// 说别的事通常落在 0.05–0.2。中间的灰区一律算 unsupported——把不确定
+	// 说别的事通常落在 0.05–0.2。中间的灰区一律算 unsupported，把不确定
 	// 说成确定比漏判更有害。
 	entailCoverage = 0.34
 	// contradictionCoverage 是判定"被反驳"时要求的最低覆盖率。
@@ -86,7 +86,7 @@ type Support struct {
 	Score float64 `json:"score"`
 }
 
-// AssessSupport 给出汇总。没有带合法引用的句子时 Score 为 0 而不是 1——
+// AssessSupport 给出汇总。没有带合法引用的句子时 Score 为 0 而不是 1，
 // "无从判断"不等于"都对"。
 func AssessSupport(answer string, passages []Passage) Support {
 	details := ExplainSupport(answer, passages)
@@ -241,7 +241,7 @@ var thousands = strings.NewReplacer(",", "", "，", "", "_", "", " ", "")
 //
 // 【为什么不直接看"整段里有没有否定词"】一个分块最多 1200 字，里面出现
 // 一次"不"的概率很高，但那个"不"跟被判断的这句话没关系。整段取布尔值会
-// 让极性检查几乎永远失效。这里只取紧跟在否定词后面的那个二元组——被否定
+// 让极性检查几乎永远失效。这里只取紧跟在否定词后面的那个二元组，被否定
 // 的到底是哪个谓语，这样才说得清。
 var negationRunes = map[rune]struct{}{
 	'不': {}, '没': {}, '无': {}, '未': {}, '非': {}, '禁': {}, '拒': {}, '否': {},
@@ -268,7 +268,7 @@ func negatedBigrams(text string) map[string]struct{} {
 }
 
 // polarityConflict 判断两段文本在同一个谓语上是否一个否定一个不否定。
-// 两边都否定（或都不否定）不算冲突——"不支持 X"和"不能支持 X"是一回事。
+// 两边都否定（或都不否定）不算冲突，"不支持 X"和"不能支持 X"是一回事。
 func polarityConflict(sentence, cited string) bool {
 	sNeg := negatedBigrams(sentence)
 	cNeg := negatedBigrams(cited)
@@ -314,7 +314,7 @@ var asciiStop = map[string]struct{}{
 }
 
 // cjkStopRunes 是中文虚词用字。一个二元组里的两个字都在这里，就把这个
-// 二元组当虚词丢掉——"的是"、"了这"这类组合不携带内容。
+// 二元组当虚词丢掉，"的是"、"了这"这类组合不携带内容。
 var cjkStopRunes = map[rune]struct{}{
 	'的': {}, '了': {}, '和': {}, '与': {}, '及': {}, '或': {}, '在': {},
 	'是': {}, '有': {}, '对': {}, '为': {}, '把': {}, '被': {}, '就': {},
@@ -329,7 +329,7 @@ var cjkStopRunes = map[rune]struct{}{
 
 // contentTokens 把文本切成内容词：英文按单词（长度 ≥ 2 且非虚词），中文按
 // 相邻二元组（全虚词的组合丢掉）。二元组是中文里最少歧义、又不需要分词
-// 词典的切法——单个汉字到处都是，整句又太粗。
+// 词典的切法，单个汉字到处都是，整句又太粗。
 func contentTokens(text string) []string {
 	lower := strings.ToLower(text)
 	var out []string

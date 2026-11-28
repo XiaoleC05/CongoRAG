@@ -4,7 +4,7 @@ type ProviderWithModels = Schemas['ProviderWithModels']
 type ModelSummary = Schemas['ModelSummary']
 
 /**
- * 找出「当前生效的 chat 模型」——前端版本的 internal/llm/model.go 的
+ * 找出「当前生效的 chat 模型」，前端版本的 internal/llm/model.go 的
  * LatestByKind。
  *
  * 【为什么前端要自己算一遍】`GET /providers` 只回显每个 provider 挂着的
@@ -13,7 +13,7 @@ type ModelSummary = Schemas['ModelSummary']
  *
  * 【两边必须一起改】后端哪天把判据改成显式的 selected 标记
  * （internal/llm/model.go 的 LatestByKind），这里不跟改就会显示一个过期的
- * 模型名。横幅只是提示，不会造成数据问题——但提示错了比没有提示更糟。
+ * 模型名。横幅只是提示，不会造成数据问题，但提示错了比没有提示更糟。
  *
  * 没有 chat 模型时返回 null（调用方据此决定要不要显示提示）。
  */

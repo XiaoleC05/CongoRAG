@@ -23,13 +23,13 @@ type Config struct {
 	// 【还没有任何 compose 覆盖它】现在的 deployments/docker/docker-compose.yml
 	// 里只有 postgres 一个服务，api 跑在宿主机上，回环默认值正好。
 	// 将来写交付期 compose（api 进容器）时必须显式设
-	// CONGORAG_LISTEN_ADDR=0.0.0.0:3210 —— 容器内绑回环的话，
+	// CONGORAG_LISTEN_ADDR=0.0.0.0:3210 ， 容器内绑回环的话，
 	// 宿主机的端口映射转发不进来，表现是连接被拒绝。
 	//
 	// 【为什么没有 CONGORAG_PORT 字段】那个变量属于**交付期的 compose**
 	// （deployments/startup，决定宿主机映射到容器的哪个端口），不归这个
 	// 进程读。这里曾经也读一次存进 Config.Port，但那个字段全仓没有任何
-	// 读取点——设了它不会有任何变化，也不会收到任何提示，是个"看起来
+	// 读取点，设了它不会有任何变化，也不会收到任何提示，是个"看起来
 	// 生效但不生效"的旋钮（issue #125）。改端口就改这个字段。
 	ListenAddr string
 
@@ -38,7 +38,7 @@ type Config struct {
 	// 【两个装配根都在读它】api 与 worker 各调一次
 	// knowledge.NewLocalFileStore(cfg.DocumentsDir)（apps/api/internal/app 与
 	// apps/worker/internal/app）。上传时由 api 进程把原始文件写进这个根目录，
-	// 处理流水线在 worker 进程里再从同一个根目录读回来——两边必须指向同一份
+	// 处理流水线在 worker 进程里再从同一个根目录读回来，两边必须指向同一份
 	// 目录，否则表现是"上传成功、处理时找不到文件"（LocalFileStore 只拿到
 	// 根目录这个字符串，不会回头再读 Config，所以换目录只需改这里）。
 	DocumentsDir string
@@ -53,7 +53,7 @@ type Config struct {
 
 	// RetrievalDedupe 控制混合检索结果里的"近重复抑制"（同一论文多版本
 	// 只保留排名最高的一条）。默认 true；CONGORAG_RETRIEVAL_DEDUP=off 时
-	// 关闭——只用于离线评测做 A/B 对比。
+	// 关闭，只用于离线评测做 A/B 对比。
 	RetrievalDedupe bool
 
 	// PDFTimeout 是单次 PDF 解析请求的上限。
@@ -113,7 +113,7 @@ type Config struct {
 
 	// RateLimitLLMPerMinute / RateLimitLLMBurst 是 expensive 档：会调
 	// 模型/embedding 或触发大规模重索引的端点走这一档，默认 30/min、
-	// burst 8——比 general 严格一个数量级，因为一次调用的真实成本高。
+	// burst 8，比 general 严格一个数量级，因为一次调用的真实成本高。
 	RateLimitLLMPerMinute int
 	RateLimitLLMBurst     int
 }
@@ -122,7 +122,7 @@ type Config struct {
 const (
 	// 【默认绑回环，不绑 0.0.0.0】
 	// 方案 §1 的部署边界是本地单机应用，OriginCheck 中间件也只放行回环的 Host。
-	// 绑 0.0.0.0 的话，端口对整个局域网都是打开的——虽然请求会被 OriginCheck 挡成
+	// 绑 0.0.0.0 的话，端口对整个局域网都是打开的，虽然请求会被 OriginCheck 挡成
 	// 403，但"端口开着"和"端口不存在"是两回事：前者仍然暴露了服务指纹，
 	// 也把安全性全压在一个中间件上。
 	//
@@ -160,7 +160,7 @@ const (
 
 // LoadConfig 从环境变量读配置，缺失的用默认值补。
 //
-// 只有 DatabaseURL 是必填的——没有它服务起不来，而且猜不出正确值。
+// 只有 DatabaseURL 是必填的，没有它服务起不来，而且猜不出正确值。
 func LoadConfig() (*Config, error) {
 	// 【限流参数为什么特殊对待】别的数值配置（超时、上传上限）非法时静默
 	// 退回默认值，因为"有一个合理的默认行为"比"起不来"重要；限流相反：
@@ -184,7 +184,7 @@ func LoadConfig() (*Config, error) {
 		return nil, err
 	}
 
-	// 0 是"关闭这一档"；但"开着却 burst=0"是自相矛盾的配置——桶永远
+	// 0 是"关闭这一档"；但"开着却 burst=0"是自相矛盾的配置，桶永远
 	// 拿不到令牌，表现成该端点全被拒。启动时报错，别等上线后排查。
 	if generalPerMinute > 0 && generalBurst < 1 {
 		return nil, fmt.Errorf("CONGORAG_RATE_LIMIT_BURST must be at least 1 when CONGORAG_RATE_LIMIT_PER_MINUTE is enabled, got %d", generalBurst)
@@ -230,7 +230,7 @@ func envOr(key, fallback string) string {
 //
 // 【为什么不用 envOr + 就地 ParseInt】配错一个环境变量不该让服务起不来，
 // 但也不能让它静默地把上限关掉：0 在调用侧的约定是"不限"（见
-// api.Deps.MaxUploadBytes），一个手滑打进去的 0 会让防线无声消失——而那正是
+// api.Deps.MaxUploadBytes），一个手滑打进去的 0 会让防线无声消失，而那正是
 // 这个配置项存在的意义。所以空值之外的非法值一律退回默认值，宁可保住限。
 func envBytes(key string, fallback int64) int64 {
 	v := strings.TrimSpace(os.Getenv(key))

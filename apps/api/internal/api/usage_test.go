@@ -79,7 +79,7 @@ func TestGetUsageSummary_AggregatesTotalsAndPerModel(t *testing.T) {
 	assert.Equal(t, UsageByModelKindEmbedding, got.ByModel[1].Kind)
 }
 
-// 没有任何用量时 byModel 必须是 []，不能是 null——前端拿到 null 做 .map() 会崩。
+// 没有任何用量时 byModel 必须是 []，不能是 null，前端拿到 null 做 .map() 会崩。
 func TestGetUsageSummary_EmptyIsArrayNotNull(t *testing.T) {
 	repo := &fakeUsageRepo{}
 	w := getPath(newUsageRouter(repo), "/api/v1/usage")

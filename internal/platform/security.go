@@ -7,7 +7,7 @@ import (
 // 安全响应头。
 //
 // 【为什么放在 Go 中间件而不是 nginx】部署形态是本地单机（ADR-001），
-// 开发期用 make dev 直接跑 Go 进程、交付期前面也可能没有反代——中间件是
+// 开发期用 make dev 直接跑 Go 进程、交付期前面也可能没有反代，中间件是
 // 唯一能在"所有入口"一致生效的位置。nginx 的配置可以补，但只在部署期
 // 存在的那一份配置挡不住 go run 的本机路径，而本机路径恰恰是评审最容易
 // 看到的那条。
@@ -22,7 +22,7 @@ const (
 	//
 	// 【script-src 为什么是 'self' + 一个 sha256，而不是 'unsafe-inline'】
 	// 可执行脚本只有两类：
-	//   1) 打包产物（同源 /assets/*.js）——'self' 已经覆盖；
+	//   1) 打包产物（同源 /assets/*.js），'self' 已经覆盖；
 	//   2) web/index.html 里那段同步主题引导脚本（localStorage 记的主题
 	//      要在首帧前生效，放进 React 会闪一下深色再变浅色）。它必须内联，
 	//      因为构建产物没有 SSR，这是唯一的首帧前执行点。
@@ -64,7 +64,7 @@ const (
 // 【必须排在 Recovery 之前】gin 的响应头是在第一次 WriteHeader 时从
 // Header map 刷出去的；这里在 c.Next() 之前把值写进 map，后面无论哪个
 // handler 先写响应（包括 Recovery 捕获 panic 后写出的 500 Problem），
-// 刷出去的那份都带着这些头。顺序反过来——Recovery 在前——panic 响应
+// 刷出去的那份都带着这些头。顺序反过来，Recovery 在前，panic 响应
 // 就没有安全头，而那正是最需要确定性错误响应的一条路径。
 //
 // 【为什么不设 X-XSS-Protection】它是旧 IE/Chrome 的 XSS Auditor 开关，

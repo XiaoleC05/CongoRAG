@@ -9,7 +9,7 @@ import { flattenPages, nextPageParam } from '@/lib/pagination'
  * 写作草稿的类型。
  *
  * 【为什么从契约取，而不是手写四个字面量】手写的那份在后端加第五种体例时
- * 不会报任何错——它只会让"下拉里出现一个后端不认的值"这种坏法静默存在。
+ * 不会报任何错，它只会让"下拉里出现一个后端不认的值"这种坏法静默存在。
  * 从 Schemas 取的话，契约一改，这里的类型跟着变，下游的 <select> 会红。
  */
 export type WritingKind = Schemas['WritingRequest']['kind']
@@ -19,7 +19,7 @@ export type WritingKind = Schemas['WritingRequest']['kind']
  *
  * 【为什么用 useMutation】它是"点一次生成一次"的写操作（虽然不改库，
  * 但语义上是一次任务提交），没有"页面打开就该有草稿"的概念，用 mutation
- * 比 query 更贴合；失败也按写操作处理（页内 Alert，不用 toast——
+ * 比 query 更贴合；失败也按写操作处理（页内 Alert，不用 toast，
  * 这个组件就在页面上，失败原因要能停留着让人读）。
  */
 export function useWritingDraft(kbId: string) {
@@ -42,10 +42,10 @@ export function useWritingDraft(kbId: string) {
  * 阅读器「参考文献」面板：GET /documents/{id}/references。
  *
  * 【类型直接用契约的 ReferenceEntry】之前这里有一份手写的 DocumentReference，
- * 字段和契约一模一样——多一份就多一个会悄悄过期的副本（契约加字段时它不会红）。
+ * 字段和契约一模一样，多一份就多一个会悄悄过期的副本（契约加字段时它不会红）。
  *
  * 【为什么和 outline 一样单独缓存】参考文献只在阅读器里用，而且它依赖
- * "库内其它文档"——知识库新增/删除文档后结果会变，所以 staleTime 比
+ * "库内其它文档"，知识库新增/删除文档后结果会变，所以 staleTime 比
  * outline 短，并在重新索引后由 ReaderPage 的文档查询失效间接触发。
  */
 export function useDocumentReferences(docId: string) {
@@ -121,10 +121,10 @@ export type DocumentFilter = 'all' | DocumentStatus
  *
  * 【为什么放在 hooks 而不是组件里】同一句话要在两处出现：工具条上的开关，
  * 以及"筛完没有结果"那个空态的说明。散着写迟早有一处对不上，而且对不上
- * 不会报错——只是同一件事在两个地方叫不同的名字。
+ * 不会报错，只是同一件事在两个地方叫不同的名字。
  *
  * 【两张 Record 表把"漏了"变成编译错误】状态枚举将来多一个值时，
- * `Record<DocumentFilter, string>` 会直接报缺项——漏的是文案，不是行为，
+ * `Record<DocumentFilter, string>` 会直接报缺项，漏的是文案，不是行为，
  * 所以只有类型能拦住它。
  *
  * 【顺序用数组显式写出来】对象的键顺序是隐式的，改一次不会有人发现。
@@ -158,7 +158,7 @@ export const DOCUMENT_SORTS: DocumentSort[] = ['newest', 'oldest', 'status']
 /**
  * 一个知识库下的文档列表在缓存里的 key。
  *
- * 按知识库 id 分开缓存——切换到另一个知识库的详情页不该看到上一个的
+ * 按知识库 id 分开缓存，切换到另一个知识库的详情页不该看到上一个的
  * 列表残留，也不该因为共用一个 key 而互相误触发失效。
  */
 export const documentsKey = (kbId: string) => ['documents', kbId]
@@ -168,9 +168,9 @@ export const documentsKey = (kbId: string) => ['documents', kbId]
  *
  * 【轮询】文档上传后是异步处理的（queued → processing → ready/failed），
  * 列表页需要看到状态变化,不能只在打开页面那一刻拉一次就不再更新。
- * `refetchInterval` 用函数形式：只要列表里还有非终态（queued/processing）
- * 的文档就继续轮询，全部到达终态（ready/failed）后自动停止——
- * 不用一个单独的 useEffect 去启停定时器，TanStack Query 自己管这个生命周期。
+ * `refetchInterval` 用函数形式：列表里还有排队或处理中的文档就一直轮询，
+ * 全部到了终态自动停，不用一个单独的 useEffect 去启停定时器，
+ * TanStack Query 自己管这个生命周期。
  */
 export function useDocuments(kbId: string) {
   return useInfiniteQuery({
@@ -191,7 +191,7 @@ export function useDocuments(kbId: string) {
     //
     // 【代价要如实记住】v5 的 useInfiniteQuery 没有"只重取第一页"的开关
     // （refetch 会把已加载的每一页都重取一遍），所以用户点过 N 次「加载更多」
-    // 之后，每次轮询就是 N × 50 行。方向仍然是对的——用户没加载过更多时
+    // 之后，每次轮询就是 N × 50 行。方向仍然是对的，用户没加载过更多时
     // 成本不变，而加载过的历史是他自己要看的。
     refetchInterval: (query) => {
       const data = query.state.data
@@ -207,7 +207,7 @@ export function useDocuments(kbId: string) {
 /**
  * 写：上传 / 删除。
  *
- * 上传成功只是"排上了队"（202 + status: queued），不代表处理完成——
+ * 上传成功只是"排上了队"（202 + status: queued），不代表处理完成，
  * 页面看到的"处理中"状态由上面的轮询驱动，不是这个 mutation 的职责。
  */
 export function useDocumentMutations(kbId: string) {
@@ -223,7 +223,7 @@ export function useDocumentMutations(kbId: string) {
         // 【为什么这里要断言类型】OpenAPI 的 `format: binary` 被
         // openapi-typescript 翻成 TS 的 `string`（规范里没有更贴切的类型），
         // 所以生成的请求体类型是 `{ file: string }`。但运行时真正要传的
-        // 是浏览器的 File 对象，靠下面的 bodySerializer 转成 FormData——
+        // 是浏览器的 File 对象，靠下面的 bodySerializer 转成 FormData，
         // 断言只是让 TS 允许这次调用，实际发出去的从来不是一个字符串。
         body: { file } as never,
         bodySerializer(body) {
@@ -232,7 +232,7 @@ export function useDocumentMutations(kbId: string) {
           // { file: string }（见上面 body 那一行的注释），和真实的
           // { file: File } 没有足够的重叠，直接断言会被拒绝。
           form.append('file', (body as unknown as { file: File }).file)
-          // 【不手动设置 Content-Type】必须让浏览器自己生成这个头——
+          // 【不手动设置 Content-Type】必须让浏览器自己生成这个头，
           // multipart 请求的 Content-Type 里带一个随机 boundary
           //（形如 multipart/form-data; boundary=----xxx），手写的话
           // boundary 和请求体实际的分隔符对不上，服务端解析不出字段。
@@ -258,7 +258,7 @@ export function useDocumentMutations(kbId: string) {
    * 重新索引一份文档（issue #39）。
    *
    * 用途有两个：换 embedding 模型之后重跑，以及某一次处理失败/超时之后
-   * 只重跑那一份。服务端返回 202，状态回到 queued——上面的轮询会自动
+   * 只重跑那一份。服务端返回 202，状态回到 queued，上面的轮询会自动
    * 接着看它跑到终态。
    *
    * 【它返回 409 是正常的】文档已经在排队或正在处理时会 409（重复排没有
@@ -303,11 +303,11 @@ export function useReindexKnowledgeBase(kbId: string) {
  * 状态排序用的优先级。
  *
  * 【顺序照抄状态机，不是自己发明的】`internal/knowledge/document.go` 的
- * 四态是 queued → processing → ready → failed，这里保持同一个方向。
+ * 四态是 `queued` → `processing` → `ready` → `failed`，这里保持同一个方向。
  * 前两个是"还在动"的，用户最常问的"哪几份还在处理"因此落在列表最上面；
- * failed 在最后——想专门找它用筛选，一次点击就到（排序不负责这件事）。
+ * failed 排在末尾，想专门找它用筛选，一次点击就到（排序不负责这件事）。
  *
- * 值本身没有含义，只用来比较——不要把它当成状态码存进任何地方。
+ * 值本身没有含义，只用来比较，不要把它当成状态码存进任何地方。
  */
 const STATUS_RANK: Record<DocumentStatus, number> = {
   queued: 0,
@@ -327,7 +327,7 @@ const createdAt = (doc: Schemas['Document']) => {
  *
  * 【为什么是客户端做】现有端点的查询参数只有 `limit` / `cursor`，没有排序
  * 与筛选参数。加参数要先动 `contracts/openapi.yaml`（本批次不动），所以这里是
- * 纯客户端的视图变换——发出去的请求一个字节都没变。
+ * 纯客户端的视图变换，发出去的请求一个字节都没变。
  *
  * 【数据规模上限的假设】本地单机工具里，一个知识库是几十份文档的量级，
  * 每页 50 条，在内存里排一遍的代价可以忽略。**这个前提不成立时方案就废了**：
@@ -338,10 +338,10 @@ const createdAt = (doc: Schemas['Document']) => {
  * "服务器顺序（上传时间倒序）里的位置"。排序与筛选不改请求参数，所以游标
  * 在排序前后指的是同一个东西，**不存在"拿着旧排序的位置去取新排序的数据"
  * 这种串页**，也不需要重置。**将来若把排序挪到服务端，排序变更时必须把游标
- * 清回 null**——那一刻游标才开始编码排序结果里的位置，不清就是串页。
+ * 清回 null**，那一刻游标才开始编码排序结果里的位置，不清就是串页。
  *
  * 【不改变入参数组】sort 是原地操作，摊平出来的数组虽然是新的，也不去赌
- * 调用方将来不会传缓存里的数组——复制一次的成本在这里没有意义。
+ * 调用方将来不会传缓存里的数组，复制一次的成本在这里没有意义。
  */
 export function sortAndFilterDocuments(
   docs: Schemas['Document'][],
@@ -356,7 +356,7 @@ export function sortAndFilterDocuments(
   if (sort === 'oldest') {
     // 【按时间戳比，不按字符串比】契约里的时间是带时区偏移的 ISO 串
     // （`2026-09-21T00:00:05+08:00`），字符串比较在不同偏移之间会得出错误顺序，
-    // 而且不会报错——和 web/README.md §11 不切片日期是同一类坑。
+    // 而且不会报错，和 web/README.md §11 不切片日期是同一类坑。
     return [...filtered].sort((a, b) => createdAt(a) - createdAt(b))
   }
 
@@ -370,16 +370,16 @@ export function sortAndFilterDocuments(
  * 读：在指定知识库里做一次向量检索（issue #77 的检索调试视图）。
  *
  * 【为什么是 useMutation 而不是 useQuery】契约里它写成 POST（query 在请求体里），
- * 每次调用都是用户主动发起的一次探查，没有"同一个 key 的缓存值得复用"这回事——
+ * 每次调用都是用户主动发起的一次探查，没有"同一个 key 的缓存值得复用"这回事，
  * 用 useQuery 反而要自己编一个 queryKey，还要面对窗口聚焦时自动重跑的问题。
  * 调试视图要的是"我点了才查"，mutation 的语义对得上。
  *
  * 【它是读语义，不是写语义】虽然走 POST，它不改任何数据。所以失败**不进 toast**，
- * 由调用方在页内渲染 Alert——web/README.md §16 分的是"写操作 toast / 查询失败
+ * 由调用方在页内渲染 Alert，web/README.md §16 分的是"写操作 toast / 查询失败
  * 页内 Alert"，判据是语义，不是 HTTP 方法。
  *
  * 【topK 越界不在这里夹取】契约是 minimum 1 / maximum 50，超了后端返 400。
- * 夹取会让用户以为"只命中这么多"，而实际是被截断了——调试视图上这个区别
+ * 夹取会让用户以为"只命中这么多"，而实际是被截断了，调试视图上这个区别
  * 很关键（契约里 KnowledgeSearchRequest 的注释写明了这一点）。
  * 调用方的客户端校验只是省一次白跑的往返（§6），真正的强制在后端。
  */
@@ -442,8 +442,8 @@ export function useCitationGraph(kbId: string) {
 /**
  * 数据可视化（科研助手 M6）：POST /api/v1/visualize。
  *
- * CSV 由前端读成文本传给后端；后端返回表格、图表描述、Mermaid/TikZ 代码
- * 与图注。图表本身用 SVG 画（不引图表库），代码块可直接复制进论文。
+ * CSV 由前端读成文本传给后端；后端返回表格与图表描述，还有 Mermaid/TikZ 代码
+ * 和图注。图表本身用 SVG 画（不引图表库），代码块可直接复制进论文。
  */
 export function useVisualizeCSV() {
   return useMutation({
@@ -463,7 +463,7 @@ export function useVisualizeCSV() {
   })
 }
 
-/** arXiv 推荐（M4）：POST /knowledge-bases/{id}/arxiv-recommendations。 */
+/** arXiv 推荐（M4）：`POST /knowledge-bases/{id}/arxiv-recommendations`。 */
 export function useArxivRecommendations(kbId: string) {
   return useMutation({
     mutationFn: async (): Promise<Schemas['ArxivRecommendationList']> =>
@@ -476,7 +476,7 @@ export function useArxivRecommendations(kbId: string) {
   })
 }
 
-/** 赞/踩（M4）：POST /knowledge-bases/{id}/arxiv-feedback。 */
+/** 赞/踩（M4）：`POST /knowledge-bases/{id}/arxiv-feedback`。 */
 export function useArxivFeedback(kbId: string) {
   return useMutation({
     mutationFn: async (input: { arxivId: string; vote: 'up' | 'down' }) =>
@@ -489,7 +489,7 @@ export function useArxivFeedback(kbId: string) {
   })
 }
 
-/** 下钻入库（M4）：POST /knowledge-bases/{id}/arxiv-ingest，后端下载 PDF 并入队。 */
+/** 下钻入库（M4）：`POST /knowledge-bases/{id}/arxiv-ingest`，后端下载 PDF 并入队。 */
 export function useArxivIngest(kbId: string) {
   return useMutation({
     mutationFn: async (input: {

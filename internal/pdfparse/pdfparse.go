@@ -7,7 +7,7 @@
 // worker 在进程内调用；接口契约见 _dev/CONTRACT_pdf-service.md。
 //
 // 【这个包不 import knowledge】knowledge 声明 PDFParser 端口，本包的
-// ParsePDF 方法签名与它逐字相同，装配根直接把自己传进去——依赖方向是
+// ParsePDF 方法签名与它逐字相同，装配根直接把自己传进去，依赖方向是
 // 装配根 → 两边，而不是 knowledge ↔ pdfparse 互相认识。
 package pdfparse
 
@@ -42,7 +42,7 @@ type Client struct {
 	httpClient *http.Client
 }
 
-// NewClient 造一个客户端。timeout 是单次 /parse 的上限——541 页大文档
+// NewClient 造一个客户端。timeout 是单次 /parse 的上限，541 页大文档
 // 可能要几分钟，所以默认给 3 分钟（调用方传）。
 func NewClient(baseURL string, timeout time.Duration) *Client {
 	return &Client{
@@ -145,7 +145,7 @@ func chunksFromBlocks(blocks []block) []domain.Chunk {
 	for _, b := range blocks {
 		// 【必须去掉 NUL】PDF 文本抽取偶尔会带 \u0000（0x00）。Postgres 的
 		// text 类型不接受 NUL 字节，会以 "invalid byte sequence for encoding
-		// UTF8: 0x00" 拒绝整条 INSERT——一份 541 页的文档里只要有一个分块
+		// UTF8: 0x00" 拒绝整条 INSERT，一份 541 页的文档里只要有一个分块
 		// 带 NUL，整篇就会在落库那一步失败并反复重试（本机实测）。
 		text := strings.TrimSpace(strings.ReplaceAll(b.Text, "\x00", ""))
 		if text == "" {

@@ -10,7 +10,7 @@ import type { Schemas } from '@congorag/api-client'
 import { PROVIDERS_KEY } from '@/hooks/useProviders'
 import { RequireProvider } from '@/router'
 
-// 只关心 hooks 怎么用缓存做判定，不测网络层——api 是契约生成的，
+// 只关心 hooks 怎么用缓存做判定，不测网络层，api 是契约生成的，
 // 它的返回形状已经在契约里定死；这里换成可控的 mock 才能精确摆出
 // "缓存是旧的、重取还在飞"这一刻。
 vi.mock('@congorag/api-client', () => ({ api: { GET: vi.fn(), POST: vi.fn() } }))
@@ -30,7 +30,7 @@ const savedProvider: ProviderWithModels = {
 }
 
 /**
- * 只挂 RequireProvider 这一层，不挂真实的 AppLayout 和页面——
+ * 只挂 RequireProvider 这一层，不挂真实的 AppLayout 和页面，
  * 要验证的是守卫自己怎么用 providers 缓存做判定。
  * /onboarding 挂在守卫外面，和 router.tsx 里的结构一致。
  */
@@ -55,7 +55,7 @@ describe('RequireProvider', () => {
   })
 
   // 回归：全新安装首跑路径。空库那次 GET 把 [] 写进了 ['providers'] 缓存，
-  // 用户填完引导表单保存成功后跳回主界面——此时缓存里还是那份旧的 []，
+  // 用户填完引导表单保存成功后跳回主界面，此时缓存里还是那份旧的 []，
   // 而一次重新拉取正在飞。修复前只看 isPending，这一帧就渲染
   // <Navigate to="/onboarding">，用户被打回一个字段全空的引导表单。
   it('重取还在飞时不重定向：缓存里的空数组不是"没配置过"的结论', async () => {

@@ -1,6 +1,6 @@
 // Command worker 是 CongoRAG 的异步任务消费端。
 //
-// 和 apps/api/main.go 同一个理由——这个文件只做一件事：调用装配根。
+// 和 apps/api/main.go 同一个理由，这个文件只做一件事：调用装配根。
 // 不要往这里加东西，装配在 internal/app/app.go。
 //
 // 【这个进程没有 go:embed】它不提供 HTTP，也不内嵌前端。

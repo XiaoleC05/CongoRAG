@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-// 从 vitest/config 导入 defineConfig，而不是 vite——两者是同一个函数，
+// 从 vitest/config 导入 defineConfig，而不是 vite，两者是同一个函数，
 // vitest 只是把 UserConfig 的 `test` 字段补上了类型。
 // 用 vite 那个版本写 test 会报"对象字面量只能指定已知属性"。
 import { defineConfig } from 'vitest/config'
@@ -17,7 +17,7 @@ export default defineConfig({
   plugins: [
     react(),
     // Tailwind v4 走专属 Vite 插件，不用 PostCSS。
-    // 所以没有 postcss.config.js、没有 autoprefixer、没有 tailwind.config.js——
+    // 所以没有 postcss.config.js、没有 autoprefixer、没有 tailwind.config.js，
     // 主题写在 src/index.css 的 @theme 块里。
     tailwindcss(),
   ],
@@ -52,12 +52,12 @@ export default defineConfig({
     // rolldown 的 CodeSplittingGroup 文档原话："it's recommended to use
     // `[\\/]` to match the path separator instead of `/` to avoid potential
     // issues on Windows"。模块 id 在 Windows 上是反斜杠路径，
-    // /node_modules/react/ 这条正则在 Windows 上永远匹配不上——同样是静默失效。
+    // /node_modules/react/ 这条正则在 Windows 上永远匹配不上，同样是静默失效。
     // 这是本项目的主力开发平台，所以每条 test 都得带 [\\/]。
     //
     // 【它换来了什么，没换来什么】别把"入口 chunk 变小"当成"首屏变小"。
     // 这些库是入口的静态依赖，Vite 会给它们在 index.html 里写 modulepreload，
-    // 浏览器照样要在首次渲染前把它们全下完——只是能并行下。
+    // 浏览器照样要在首次渲染前把它们全下完，只是能并行下。
     // 实测（未压缩）：单入口 524,354 B → 入口 41,682 B + 6 个 modulepreload
     // 共 505,288 B，首屏字节只降了 3.6%，而且降的全是路由级懒加载搬走的页面代码。
     // 这个配置真正的收益是缓存粒度：业务代码每次发布都变，
@@ -107,7 +107,7 @@ export default defineConfig({
               priority: 15,
               tags: ['$initial'],
             },
-            // 兜底：其余第三方库合并成一个。minSize 让攒不够的组退回自动分块——
+            // 兜底：其余第三方库合并成一个。minSize 让攒不够的组退回自动分块，
             // 为几 KB 单开一个请求，多出来的往返比省下的字节更贵。
             {
               name: 'vendor',
@@ -144,7 +144,7 @@ export default defineConfig({
     // 交付期这几条前缀由 apps/api 的 spa.go 排除，两边要保持一致。
     //
     // 【为什么要带上 /readyz】前端不请求它，但 spa.go 的 apiPrefixes 里有它
-    // ——两条清单是同一份约定的两半，一边漏了就会在开发期和交付期表现不同
+    // 两条清单是同一份约定的两半，一边漏了就会在开发期和交付期表现不同
     // （开发期 Vite 把 /readyz/ 当静态路径，交付期 spa.go 回 404 Problem）。
     proxy: {
       '/api': 'http://127.0.0.1:3210',

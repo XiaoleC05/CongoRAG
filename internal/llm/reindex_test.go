@@ -15,7 +15,7 @@ import (
 // 换 embedding 模型时的清空 + 重建（issue #39）
 //
 // 这条路径的全部价值在原子性上：清空旧向量、改列类型、把全部文档重新排队，
-// 三步必须在同一个事务里。分步做的失败态恰好是 v2.0 #5 修掉的那个状态——
+// 三步必须在同一个事务里。分步做的失败态恰好是 v2.0 #5 修掉的那个状态，
 // 文档显示 ready、检索静默返回零条。
 // ════════════════════════════════════════════════════════════════
 
@@ -77,7 +77,7 @@ func TestBootstrap_NothingResetDoesNotRequeue(t *testing.T) {
 	q := &fakeQuerier{
 		columnTypes:  map[string]string{"document_chunks": "halfvec(768)", "memories": "halfvec(768)"},
 		vectorCounts: map[string]int{"document_chunks": 12, "memories": 4},
-		// 没有 foreign 向量、列类型也对 —— 现有向量就是新模型产生的。
+		// 没有 foreign 向量、列类型也对 ， 现有向量就是新模型产生的。
 	}
 	uc := newTestUsecase(repo, &fakeSecretBox{}, reg, q)
 	reindexer := &fakeReindexer{n: 12}
@@ -93,7 +93,7 @@ func TestBootstrap_NothingResetDoesNotRequeue(t *testing.T) {
 	assert.Zero(t, result.RequeuedDocuments)
 }
 
-// 重建失败必须让整个 Bootstrap 失败——否则调用方收到 201，而库里既没有
+// 重建失败必须让整个 Bootstrap 失败，否则调用方收到 201，而库里既没有
 // 旧向量、也没有任何任务在重建。
 func TestBootstrap_ReindexFailureFailsTheWholeBootstrap(t *testing.T) {
 	repo := newFakeConfigRepo()

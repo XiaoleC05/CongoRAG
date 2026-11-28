@@ -23,7 +23,7 @@ type KnowledgeBase = Schemas['KnowledgeBase']
  * 卡片网格的列宽。和 Dify 数据集列表同一个思路：自适应列数，最小 280px。
  *
  * 【为什么写成 minmax(min(280px,100%),1fr)（issue #86）】裸的 `280px` 是一条
- * 硬下界：容器比它窄时那一列仍然按 280px 撑出去。320px 宽上实测过——正文只有
+ * 硬下界：容器比它窄时那一列仍然按 280px 撑出去。320px 宽上实测过，正文只有
  * 272px，旧写法的轨道是 280px，卡片比容器宽 8px。它**不会**把整个文档撑出横向
  * 滚动条（主区域自己会滚），所以是一条静默的错位，只有量才知道。
  * `min(280px,100%)` 让下界在窄容器里退化成"占满一行"，宽容器里仍是 280px。
@@ -36,7 +36,7 @@ const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap
  * 【为什么要把一部分拦下来】三个写操作失败后有两个去处：能 toast 的
  *（internal_error 之类，内容都还在、重试就行）由 useErrorToast 说；
  * 要用户改东西的（invalid_argument / 重名）必须贴在输入框旁边。
- * 两份判据方向相反，所以同一条错误永远只出现在一个地方——
+ * 两份判据方向相反，所以同一条错误永远只出现在一个地方，
  * 两处都渲染的话，弹窗里和右下角会同时出现两个 role="alert"。
  * 这里只做判断、不发 toast（副作用在 mutate 的 onError 里），
  * 所以放在渲染期调用是安全的。
@@ -56,7 +56,7 @@ export default function KnowledgeBasesPage() {
   const [deleting, setDeleting] = useState<KnowledgeBase | null>(null)
 
   // 每次打开表单弹窗都递增，用作它的 key。
-  // 换 key 会让 React 重新挂载组件，输入框因此拿到新的初始值——
+  // 换 key 会让 React 重新挂载组件，输入框因此拿到新的初始值，
   // 比在组件里用 effect 监听 open 再 setState 干净（少一次渲染，oxlint 也不报）。
   const [formSeq, setFormSeq] = useState(0)
 

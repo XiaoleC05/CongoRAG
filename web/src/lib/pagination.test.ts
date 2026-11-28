@@ -8,7 +8,7 @@ import { flattenPages, flattenPagesChronologically, nextPageParam, type Page } f
  *
  * 【这一组钉的是一个真的上过线的 bug】会话消息的分页方向是"第一页给最新的
  * N 条、翻下一页拿更早的"，所以 pages[0] 最新、pages[1] 更旧。用普通的
- * flatMap 摊平会让更早的消息排在最新消息的**下面**——整段聊天记录的时间
+ * flatMap 摊平会让更早的消息排在最新消息的**下面**，整段聊天记录的时间
  * 顺序反过来，而且不报错、不崩、类型也对。
  */
 
@@ -43,7 +43,7 @@ describe('flattenPagesChronologically', () => {
   it('【回归】直接 flatMap 会得到反过来的时间顺序', () => {
     const data = pages(['m3', 'm4'], ['m1', 'm2'])
 
-    // 这两条断言是同一个数据上的两种读法——它们的差就是那个 bug。
+    // 这两条断言是同一个数据上的两种读法，它们的差就是那个 bug。
     expect(flattenPages(data)).toEqual(['m3', 'm4', 'm1', 'm2'])
     expect(flattenPagesChronologically(data)).toEqual(['m1', 'm2', 'm3', 'm4'])
   })
@@ -54,7 +54,7 @@ describe('flattenPagesChronologically', () => {
 
     flattenPagesChronologically(data)
 
-    // reverse() 是原地操作——忘了 slice() 就会把 query 的缓存本身改掉。
+    // reverse() 是原地操作，忘了 slice() 就会把 query 的缓存本身改掉。
     expect(data.pages.map((p) => p.items)).toEqual(before)
   })
 

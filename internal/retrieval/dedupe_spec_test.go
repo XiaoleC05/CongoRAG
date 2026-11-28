@@ -14,7 +14,7 @@ import (
 // referenceShingleSet 是 shingleHashes 的"定义版"实现：直接保留 5-gram 字符串。
 //
 // 【为什么测试里还留一份慢实现】shingleHashes 为了性能把字符串换成了哈希，
-// 那是一次"等价的表示变换"。等价性不能靠读代码保证——这里用最直白的
+// 那是一次"等价的表示变换"。等价性不能靠读代码保证，这里用最直白的
 // 字符串集合实现当参照，对多组语料断言两边的集合大小与 Jaccard 一致。
 // 它只在测试里跑，不影响生产路径的性能。
 func referenceShingleSet(text string) map[string]struct{} {

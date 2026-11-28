@@ -62,7 +62,7 @@ func NewClient() *Client {
 // Search 按 query 检索论文（query 会作为 search_query 的值直接拼进去）。
 //
 // 【caller 负责做什么】query 里的字段前缀（all: / ti: / au:）由调用方
-// 决定——工具层把模型给的 query 原样传进来，这里只做 URL 编码。
+// 决定，工具层把模型给的 query 原样传进来，这里只做 URL 编码。
 func (c *Client) Search(ctx context.Context, query string, maxResults int) ([]Paper, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {

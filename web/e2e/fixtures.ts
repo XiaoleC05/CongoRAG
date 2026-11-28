@@ -7,7 +7,7 @@ import type { ConsoleMessage, Page } from '@playwright/test'
  * 【数据形状从哪来】全部照 `packages/api-client/src/schema.d.ts`（也就是
  * contracts/openapi.yaml）抄，字段一个不少。这一点是刻意的：mock 数据如果
  * 只有"页面用到的那几个字段"，某天组件开始读一个新字段时 E2E 会静默显示
- * undefined，而在真实后端上却是好的——那样的 E2E 会给人虚假的安全感。
+ * undefined，而在真实后端上却是好的，那样的 E2E 会给人虚假的安全感。
  *
  * 【外部请求一律 abort】页面里没有外部字体/图片，但 `@fontsource` 与
  * 开发服务器的 preload 之外，任何第三个域名的请求都说明有东西偷偷加了
@@ -256,7 +256,7 @@ export type MockApiResult = {
  * 把整个 /api/v1/** 接管掉，并 abort 所有非本机请求。
  *
  * 【返回值里的 unmatched 很重要】漏 mock 的接口默认返回 404 Problem，
- * 页面会显示错误态——但"错误态也有 h1"，用例可能照样绿。所以把未命中的
+ * 页面会显示错误态，但"错误态也有 h1"，用例可能照样绿。所以把未命中的
  * key 收集起来、由用例显式断言为空：新页面加了接口而 fixture 没跟上时，
  * 失败信息会直接给出那个 URL。
  */

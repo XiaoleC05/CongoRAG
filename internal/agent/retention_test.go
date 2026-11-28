@@ -17,7 +17,7 @@ import (
 
 var _ platform.PeriodicScheduler = (*fakeScheduler)(nil)
 
-// fakeScheduler 不真的定时跑，只记住注册的函数——测试可以直接调用它来
+// fakeScheduler 不真的定时跑，只记住注册的函数，测试可以直接调用它来
 // 模拟"这一轮周期任务被触发了"，不需要真的等 6 小时。
 type fakeScheduler struct {
 	registered map[string]func(ctx context.Context) error
@@ -31,7 +31,7 @@ func (f *fakeScheduler) RegisterPeriodic(name string, every time.Duration, fn fu
 	f.registered[name] = fn
 }
 
-// 剪枝任务必须真的被注册到调度器上——没有这一条，"这两张表有了回收路径"
+// 剪枝任务必须真的被注册到调度器上，没有这一条，"这两张表有了回收路径"
 // 就只是代码里写着一个没人调用的函数（issue #98）。
 func TestStartRetention_RegistersPruneTask(t *testing.T) {
 	u, _ := newTestUsecaseForConsumeEvents()
@@ -44,7 +44,7 @@ func TestStartRetention_RegistersPruneTask(t *testing.T) {
 }
 
 // 保留窗口必须 ≥ 幂等键的窗口：补发读的就是 run_events，先删事件再让键失效
-// 的话，24 小时内的同键重试只会拿到一帧 run_started 就结束——客户端分不清
+// 的话，24 小时内的同键重试只会拿到一帧 run_started 就结束，客户端分不清
 // "这一轮本来就没有内容"和"被删了"（issue #98）。
 func TestRunEventsRetention_CoversIdempotencyReplayWindow(t *testing.T) {
 	assert.GreaterOrEqual(t, runEventsRetention, platform.IdempotencyKeyTTL,
@@ -78,7 +78,7 @@ func TestPruneExpiredRunEvents_DeletesOnlyEventsOlderThanRetention(t *testing.T)
 	assert.Empty(t, repo.runEvents, "窗口之外的事件必须被回收")
 }
 
-// 截止时刻必须是「现在 - 保留窗口」，由 Go 侧算好再传进 SQL——写成别的值
+// 截止时刻必须是「现在 - 保留窗口」，由 Go 侧算好再传进 SQL，写成别的值
 // （比如 now()）会把整张表删空，而且没有任何东西会报错。
 func TestPruneExpiredRunEvents_CutoffIsNowMinusRetention(t *testing.T) {
 	u, repo := newTestUsecaseForConsumeEvents()
@@ -93,7 +93,7 @@ func TestPruneExpiredRunEvents_CutoffIsNowMinusRetention(t *testing.T) {
 	assert.False(t, cutoff.After(time.Now().Add(-runEventsRetention)), "截止时刻不能晚于 now - runEventsRetention")
 }
 
-// 剪枝失败必须上报（由周期任务重试），不能吞掉——静默失败会让这张表在
+// 剪枝失败必须上报（由周期任务重试），不能吞掉，静默失败会让这张表在
 // 用户机器上继续无限增长，而所有判据都显示"任务在跑"。
 func TestPruneExpiredRunEvents_ReportsFailure(t *testing.T) {
 	u, repo := newTestUsecaseForConsumeEvents()
@@ -141,7 +141,7 @@ func effectRecorded(t *testing.T, repo *fakeRepo, stepID uuid.UUID) bool {
 
 // 【本文件最要紧的一条】被中断的 run，账本无论多旧都不能删。
 //
-// 恢复入口只接受 interrupted 的 run（ADR-007），而它可能在任何时候被点——
+// 恢复入口只接受 interrupted 的 run（ADR-007），而它可能在任何时候被点，
 // 一条三天前被中断的 run 今天照样能恢复。账本一旦被按时间删掉，
 // gateToolReplay 读到的是"这一步没执行过"，于是工具真的被执行第二次，
 // 全程无错误、无日志。这正是 0010 迁移里"一个会静默重复执行的 resume，
@@ -158,7 +158,7 @@ func TestPruneToolEffectLog_KeepsLedgerOfInterruptedRuns(t *testing.T) {
 }
 
 // 终态的 run 不会被恢复（runTransitions 里那三态没有任何出边），
-// 所以它们的账本在留够排查时间之后必须回收——否则这张表只增不减。
+// 所以它们的账本在留够排查时间之后必须回收，否则这张表只增不减。
 func TestPruneToolEffectLog_DropsLedgerOfTerminalRuns(t *testing.T) {
 	for _, status := range []RunStatus{RunCompleted, RunFailed, RunCancelled} {
 		t.Run(string(status), func(t *testing.T) {
@@ -174,7 +174,7 @@ func TestPruneToolEffectLog_DropsLedgerOfTerminalRuns(t *testing.T) {
 	}
 }
 
-// 终态了、但还没过保留期的 run：账本要留着——刚结束的这一次运行
+// 终态了、但还没过保留期的 run：账本要留着，刚结束的这一次运行
 // 正是排查"某一步到底跑没跑"时最需要看到的一份现场。
 func TestPruneToolEffectLog_KeepsLedgerOfRecentlyTerminalRuns(t *testing.T) {
 	u, repo := newTestUsecaseForConsumeEvents()
@@ -207,7 +207,7 @@ func TestPruneToolEffectLog_ReportsFailure(t *testing.T) {
 	require.Error(t, u.pruneToolEffectLog(context.Background()))
 }
 
-// 两张表的判据互不相关，前一张失败不该让后一张这一轮也不做——否则一次
+// 两张表的判据互不相关，前一张失败不该让后一张这一轮也不做，否则一次
 // 短暂的库抖动会让另一张表的回收推迟一个完整的 tick。
 func TestPruneRetention_BothRunEvenIfOneFails(t *testing.T) {
 	u, repo := newTestUsecaseForConsumeEvents()
@@ -226,7 +226,7 @@ func TestPruneRetention_BothRunEvenIfOneFails(t *testing.T) {
 	assert.False(t, effectRecorded(t, repo, step.ID), "第二张表该删的还是要删")
 }
 
-// 两张表都成功时任务返回 nil——errors.Join(nil, nil) 是 nil，不是空错误。
+// 两张表都成功时任务返回 nil，errors.Join(nil, nil) 是 nil，不是空错误。
 func TestPruneRetention_SucceedsWhenBothSucceed(t *testing.T) {
 	u, _ := newTestUsecaseForConsumeEvents()
 	require.NoError(t, u.pruneRetention(context.Background()))
@@ -239,7 +239,7 @@ func TestPruneRetention_SucceedsWhenBothSucceed(t *testing.T) {
 // run 还没落库就失败的那条路径（emitUnpersisted）：内部错误不能带原文。
 //
 // 这一帧是客户端在 toast 第二行看到的那句话，而它的来源正是 prepareRun /
-// claimRun 里的库操作——原文里会有 SQLSTATE、表名、主机名。
+// claimRun 里的库操作，原文里会有 SQLSTATE、表名、主机名。
 func TestEmitUnpersisted_InternalError_DoesNotLeakDetail(t *testing.T) {
 	u, _ := newTestUsecaseForConsumeEvents()
 	sink := newFakeSink()
@@ -264,7 +264,7 @@ func TestEmitUnpersisted_InternalError_DoesNotLeakDetail(t *testing.T) {
 }
 
 // 4xx 那一路必须照旧透传最内层那句：判据是"5xx 不返回原文"，不是
-// "所有错误都换成统一文案"——客户端自己能纠正的输入要看得见原因。
+// "所有错误都换成统一文案"，客户端自己能纠正的输入要看得见原因。
 func TestEmitUnpersisted_4xx_StillCarriesTheReason(t *testing.T) {
 	u, _ := newTestUsecaseForConsumeEvents()
 	sink := newFakeSink()
@@ -287,7 +287,7 @@ func TestEmitUnpersisted_4xx_StillCarriesTheReason(t *testing.T) {
 }
 
 // 收尾那条 error 事件（emitRunError）：它会被持久化进 run_events，
-// 之后每次重订阅与幂等重放都会把它原样发给客户端——泄漏面比在线帧更大。
+// 之后每次重订阅与幂等重放都会把它原样发给客户端，泄漏面比在线帧更大。
 func TestEmitRunError_InternalError_DoesNotLeakDetail(t *testing.T) {
 	u, repo := newTestUsecaseForConsumeEvents()
 	run := insertRunningRun(t, repo)

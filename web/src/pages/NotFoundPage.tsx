@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
  * 前端路由没匹配上时的兜底页面。
  *
  * 注意：这只覆盖"进入了 React 但路由表里没有"的情况。
- * 服务端那条兜底在 apps/api/internal/api/spa.go 的 MountSPA——
+ * 服务端那条兜底在 apps/api/internal/api/spa.go 的 MountSPA，
  * 它让任何未匹配路径返回 index.html，前端才有机会渲染这一页。
  *
  * 【"这个页面不存在"是 h1，不是一句普通文案（issue #95）】这一页确实有主标题，

@@ -14,6 +14,6 @@ import "errors"
 // 在 apps/api 的 classify() 里特判一档（见 problem.go）。
 //
 // 【为什么不是静默放行】USING NULL 抹掉向量就是永久丢失，而"换模型"这个
-// 动作本身是合理的——所以既不能拒绝到底，也不能替用户决定，只能把代价
+// 动作本身是合理的，所以既不能拒绝到底，也不能替用户决定，只能把代价
 // 说清楚让他确认。
 var ErrEmbeddingResetRequired = errors.New("embedding reset required")

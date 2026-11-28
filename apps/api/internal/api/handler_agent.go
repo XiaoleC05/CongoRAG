@@ -2,7 +2,7 @@
 //
 // 【执行不在这里】一次 run 的落库与执行都发生在 internal/agent；HTTP 层只负责
 // 校验参数、把请求交给 usecase、把取消/恢复转成业务调用、以及把已记录的事件流
-// 补发给中途接入的客户端。这里不做重试、不做工具调用——那会让"接口语义"和
+// 补发给中途接入的客户端。这里不做重试、不做工具调用，那会让"接口语义"和
 // "执行语义"混在一层，恢复时无法判定哪些步骤已经执行过。
 package api
 
@@ -76,7 +76,7 @@ func (s *Server) GetAgent(c *gin.Context, id openapi_types.UUID) {
 //
 // 【和 CreateAgent 一样是 JSON 端点，不是 SSE】改配置没有流可推。
 // 校验（名称长度、工具已注册、工具能力门控）全在 usecase 里，与创建共用
-// 同一份——见 agent.Usecase.validateAgentFields 的注释。
+// 同一份，见 agent.Usecase.validateAgentFields 的注释。
 func (s *Server) UpdateAgent(c *gin.Context, id openapi_types.UUID) {
 	var req UpdateAgentRequest
 	if !s.bindJSON(c, &req) {
@@ -138,7 +138,7 @@ func (s *Server) StartAgentRun(c *gin.Context, id openapi_types.UUID, params Sta
 			"request_id", platform.RequestIDFrom(c.Request.Context()),
 			"agent_id", id, "error", err)
 		// 【和 SendMessage 一样要有兜底帧】失败事件是先持久化再发的，
-		// 所以"数据库整个不可用"会把那条 error 帧也堵在库里——客户端
+		// 所以"数据库整个不可用"会把那条 error 帧也堵在库里，客户端
 		// 拿到的是 200 + 空 body，和一个空的成功流完全同形（那条注释
 		// 在 writeFallbackError 上写得更细）。
 		s.writeFallbackError(sink, err)
@@ -163,7 +163,7 @@ func (s *Server) SubscribeRunEvents(c *gin.Context, runId openapi_types.UUID, pa
 	}
 
 	// 【为什么这里先查一次 run】它让"这条 run 不存在"在切进 SSE 模式之前
-	// 就以 404 Problem 返回，而不是给客户端一条 200 + 空流——后者与
+	// 就以 404 Problem 返回，而不是给客户端一条 200 + 空流，后者与
 	// "这条 run 没有任何事件"完全同形。
 	events, err := s.deps.Agent.RunEvents(c.Request.Context(), runId, after)
 	if err != nil {
@@ -175,7 +175,7 @@ func (s *Server) SubscribeRunEvents(c *gin.Context, runId openapi_types.UUID, pa
 	defer sink.Close()
 	for _, ev := range events {
 		if err := sink.Emit(conversation.Event{ID: ev.ID, Type: ev.Type, Payload: ev.Payload}); err != nil {
-			// 客户端在补发过程中断开了——没有更多可做的，停止继续写。
+			// 客户端在补发过程中断开了，没有更多可做的，停止继续写。
 			return
 		}
 	}
@@ -200,7 +200,7 @@ func (s *Server) CancelAgentRun(c *gin.Context, runId openapi_types.UUID) {
 //
 // 【为什么先 PrepareResume 再开流】恢复会被拒绝的理由有三种，而它们都该
 // 是正常的 409 Problem（前端按 type 给出不同的下一步提示）。一旦打开 SSE，
-// 状态码就锁死在 200 上，那时只能推一帧笼统的 error——这正是 issue #34
+// 状态码就锁死在 200 上，那时只能推一帧笼统的 error，这正是 issue #34
 // 修过的那类误报。所以校验和推流分成两步。
 func (s *Server) ResumeAgentRun(c *gin.Context, runId openapi_types.UUID) {
 	plan, err := s.deps.Agent.PrepareResume(c.Request.Context(), runId)

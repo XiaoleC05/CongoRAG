@@ -5,7 +5,7 @@
 // `WHERE embedding IS NULL OR embedding_model IS DISTINCT FROM $1`：
 //
 //	· 写成 `<>` 的话，"向量在、模型标记为 NULL"的行比较结果是 NULL 而不是
-//	  true，会被漏掉——它们永远补不上向量，而 SearchByRelevance 只认"向量
+//	  true，会被漏掉，它们永远补不上向量，而 SearchByRelevance 只认"向量
 //	  非空且模型是当前模型"，于是这些记忆在检索里静默消失（注意：两列都为
 //	  NULL 的行不受影响，第一个分支就接住了它，所以那种行区分不出两种写法）；
 //	· 判据写反（比如 `=`）的话，返回的恰好是**已经算过**的那批。
@@ -38,7 +38,7 @@ import (
 // 【为什么必须动态读，而不是写死一个维度】integration 里有一条会真的把
 // memories.embedding ALTER 成 halfvec(N)（internal/llm 的 Bootstrap 集成
 // 测试）。往 halfvec(768) 的列里插一个 3 维向量不是"精度损失"，是直接
-// 报 22000（expected 768 dimensions, not 3）——写死维度的话，这条测试
+// 报 22000（expected 768 dimensions, not 3），写死维度的话，这条测试
 // 的结果会取决于"跑它之前有没有跑过那条 Bootstrap 测试"，那是最难查的
 // 那种红。
 func memoriesEmbeddingDim(t *testing.T, pool *pgxpool.Pool) int {
@@ -67,7 +67,7 @@ func memoriesEmbeddingDim(t *testing.T, pool *pgxpool.Pool) int {
 //
 // 【为什么用文本字面量而不是 pgvector-go 的编解码器】pgxvec.RegisterTypes
 // 只在 api / worker 两个二进制的启动路径上注册（apps/*/internal/app），
-// 测试进程里没有——和 internal/llm 的集成测试同样的取舍。
+// 测试进程里没有，和 internal/llm 的集成测试同样的取舍。
 func memProbeVectorLiteral(dim int) string {
 	if dim <= 0 {
 		dim = 3
@@ -81,23 +81,23 @@ func memProbeVectorLiteral(dim int) string {
 
 // 【这条测试造的五种形状，前四种按"换模型之后真实库里会长什么样"来排】
 //
-//  1. embedding IS NULL、embedding_model = 旧模型名 —— 切换事务里
+//  1. embedding IS NULL、embedding_model = 旧模型名 ， 切换事务里
 //     clearStaleEmbeddings 清掉向量的结果，是最常见的一种；
-//  2. 两列都是 NULL —— 从来没算过向量的记忆（比如引导还没做完时写的）；
-//  3. 向量还在、模型标记是旧模型 —— 进程在"清空"和"重算"之间被打断时留下的；
-//  4. 向量与模型标记都是当前模型 —— **已经算好的那批，必须不返回**；
-//  5. 向量非空、embedding_model 为 NULL —— 见下面那段说明。
+//  2. 两列都是 NULL ， 从来没算过向量的记忆（比如引导还没做完时写的）；
+//  3. 向量还在、模型标记是旧模型 ， 进程在"清空"和"重算"之间被打断时留下的；
+//  4. 向量与模型标记都是当前模型 ， **已经算好的那批，必须不返回**；
+//  5. 向量非空、embedding_model 为 NULL ， 见下面那段说明。
 //
 // 【为什么必须造第 5 行】判据 `embedding IS NULL OR embedding_model IS
 // DISTINCT FROM $1` 里，只有第 5 行能区分 `IS DISTINCT FROM` 和 `<>`：
 // 前面几行里，1、2 被第一个分支必然接住（哪怕写成 `<>`），3 两列都不为
 // NULL 时两种写法的结果一样，4 两种写法都排除。只有"向量在、模型标记是
 // NULL"时 `NULL <> $1` 求值为 NULL（= 不匹配）而 `IS DISTINCT FROM`
-// 为真——也就是说，少了这一行，把判据换成 `<>` 这条测试照样全绿。
+// 为真，也就是说，少了这一行，把判据换成 `<>` 这条测试照样全绿。
 //
 // 【第 5 行现在写不出来吗】是：Insert 两列一起写、UpdateEmbedding 也是,
 // 当前没有任何写入路径会留下"有向量但没模型标记"的行。它是判据的防御性
-// 那一半，这里锁的是**判据的形状**而不是某个已知的写入路径——库是本地
+// 那一半，这里锁的是**判据的形状**而不是某个已知的写入路径，库是本地
 // 单机、可以被手工改的，判据不该因为"现在还到不了"就退化成 `<>`。
 func TestIntegration_ListNeedingEmbedding_MatchesActiveModelOnly(t *testing.T) {
 	pool := requireTestDB(t)
@@ -130,7 +130,7 @@ func TestIntegration_ListNeedingEmbedding_MatchesActiveModelOnly(t *testing.T) {
 	str := func(s string) *string { return &s }
 
 	// 【为什么按时间倒着插】插入顺序（= 物理顺序）因此正好与 ORDER BY
-	// created_at 升序**相反**——把 ORDER BY 整句删掉时，下面那几条顺序断言
+	// created_at 升序**相反**，把 ORDER BY 整句删掉时，下面那几条顺序断言
 	// 才会真的红，而不是被物理顺序碰巧蒙对。
 	current := mk(&vec, str(activeModel), base.Add(4*time.Minute)) // 4. 当前模型，不该返回
 	noModel := mk(&vec, nil, base.Add(3*time.Minute))              // 5. 有向量、没模型标记
@@ -162,7 +162,7 @@ func TestIntegration_ListNeedingEmbedding_MatchesActiveModelOnly(t *testing.T) {
 	assert.NotContains(t, pos, current, "向量已经是当前模型的记忆不该重算")
 
 	// ── 顺序：按创建时间升序 ──
-	// 只比较这几条探针行之间的相对位置——它们之间有别的行也不影响这个不变式，
+	// 只比较这几条探针行之间的相对位置，它们之间有别的行也不影响这个不变式，
 	// 而"整表非递减"需要知道库里其它行的 created_at，那条留给别的测试。
 	assert.Less(t, pos[cleared], pos[never],
 		"created_at 更早的记忆必须排在前面（ORDER BY created_at 升序）")
@@ -178,7 +178,7 @@ func TestIntegration_ListNeedingEmbedding_MatchesActiveModelOnly(t *testing.T) {
 	assert.Equal(t, "probe memory "+cleared.String(), gotCleared.Content)
 }
 
-// 上面那条测的是"判据"。这条测 limit 真的被传给 SQL 了——limit 写成常量、
+// 上面那条测的是"判据"。这条测 limit 真的被传给 SQL 了，limit 写成常量、
 // 或者 LIMIT $2 的位置写错（比如把 activeModel 传进了 limit），
 // 在单测里同样看不见。
 func TestIntegration_ListNeedingEmbedding_RespectsLimit(t *testing.T) {

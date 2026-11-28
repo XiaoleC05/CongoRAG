@@ -120,7 +120,7 @@ func (f *fakeConfigRepo) GetModel(ctx context.Context, q platform.Querier, id uu
 	return m, nil
 }
 
-// fakeSecretBox 不做真的加密——业务层只依赖"Seal 之后能 Open 回原样，
+// fakeSecretBox 不做真的加密，业务层只依赖"Seal 之后能 Open 回原样，
 // 篡改过或者根本没 Seal 过的东西 Open 不了"这两条性质，真的密码学强度
 // 由 secretbox_test.go 单独验收（见该文件顶部注释）。
 type fakeSecretBox struct {
@@ -147,7 +147,7 @@ func (f *fakeSecretBox) Open(ciphertext []byte) ([]byte, error) {
 var _ Registry = (*fakeRegistry)(nil)
 
 // fakeRegistry 只实现 Bootstrap 真正用到的 ProbeEmbeddingDimension；
-// 其余四个方法这一轮用不上，返回错误而不是零值——用到了就会在测试里
+// 其余四个方法这一轮用不上，返回错误而不是零值，用到了就会在测试里
 // 立刻炸出来，而不是悄悄返回一个看起来合理但没意义的空结果。
 type fakeRegistry struct {
 	probeDim int
@@ -207,7 +207,7 @@ type fakeQuerier struct {
 	failExec bool
 
 	// columnTypes / vectorCounts / foreignCounts 按表名给那三条前置查询喂返回值。
-	// 空 map 表示"列还没有维度、表里没有向量、也没有别的模型留下的向量"——
+	// 空 map 表示"列还没有维度、表里没有向量、也没有别的模型留下的向量"，
 	// 0001 迁移刚建完、第一次引导时的状态，也就是 ALTER 该跑且跑了不丢数据的那一种。
 	columnTypes  map[string]string
 	vectorCounts map[string]int
@@ -243,7 +243,7 @@ func (f *fakeQuerier) QueryRow(ctx context.Context, sql string, args ...any) pgx
 	}
 }
 
-// tableFor 认出这条 SQL 打在哪个表上。先看 SQL 文本里有没有写死的表名——
+// tableFor 认出这条 SQL 打在哪个表上。先看 SQL 文本里有没有写死的表名，
 // 两条 count 查询都把表名拼进了 SQL；列类型那条只在 WHERE 里用 $1，
 // 文本里没有表名，所以退回 args[0]。顺序不能反：foreignEmbeddingCount
 // 的 $1 是模型名，先看 args[0] 会把它当成表名。
@@ -289,7 +289,7 @@ func (r fakeRow) Scan(dest ...any) error {
 
 // fakeTxManager 直接调用 fn,不模拟真正的提交/回滚。
 //
-// 【这意味着什么】用它测出来的"Bootstrap 出错时返回了 error"是可信的——
+// 【这意味着什么】用它测出来的"Bootstrap 出错时返回了 error"是可信的，
 // 那是 Bootstrap 自己的控制流。但"出错时数据被回滚了"这条**不能**靠
 // 这个假实现验证：fakeConfigRepo 的 map 一旦被写入就不会自动撤销，
 // 真正的回滚行为由 platform.txManager（真的 Postgres 事务）保证，
@@ -308,7 +308,7 @@ func (f *fakeTxManager) InTx(ctx context.Context, fn func(q platform.Querier) er
 //
 // 【第六个参数（重新索引端口）传 nil】绝大多数用例走的是"拒绝"路径，那里
 // 根本到不了入队。要验证重建的用例直接给返回的 uc 赋一个假的 reindexer
-// （同包，字段可写）——比给这个构造器再加一个参数要少改十几处调用点。
+// （同包，字段可写），比给这个构造器再加一个参数要少改十几处调用点。
 func newTestUsecase(repo *fakeConfigRepo, box *fakeSecretBox, reg *fakeRegistry, q *fakeQuerier) *Usecase {
 	return NewUsecase(repo, box, reg, &fakeTxManager{q: q}, q, nil, nil)
 }
@@ -335,7 +335,7 @@ func validBootstrapRequest() BootstrapRequest {
 // 【校验用的值和落库的值必须是同一个】validateBootstrapRequest 用
 // strings.TrimSpace 之后的串去查 ValidTokenizerTypes，而 newTokenizer
 // （tokenizer.go）拿的是原值、不做 trim。落库时如果不 trim，" cl100k_base "
-// 这一类的输入会通过校验、引导页照常 201，然后在之后每一条消息上失败——
+// 这一类的输入会通过校验、引导页照常 201，然后在之后每一条消息上失败，
 // 正是 #6 要消掉的那个"保存时成功、聊天才报错"的形态。
 func TestBootstrap_StoresTrimmedTokenizerType(t *testing.T) {
 	repo := newFakeConfigRepo()
@@ -373,7 +373,7 @@ func TestBootstrap_Success(t *testing.T) {
 	assert.Equal(t, req.APIKey, reg.lastAPIKey)
 	assert.Equal(t, req.EmbeddingModelID, reg.lastEmbeddingID)
 
-	// Provider 落库,且能用 fakeSecretBox 解出原始 Key——
+	// Provider 落库,且能用 fakeSecretBox 解出原始 Key，
 	// 验证的是"确实调用了 Seal"，不是真实密码学强度（那是 secretbox_test.go 的事）。
 	require.Contains(t, repo.providers, result.Provider.ID)
 	ciphertext := repo.keys[result.Provider.ID]
@@ -410,7 +410,7 @@ func TestBootstrap_Success(t *testing.T) {
 // 保存第二次），那条 ALTER 必须一条都不跑。
 //
 // 【为什么这条是回归测试】USING NULL 让 ATColumnChangeRequiresRewrite 恒为
-// true——即使目标 typmod 和当前完全相同，这条 ALTER 也会重写整张表并把
+// true，即使目标 typmod 和当前完全相同，这条 ALTER 也会重写整张表并把
 // 所有向量置成 NULL。所以"列已经是 halfvec(1024) 且表里有 12 行向量"这个
 // 场景，修复前会静默清空整库向量；修复后只留下两条幂等的 CREATE INDEX。
 func TestBootstrap_SkipsAlterWhenColumnTypeAlreadyMatches(t *testing.T) {
@@ -481,7 +481,7 @@ func TestBootstrap_RefusesToWipeExistingVectors(t *testing.T) {
 
 			assert.Nil(t, result)
 			// 【#39 之后用的是本包的 sentinel，不再是 platform.ErrConflict】
-			// 语义也变了：从"拒绝到底"变成"需要用户明确同意"——前端按这个
+			// 语义也变了：从"拒绝到底"变成"需要用户明确同意"，前端按这个
 			// type 弹确认框，带 allowEmbeddingReset 重发一次就能继续。
 			// 它仍然映射成 HTTP 409（见 problem.go 的 classify），所以
 			// "调用方要知道这是配置与已有数据的冲突"这条没有变。
@@ -504,7 +504,7 @@ func TestBootstrap_RefusesToWipeExistingVectors(t *testing.T) {
 
 // 【维度没变、换的是模型：也必须拒绝】这是只看列类型会漏掉的那一条。
 // 探测出来的维度与列上已有的维度相同，format_type 一比"什么都不用做"，
-// 于是新的 model 行照写、Bootstrap 返回 201——可检索谓词
+// 于是新的 model 行照写、Bootstrap 返回 201，可检索谓词
 // embedding_model = $2 里的 $2 已经是新模型名，库里每一行都还是旧模型名，
 // 一条都匹配不上。文档仍显示 ready、检索静默返回零条，正是 #5 的原始形态。
 func TestBootstrap_RefusesWhenVectorsComeFromAnotherModel(t *testing.T) {
@@ -622,7 +622,7 @@ func TestBootstrap_DimensionOutOfRange(t *testing.T) {
 	}
 }
 
-// 校验失败必须在探测之前挡住——没有理由为一个明显不合法的输入
+// 校验失败必须在探测之前挡住，没有理由为一个明显不合法的输入
 // 打一次真实的网络请求。
 func TestBootstrap_ValidationFailsBeforeProbe(t *testing.T) {
 	base := validBootstrapRequest()
@@ -664,7 +664,7 @@ func TestBootstrap_ValidationFailsBeforeProbe(t *testing.T) {
 
 // ALTER 失败时 Bootstrap 必须把错误原样传出去。
 //
-// 【不测"数据有没有回滚"】见 fakeTxManager 的注释——这条边界只有连
+// 【不测"数据有没有回滚"】见 fakeTxManager 的注释，这条边界只有连
 // 真实 Postgres 才能验证,这里只验证 Bootstrap 自己的错误传递路径。
 func TestBootstrap_AlterFails_ErrorPropagates(t *testing.T) {
 	repo := newFakeConfigRepo()

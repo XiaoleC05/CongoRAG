@@ -448,7 +448,7 @@ export interface paths {
          *
          *     【为什么排序键不是 createdAt】这个列表的用处是"回到刚才那个会话"，
          *     而一个三天前建的会话可能刚刚才被用过。按创建时间排会让它沉到列表
-         *     底部，用户每次都得往下翻——列表的意义正好没了。
+         *     底部，用户每次都得往下翻，列表的意义正好没了。
          *
          *     【形状与另外三个列表一致】items + nextCursor，不是裸数组
          *     （v3.0 把三个列表端点统一成了这个形状，新端点跟着走，
@@ -479,7 +479,7 @@ export interface paths {
         /**
          * 删除一个会话（连带它的消息、事件与摘要）
          * @description 级联硬删：消息、SSE 事件、计数器、摘要都跟着走。这与删除知识库的
-         *     做法一致——方案定的是级联硬删，不留软删状态（软删会让"删了还在
+         *     做法一致，方案定的是级联硬删，不留软删状态（软删会让"删了还在
          *     被检索到"这种事发生）。
          *
          *     删掉之后这条会话的消息再也拉不回来，**包括其中的回答与引用**。
@@ -579,7 +579,7 @@ export interface paths {
          *     ⚠️ **它的 token 用量记录会跟着一起删掉。** `token_usage.model_id`
          *     的外键是 `ON DELETE CASCADE`（migrations/0003），所以这条模型的
          *     历史用量（`GET /api/v1/usage` 里那些数字）一并消失。**这是既有的
-         *     表结构决定的，不是这次新引入的行为**——前端在确认框里要写明这一点。
+         *     表结构决定的，不是这次新引入的行为**，前端在确认框里要写明这一点。
          */
         delete: operations["deleteModel"];
         options?: never;
@@ -688,7 +688,7 @@ export interface paths {
         /**
          * 改一个 Agent 的配置（名称 / 描述 / system prompt / 工具集）
          * @description **整体替换，不是字段级合并**：请求体里给的字段就是改完之后的值，
-         *     没给的字段按"清空"处理（这与 PATCH 的一般约定不同，是有意的——
+         *     没给的字段按"清空"处理（这与 PATCH 的一般约定不同，是有意的，
          *     `instruction` 与 `toolNames` 的语义是"这个 Agent 现在是什么"，
          *     留空本身就表示"没有"；字段级合并会让"想清空 system prompt"
          *     这件事表达不出来）。
@@ -712,7 +712,7 @@ export interface paths {
         get: operations["listAgentRuns"];
         put?: never;
         /**
-         * 启动一次 Agent 执行，响应是 SSE 流（text/event-stream）——
+         * 启动一次 Agent 执行，响应是 SSE 流（text/event-stream），
          *     和 sendMessage 同一个模式,帧格式见 docs/sse-protocol.md。
          *
          *     **流的首帧永远是 `run_started`**（data: {"runId": ...}），
@@ -742,7 +742,7 @@ export interface paths {
         /**
          * 补发一条 run 已经记录的事件（run 维度的断线重订阅）。
          *
-         *     **补发完已有的历史就结束响应**，不持有连接等新事件——与会话维度那条
+         *     **补发完已有的历史就结束响应**，不持有连接等新事件，与会话维度那条
          *     GET /conversations/{id}/events 是同一条语义。要看后续内容就再连一次。
          *
          *     `after_event_id` 省略时从 0 开始，也就是把这条 run 的事件从头补发
@@ -771,7 +771,7 @@ export interface paths {
         /**
          * 取消一次在途的 Agent 运行。
          *
-         *     取消后 run 的状态是 `cancelled`（不是 `failed`）——两者对用户的含义
+         *     取消后 run 的状态是 `cancelled`（不是 `failed`），两者对用户的含义
          *     完全不同：前者是他自己要求的，后者是出错了。已经跑到终态的 run
          *     不可取消（409 conflict），没跑完的那一步保持 `interrupted`
          *     （取消发生在 run 层，step 没有 cancelled 这一态）。
@@ -801,14 +801,14 @@ export interface paths {
          *     首帧同样是 run_started。
          *
          *     **先检查再开流**：所有拒绝理由都在这条请求变成流之前判掉，
-         *     所以下面那三种 409 是正常的 Problem 响应，而不是流里的一帧——
+         *     所以下面那三种 409 是正常的 Problem 响应，而不是流里的一帧，
          *     客户端能按 type 给出准确的下一步提示。
          *
          *     拒绝的三种情况：
          *     - `conflict`：只有 interrupted 的 run 可以恢复（别的状态要么已经
          *       结束、要么正在跑）。
          *     - `state_schema_version_mismatch`：这条 run 的快照是旧版本的代码
-         *       写的，结构已经不兼容——明确拒绝并提示重新发起，而不是硬解出
+         *       写的，结构已经不兼容，明确拒绝并提示重新发起，而不是硬解出
          *       一个半截状态。
          *     - `tool_effect_already_applied` / `replay_unsafe`：没跑完的那一步
          *       不允许被平台自动重放（副作用可能已经生效，或工具自己声明了
@@ -902,7 +902,7 @@ export interface components {
             title: string;
             /**
              * Format: uuid
-             * @description 可选关联的知识库——关联了，发消息时会做检索增强；
+             * @description 可选关联的知识库，关联了，发消息时会做检索增强；
              *     不关联就是一次不带 RAG 的纯对话。方案文档没有定义这个字段，
              *     是实现时补上的决策（见 internal/conversation/model.go 的注释）。
              */
@@ -992,7 +992,7 @@ export interface components {
              * @description 最多返回多少个命中分块。省略时用 5。
              *
              *     【越界返回 400，不静默夹取】夹取会让人以为"只命中这么多"，
-             *     而实际是被服务端截断了——调试视图上这个区别很关键。
+             *     而实际是被服务端截断了，调试视图上这个区别很关键。
              */
             topK?: number | null;
         };
@@ -1241,7 +1241,7 @@ export interface components {
         KnowledgeSearchResult: {
             /**
              * @description 按相似度从高到低。可能是空数组（这个知识库没有任何向量，
-             *     或者 query 与所有分块都不相关）——空数组与"检索失败"是两件事，
+             *     或者 query 与所有分块都不相关），空数组与"检索失败"是两件事，
              *     前者前端应显示"没有命中"，后者是一个 4xx/5xx。
              */
             hits: components["schemas"]["KnowledgeSearchHit"][];
@@ -1270,7 +1270,7 @@ export interface components {
              *     它也是"文档到底处理完没有"的第二个信号：status 是 ready 但
              *     chunkCount 是 0，说明切分或向量化那一轮实际上什么都没产出。
              *
-             *     未处理完的文档是 0——不是 null。null 会让前端多写一条分支，
+             *     未处理完的文档是 0，不是 null。null 会让前端多写一条分支，
              *     而"还没有分块"和"没有这个字段"对用户是同一件事。
              */
             chunkCount: number;
@@ -1279,7 +1279,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             /**
-             * @description PDF 页数；md/txt 文档是 0（不是 null——"没有页概念"与"未知"
+             * @description PDF 页数；md/txt 文档是 0（不是 null。"没有页概念"与"未知"
              *     对前端是同一个分支，少一个空态）。
              */
             pageCount: number;
@@ -1287,7 +1287,7 @@ export interface components {
             parser: string;
             /**
              * @description 上传时语义去重：如果正文与同库另一份文档高度重合，这里是那份
-             *     旧文档的 id；为空表示没有检测到重复（不是"未检测"——未处理完
+             *     旧文档的 id；为空表示没有检测到重复（不是"未检测"，未处理完
              *     的文档也不会带这个字段）。
              */
             duplicateOf?: string;
@@ -1310,7 +1310,7 @@ export interface components {
         };
         ReindexAccepted: {
             /**
-             * @description 本次真的排进队列的文档数。已经在排队或正在处理的文档不计入——
+             * @description 本次真的排进队列的文档数。已经在排队或正在处理的文档不计入，
              *     它们本来就会被重新处理一遍。
              */
             enqueued: number;
@@ -1350,7 +1350,7 @@ export interface components {
             name: string;
         };
         /**
-         * @description 模型声明支持的能力，全部由用户手动勾选——OpenAI 兼容 API
+         * @description 模型声明支持的能力，全部由用户手动勾选，OpenAI 兼容 API
          *     不保证能自动查询这些（技术方案 §五）。embedding 这一位不在这里：
          *     它由服务端根据这个模型是 chatModel 还是 embeddingModel 自动决定，
          *     不需要用户勾选。
@@ -1383,7 +1383,7 @@ export interface components {
             apiKey: string;
             chatModel: components["schemas"]["ChatModelInput"];
             /**
-             * @description 只要模型名——维度不用填，服务端用这个字段连同 baseUrl/apiKey
+             * @description 只要模型名，维度不用填，服务端用这个字段连同 baseUrl/apiKey
              *     发一次真实的 embedding 请求探测出来。
              * @example BAAI/bge-m3
              */
@@ -1425,7 +1425,7 @@ export interface components {
             models: components["schemas"]["ModelSummary"][];
             /**
              * @description 这一次真的被重新排队的文档数。只有 POST /providers 在确实执行了
-             *     重建时才是一个数字；GET /providers 恒为 null——它描述的是"这一次
+             *     重建时才是一个数字；GET /providers 恒为 null，它描述的是"这一次
              *     请求做了什么"，不是一个可以持久化的状态。
              */
             requeuedDocuments?: number | null;
@@ -1455,7 +1455,7 @@ export interface components {
             /**
              * Format: int64
              * @description 调用次数。**哪怕上游没回 usage 也会计一次**（那一行的 token 记 0）
-             *     ——行数代表调用次数，是可观测事实。
+             *     ，行数代表调用次数，是可观测事实。
              */
             calls: number;
             /** Format: int64 */
@@ -1504,7 +1504,7 @@ export interface components {
         };
         UpdateModelRequest: {
             /**
-             * @description 模型名（比如 `gpt-4o-mini`）。**embedding 模型不能改这一项**——
+             * @description 模型名（比如 `gpt-4o-mini`）。**embedding 模型不能改这一项**，
              *     见契约里 updateModel 的 description。
              */
             modelId: string;
@@ -1635,7 +1635,7 @@ export interface components {
     parameters: {
         /**
          * @description 一页最多返回多少条。省略时用 50；允许 1..200，越界返回 400
-         *     （不静默夹取——那会让你以为拿满了，实际少了一半）。
+         *     （不静默夹取，那会让你以为拿满了，实际少了一半）。
          */
         Limit: number;
         /**
@@ -1827,7 +1827,7 @@ export interface operations {
             query?: {
                 /**
                  * @description 一页最多返回多少条。省略时用 50；允许 1..200，越界返回 400
-                 *     （不静默夹取——那会让你以为拿满了，实际少了一半）。
+                 *     （不静默夹取，那会让你以为拿满了，实际少了一半）。
                  */
                 limit?: components["parameters"]["Limit"];
                 /**
@@ -2431,7 +2431,7 @@ export interface operations {
             query?: {
                 /**
                  * @description 一页最多返回多少条。省略时用 50；允许 1..200，越界返回 400
-                 *     （不静默夹取——那会让你以为拿满了，实际少了一半）。
+                 *     （不静默夹取，那会让你以为拿满了，实际少了一半）。
                  */
                 limit?: components["parameters"]["Limit"];
                 /**
@@ -2519,7 +2519,7 @@ export interface operations {
             query?: {
                 /**
                  * @description 一页最多返回多少条。省略时用 50；允许 1..200，越界返回 400
-                 *     （不静默夹取——那会让你以为拿满了，实际少了一半）。
+                 *     （不静默夹取，那会让你以为拿满了，实际少了一半）。
                  */
                 limit?: components["parameters"]["Limit"];
                 /**
@@ -2611,7 +2611,7 @@ export interface operations {
         responses: {
             /**
              * @description SSE 流。把 event_id > after_event_id 的事件补发一遍，然后结束响应。
-             *     【它不持有连接等新事件】——那条承诺从来没有被实现，本地单机场景
+             *     【它不持有连接等新事件】，那条承诺从来没有被实现，本地单机场景
              *     下也没有意义。要看某一轮后续的内容用 POST messages 的幂等键补发
              *     （见 docs/sse-protocol.md「幂等与断线的闭环」）。
              */
@@ -2910,7 +2910,7 @@ export interface operations {
             query?: {
                 /**
                  * @description 一页最多返回多少条。省略时用 50；允许 1..200，越界返回 400
-                 *     （不静默夹取——那会让你以为拿满了，实际少了一半）。
+                 *     （不静默夹取，那会让你以为拿满了，实际少了一半）。
                  */
                 limit?: components["parameters"]["Limit"];
                 /**
@@ -2961,7 +2961,7 @@ export interface operations {
                  *
                  *     保留窗口与会话消息那条路径共用同一个值（24 小时，见
                  *     docs/adr/008-idempotency-replay-window.md）。过期之后同一个键
-                 *     可以重新执行——这是有意的产品语义，不是缺陷。
+                 *     可以重新执行，这是有意的产品语义，不是缺陷。
                  */
                 "Idempotency-Key"?: string;
             };

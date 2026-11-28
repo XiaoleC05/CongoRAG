@@ -8,10 +8,10 @@ import { unwrap, unwrapVoid } from '@/lib/apiResult'
  *   openapi-fetch 的 error 对象 → unwrap 原样抛出 → lib/errors.ts 的
  *   errorType()/errorMessage() 认出 type → 界面显示中文而不是 JSON
  *
- * 所以断言的重点不是"抛了异常"，而是"抛出来的是不是**同一个对象**"。
+ * 所以断言要落在"抛出来的是不是**同一个对象**"上。
  * 用 toBe 而不是 toEqual：后者在有人 `throw { ...error }` 复制一份时
  * 仍然会绿，但复制过的对象已经丢了原型链/引用一致性，而这条链真正要的
- * 是"别包、别复制、别转字符串"。
+ * 是"别包，别复制，也别转成字符串"。
  */
 
 /** 一次成功的响应：2xx + JSON body。 */
