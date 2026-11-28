@@ -5,12 +5,12 @@
 在**仓库根目录**执行：
 
 ```bash
-docker build --target api     -t congorag-api:6.7.1 .
-docker build --target worker  -t congorag-worker:6.7.1 .
-docker build --target migrate -t congorag-migrate:6.7.1 .
+docker build --target api     -t congorag-api:6.7.2 .
+docker build --target worker  -t congorag-worker:6.7.2 .
+docker build --target migrate -t congorag-migrate:6.7.2 .
 
 # 镜像 tag 必须和 .env 的 CONGORAG_IMAGE_TAG 一致。compose 里写的是
-# `${CONGORAG_IMAGE_TAG:-cup}`；.env.example 默认是 6.7.1。
+# `${CONGORAG_IMAGE_TAG:-cup}`；.env.example 默认是 6.7.2。
 # 要换版本就同时改这里的 -t 与 .env 的那一行，否则 compose 会去找一个不存在的镜像。
 ```
 

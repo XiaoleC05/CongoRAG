@@ -735,7 +735,8 @@ v1.0 全量代码经过一轮 15 个维度、带对抗性验证的审查，发�
 
 ---
 
-[Unreleased]: https://github.com/XiaoleC05/CongoRAG/compare/v6.7.1...HEAD
+[Unreleased]: https://github.com/XiaoleC05/CongoRAG/compare/v6.7.2...HEAD
+[6.7.2]: https://github.com/XiaoleC05/CongoRAG/compare/v6.7.1...v6.7.2
 [6.7.1]: https://github.com/XiaoleC05/CongoRAG/compare/v6.7.0...v6.7.1
 [6.7.0]: https://github.com/XiaoleC05/CongoRAG/compare/v6.6.0...v6.7.0
 [6.6.0]: https://github.com/XiaoleC05/CongoRAG/compare/v6.5.0...v6.6.0
