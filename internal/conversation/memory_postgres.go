@@ -99,6 +99,17 @@ func (r *PgMemoryRepo) UpdateEmbedding(ctx context.Context, q platform.Querier, 
 // MemoryRequest 没有携带 scope 字段是本实现的选择：ExtractPreferences
 // 目前只写一种 scope（见 usecase 里的 defaultMemoryScope），
 // 多 scope 场景出现之前不提前给 MemoryRequest 加一个用不上的参数。
+// HasMemories 只问「有没有」，不取内容：EXISTS 命中索引就停，
+// 比 COUNT(*) 少一次全表扫描。
+func (r *PgMemoryRepo) HasMemories(ctx context.Context, q platform.Querier) (bool, error) {
+	var exists bool
+	if err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM memories WHERE scope = $1)`,
+		defaultMemoryScope).Scan(&exists); err != nil {
+		return false, fmt.Errorf("probe memories: %w", platform.WrapPgErr(err))
+	}
+	return exists, nil
+}
+
 func (r *PgMemoryRepo) SearchByRelevance(ctx context.Context, q platform.Querier, req domain.MemoryRequest, vec []float32, embeddingModel string) ([]domain.Memory, error) {
 	rows, err := q.Query(ctx,
 		`SELECT id, scope, content, metadata

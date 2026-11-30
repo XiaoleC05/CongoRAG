@@ -242,6 +242,16 @@ func (u *Usecase) RetrieveMemory(ctx context.Context, req domain.MemoryRequest) 
 	if err != nil {
 		return nil, fmt.Errorf("resolve active embedding model: %w", err)
 	}
+	// 一条记忆都没有时不必向量化：检索结果必然为空。
+	// 冷启动阶段（还没抽取过任何偏好）每轮都白付一次 embedding。
+	has, err := u.memRepo.HasMemories(ctx, u.db)
+	if err != nil {
+		return nil, fmt.Errorf("probe memories: %w", err)
+	}
+	if !has {
+		return nil, nil
+	}
+
 	embedder, err := u.registry.Embedder(ctx, model.ID.String())
 	if err != nil {
 		return nil, fmt.Errorf("get embedder for model %s: %w", model.ID, err)

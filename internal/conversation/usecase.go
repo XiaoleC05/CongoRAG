@@ -87,6 +87,18 @@ const checkpointInterval = 500 * time.Millisecond
 // 时长/tokenBatchInterval + 总字节数/tokenBatchBytes。实测一轮平均 4.1 秒、
 // 165 个 chunk、330 字节：现在约 8~14 行，而不是 165 行。
 const (
+	// inputTokenBudget 是单轮输入预算的软上限。
+	//
+	// 物理上限是 ContextWindow - MaxOutputTokens，但那是「最多能塞多少」，
+	// 不是「该塞多少」。直接拿它当预算等于窗口有多大就用多大：128k 窗口
+	// 的模型，长会话每轮会把 50 条历史、检索块、记忆一起发出去，其中大半
+	// 是和当前问题无关的旧对话。
+	//
+	// ctxmgr.Build 的预算阶梯（压缩→丢弃）本来就是为超预算准备的，预算
+	// 等于窗口时它永远不触发。16k 在正常使用下装得下：50 条近况消息
+	// + 8 个检索块 + 记忆 + 系统提示约 10–14k；超出部分走摘要覆盖，
+	// 不是直接丢。
+	inputTokenBudget = 16384
 	tokenBatchInterval = 300 * time.Millisecond
 	tokenBatchBytes    = 1024
 )
@@ -191,6 +203,17 @@ func messagesEndpoint(convID uuid.UUID) string {
 func fingerprint(text string) string {
 	sum := sha256.Sum256([]byte(text))
 	return hex.EncodeToString(sum[:])
+}
+
+// modelInputBudget 把「窗口减输出」的物理上限收进软上限。
+//
+// 小窗口模型（本地 8k 窗口）仍然按物理上限走：那里不存在浪费，只有溢出。
+func modelInputBudget(contextWindow, maxOutputTokens int) int {
+	physical := contextWindow - maxOutputTokens
+	if physical > inputTokenBudget {
+		return inputTokenBudget
+	}
+	return physical
 }
 
 // Usecase 是普通聊天的业务层。
@@ -644,7 +667,7 @@ func (u *Usecase) send(ctx context.Context, convID uuid.UUID, text, idempotencyK
 		Chunks:         chunks,
 		Memories:       memories,
 		Budget: ctxmgr.Budget{
-			Input:     model.ContextWindow - model.MaxOutputTokens,
+			Input:     modelInputBudget(model.ContextWindow, model.MaxOutputTokens),
 			MaxOutput: model.MaxOutputTokens,
 			Tokenizer: tok,
 		},

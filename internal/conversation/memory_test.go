@@ -246,6 +246,31 @@ func TestRetrieveMemory_ReturnsRepoResult(t *testing.T) {
 	assert.Equal(t, want, got)
 }
 
+// 一条记忆都没有时不该付费向量化：结果必然为空，而 embedding 按条计费。
+func TestRetrieveMemory_SkipsEmbeddingWhenTableEmpty(t *testing.T) {
+	d := newMemoryTestUsecase()
+	embedder := d.registry.embedder.(*fakeEmbedder)
+
+	got, err := d.uc.RetrieveMemory(context.Background(), domain.MemoryRequest{Text: "随便说点什么"})
+
+	require.NoError(t, err)
+	assert.Empty(t, got)
+	assert.Equal(t, 0, embedder.calls, "空表时不该发起 embedding 请求")
+}
+
+// 有记忆时照旧向量化并检索，短路不能把正常路径一起挡掉。
+func TestRetrieveMemory_WithMemoriesStillEmbeds(t *testing.T) {
+	d := newMemoryTestUsecase()
+	d.memRepo.result = []domain.Memory{{ID: uuid.New(), Content: "偏好简洁的回答"}}
+	embedder := d.registry.embedder.(*fakeEmbedder)
+
+	got, err := d.uc.RetrieveMemory(context.Background(), domain.MemoryRequest{Text: "随便问点什么"})
+
+	require.NoError(t, err)
+	assert.Len(t, got, 1)
+	assert.Equal(t, 1, embedder.calls)
+}
+
 func TestRetrieveMemory_NoEmbeddingModelConfigured_ReturnsError(t *testing.T) {
 	d := newTestUsecase() // 故意不用 newMemoryTestUsecase：llmRepo.models 留空
 	d.llmRepo.listErr = nil

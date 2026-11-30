@@ -934,15 +934,25 @@ func (f *fakeMemoryRepo) SearchByRelevance(ctx context.Context, q platform.Queri
 	return f.result, nil
 }
 
+func (f *fakeMemoryRepo) HasMemories(ctx context.Context, q platform.Querier) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	// 有结果或有错误时按「表里有东西」处理，保持既有用例的路径不变。
+	return len(f.result) > 0 || f.searchErr != nil, nil
+}
+
 // fakeEmbedder 返回确定性的向量，不需要真的算语义，和
 // retrieval.usecase_test.go 的同名类型同样的取舍，各自一份独立副本
 // （两个包不允许互相依赖对方的测试代码）。
 type fakeEmbedder struct {
 	dim       int
 	failEmbed bool
+	// calls 记录调用次数：用来断言「空表时不该发起向量化」。
+	calls int
 }
 
 func (e *fakeEmbedder) Embed(ctx context.Context, texts []string) ([][]float32, error) {
+	e.calls++
 	if e.failEmbed {
 		return nil, errors.New("fake embed failure")
 	}
@@ -2197,4 +2207,10 @@ func TestSend_EmitsGroundingReport(t *testing.T) {
 	// fakeChatModel 默认吐"你好"（两个 rune，不足 6 个 rune 会被当成碎片），
 	// 所以这里只断言事件存在且字段被序列化，不断言 valid=true。
 	assert.GreaterOrEqual(t, frame.Data.Sentences, 0)
+}
+
+// 预算取「窗口减输出」与软上限的较小者：大窗口不再把整个窗口当输入预算。
+func TestModelInputBudget(t *testing.T) {
+	assert.Equal(t, 7000, modelInputBudget(8000, 1000), "小窗口按物理上限走，不存在浪费")
+	assert.Equal(t, inputTokenBudget, modelInputBudget(128000, 16384), "大窗口收敛到软上限")
 }

@@ -244,6 +244,12 @@ type MemoryRepo interface {
 	// 约定（vec 由调用方 embed 好再传进来，这里不认识 llm.Registry）。
 	SearchByRelevance(ctx context.Context, q platform.Querier, req domain.MemoryRequest, vec []float32, embeddingModel string) ([]domain.Memory, error)
 
+	// HasMemories 判断记忆表里是否有任何一条记录。
+	//
+	// 检索前先问这一句，是因为向量化按条计费：全新部署一条记忆都没有，
+	// 每轮聊天却仍然为一次 embedding 付费，结果必然为空。
+	HasMemories(ctx context.Context, q platform.Querier) (bool, error)
+
 	// ListNeedingEmbedding 取一批「向量不是当前生效模型生成的」记忆
 	// （包括向量为 NULL 的），按创建时间升序，最多 limit 条。
 	//
