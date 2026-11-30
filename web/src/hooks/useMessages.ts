@@ -175,6 +175,33 @@ export function useSendMessage(conversationId: string) {
   // 用 ref 存正在拼接的完整内容，streamingContent 这个 state 用来渲染，
   // 但连续的 setState 调用之间读不到彼此的最新值，拼接内容必须用 ref。
   const contentRef = useRef('')
+  // token 帧的合并器。SSE 的 token 帧按网络分包到达，一秒可能有几十个；
+  // 每包一次 setState 就是每包重渲染一次 Markdown 子树，而屏幕一帧只画
+  // 一次。攒到下一帧统一提交，渲染次数从「按包」变成「按帧」。
+  //
+  // 收尾必须 flush：done 之后流式气泡会立刻被重新拉取的历史替换，最后
+  // 一包留在待提交状态里就再也没人取。
+  const frameRef = useRef(0)
+  const flushStreaming = useCallback(() => {
+    if (frameRef.current !== 0) {
+      cancelAnimationFrame(frameRef.current)
+      frameRef.current = 0
+    }
+    setStreamingContent(contentRef.current)
+  }, [])
+  const scheduleStreaming = useCallback(() => {
+    if (frameRef.current !== 0) return
+    // 没有 rAF 的环境（node 环境的单测）退回同步提交，行为和串行一致。
+    if (typeof requestAnimationFrame === 'undefined') {
+      setStreamingContent(contentRef.current)
+      return
+    }
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = 0
+      setStreamingContent(contentRef.current)
+    })
+  }, [])
+
   // 这一条流的 AbortController。「停止」按的就是它（issue #79）。
   const controllerRef = useRef<AbortController | null>(null)
 
@@ -189,7 +216,13 @@ export function useSendMessage(conversationId: string) {
   // 读 ref 而不是把 controller 当依赖：要掐的永远是"当下这条流"，
   // 而 controller 每次 runTurn 都换新的；把它写进依赖会让这个 effect 每发
   // 一轮消息就重跑一次，清理函数在重跑时把刚建好的流误杀。
-  useEffect(() => () => controllerRef.current?.abort(), [conversationId])
+  useEffect(
+    () => () => {
+      if (frameRef.current !== 0) cancelAnimationFrame(frameRef.current)
+      controllerRef.current?.abort()
+    },
+    [conversationId],
+  )
 
   const key = messagesKey(conversationId)
 
@@ -213,6 +246,12 @@ export function useSendMessage(conversationId: string) {
 
       setIsStreaming(true)
       setStreamError(null)
+      // 上一轮可能还有一帧没提交：先取消，否则它会把新的一轮内容覆盖成旧值。
+      if (frameRef.current !== 0) {
+        cancelAnimationFrame(frameRef.current)
+        frameRef.current = 0
+      }
+      contentRef.current = ''
       setStreamingContent('')
       setPendingCitations([])
       setGroundingReport(null)
@@ -293,7 +332,7 @@ export function useSendMessage(conversationId: string) {
                   break
                 case 'token':
                   contentRef.current += event.data.text
-                  setStreamingContent(contentRef.current)
+                  scheduleStreaming()
                   break
                 case 'grounding':
                   setGroundingReport(event.data)
@@ -318,6 +357,8 @@ export function useSendMessage(conversationId: string) {
           controller.signal,
         )
       } finally {
+        // 最后一包可能还在待提交状态：先落下去，再作废重取。
+        flushStreaming()
         // 不管这次流是怎么收场的，done 事件、error 事件，还是连接被关闭
         // 但没收到 done，都作废消息列表缓存，重新从后端拉一次。
         //
@@ -375,7 +416,7 @@ export function useSendMessage(conversationId: string) {
         }
       }
     },
-    [conversationId, key, queryClient],
+    [conversationId, key, queryClient, flushStreaming, scheduleStreaming],
   )
 
   const send = useCallback(

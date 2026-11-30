@@ -1,5 +1,5 @@
 import { Send, Square } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 
 import { ErrorText } from '@/components/ErrorText'
@@ -61,10 +61,25 @@ export default function ConversationPage() {
   // 分页之后加载更早的一页也会让它变，视口会被强行拉到底部，用户刚加载
   // 出来的历史一行都看不到。改成依赖"最后一条消息的 id"。
   //
-  // 流式内容每来一个 token 也滚一次（那条气泡在增长，底部要跟着走）。
+  // 流式内容增长时底部要跟着走，但**不能**按 token 触发平滑滚动：
+  // 每个 token 都发一次 smooth 会让浏览器不停重启同一段动画，观感是抖，
+  // 代价是每帧重新算一遍布局。这里每帧最多滚一次，且只在用户本来就
+  // 停在底部附近时跟：往上翻历史的人不该被拽回来。
+  useEffect(() => {
+    if (!streamingContent) return
+    const anchor = scrollRef.current
+    if (!anchor) return
+    const frame = requestAnimationFrame(() => {
+      if (anchor.getBoundingClientRect().top > window.innerHeight) return
+      anchor.scrollIntoView({ block: 'end' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [streamingContent])
+
+  // 新消息进来时滚一次到底（平滑），和上面的"跟随"分开：这条只依赖 id。
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [lastMessageId, streamingContent])
+  }, [lastMessageId])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -73,6 +88,21 @@ export default function ConversationPage() {
     setInput('')
     void send(text)
   }
+
+  // 每条回答对应的提问，一次算完整张表。
+  //
+  // 原来 questionFor(i) 是渲染期现找：每条助手消息在每次渲染里都往回扫一遍，
+  // 流式输出每帧都会重渲染整个列表，于是扫描代价按「消息数 × 帧数」算。
+  // 表只随历史变化，和历史一起 memo 掉。
+  const questions = useMemo(() => {
+    const table: (string | null)[] = []
+    let latestUser: string | null = null
+    for (const message of history) {
+      table.push(message.role === 'assistant' ? latestUser : null)
+      if (message.role === 'user') latestUser = message.content
+    }
+    return table
+  }, [history])
 
   /**
    * 这条回答对应的提问，重试 / 重新生成要把同一句话再发一次。
@@ -85,12 +115,7 @@ export default function ConversationPage() {
    * 找不到就返回 null。第一页是按"最新 N 条"截的，最顶上那一条回答很
    * 可能没有配对的提问；这时两个动作都不渲染（见 MessageActions）。
    */
-  const questionFor = (index: number): string | null => {
-    for (let i = index - 1; i >= 0; i -= 1) {
-      if (history[i].role === 'user') return history[i].content
-    }
-    return null
-  }
+  const questionFor = (index: number): string | null => questions[index] ?? null
 
   /** 这条消息是不是正在进行的那次重试 / 重新生成的来源。 */
   const activeKindFor = (messageId: string) =>

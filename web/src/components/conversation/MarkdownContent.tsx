@@ -133,16 +133,6 @@ const HIGHLIGHT_GRAMMARS: Record<string, () => Promise<{ default: LanguageFn }>>
   yaml: () => import('highlight.js/lib/languages/yaml'),
 }
 
-/** 把上表的 thunk 全取回来，拼成 createLowlight 要的那张文法表。 */
-function loadGrammars(): Promise<Record<string, LanguageFn>> {
-  const names = Object.keys(HIGHLIGHT_GRAMMARS)
-  return Promise.all(names.map((name) => HIGHLIGHT_GRAMMARS[name]())).then((mods) =>
-    Object.fromEntries(
-      mods.map((mod, index): [string, LanguageFn] => [names[index], mod.default]),
-    ),
-  )
-}
-
 /**
  * 这个插件碰得到的 hast 节点。
  *
@@ -298,26 +288,75 @@ function highlightPlugin(lowlight: Lowlight) {
  * 那一刻就发出请求，和消息列表的请求并行，等消息渲染出来时插件多半已经
  * 到位，用户看不到"先无色后着色"这一跳。
  */
-let highlightPromise: Promise<Plugins> | null = null
-let highlightPlugins: Plugins | null = null
+/**
+ * 语法高亮按需加载。
+ *
+ * 上一版在模块求值时就把 lowlight 与 16 个文法全取回来：进会话页固定
+ * 17 个请求、53 KB，即使整场对话没有一个代码块。判据从「模块被求值」
+ * 改成「这条消息里有围栏代码块」，并且只取围栏里真的用到的语言。
+ *
+ * 三条约束决定了这段代码的形状：
+ * 1. lowlight 的命名空间不能在 Promise.all 里整体取（issue #116）：取出来
+ *    再访问属性会让 rolldown 把全部 192 种文法打进来。所以每次只
+ *    import('lowlight').then(mod => mod.createLowlight)。
+ * 2. 实例只建一次，语言用 register 增量加：createLowlight 拿的是静态表，
+ *    重建实例等于把已加载的文法再付一次代价。
+ * 3. 实例变了才换插件数组。流式输出每个 token 都会重跑 effect，每次新建
+ *    数组会让 react-markdown 重挂整棵子树。
+ */
 
-function loadHighlight(): Promise<Plugins> {
-  highlightPromise ??= Promise.all([
-    import('lowlight').then((mod) => mod.createLowlight),
-    loadGrammars(),
-  ])
-    .then(([createInstance, languages]) => {
-      highlightPlugins = [highlightPlugin(createInstance(languages))]
-      return highlightPlugins
-    })
-    // 拿不到就无声降级，高亮是纯装饰：取不到 chunk（离线、缓存坏了）时按
-    // 无高亮渲染，**不能**让一次 cosmetic 的加载失败把消息正文一起带走。
-    // CodeBlock 本来就处理"语言不认识"的情形，那条路是现成的。
-    .catch(() => NO_REHYPE_PLUGINS)
-  return highlightPromise
+type LowlightInstance = ReturnType<(typeof import('lowlight'))['createLowlight']>
+
+// 围栏语言常见写法与文法键不一致。lowlight 的别名在文法模块内部，
+// 按需注册时还没加载那个模块，所以在这里显式对齐。
+const LANGUAGE_ALIASES: Record<string, string> = {
+  js: 'javascript',
+  jsx: 'javascript',
+  ts: 'typescript',
+  tsx: 'typescript',
+  sh: 'bash',
+  zsh: 'bash',
+  console: 'bash',
+  yml: 'yaml',
+  md: 'markdown',
+  py: 'python',
+  docker: 'dockerfile',
+  text: 'plaintext',
+  html: 'xml',
+  svg: 'xml',
 }
 
-void loadHighlight()
+let lowlight: LowlightInstance | null = null
+const registered = new Set<string>()
+let highlightPlugins: Plugins = NO_REHYPE_PLUGINS
+
+// 只扫行首围栏，不解析整棵语法树：判据是「有没有代码块、用了哪些语言」，
+// 这两个信息围栏行就够了，全文解析的代价在流式输出里是按 token 计的。
+function fencedLanguages(content: string): string[] {
+  const seen = new Set<string>()
+  const fence = /^ {0,3}(?:```|~{3})\s*([A-Za-z0-9_+-]*)/gm
+  for (let m = fence.exec(content); m !== null; m = fence.exec(content)) {
+    const raw = m[1].toLowerCase()
+    if (!raw) continue
+    seen.add(LANGUAGE_ALIASES[raw] ?? raw)
+  }
+  return [...seen]
+}
+
+// 取回尚未注册的文法，返回实例是否因此发生了变化。
+async function ensureGrammars(languages: string[]): Promise<boolean> {
+  const missing = languages.filter((name) => HIGHLIGHT_GRAMMARS[name] && !registered.has(name))
+  if (missing.length === 0) return false
+
+  const createLowlight = await import('lowlight').then((mod) => mod.createLowlight)
+  const loaded = await Promise.all(missing.map((name) => HIGHLIGHT_GRAMMARS[name]()))
+  lowlight ??= createLowlight({})
+  missing.forEach((name, i) => {
+    lowlight!.register(name, loaded[i].default)
+    registered.add(name)
+  })
+  return true
+}
 
 type HeadingProps = ComponentProps<'h1'> & ExtraProps
 
@@ -376,18 +415,26 @@ export const MarkdownContent = memo(function MarkdownContent({ content, classNam
   )
 
   useEffect(() => {
-    // 模块级已经发起过了（也可能是上一次挂载就取回来了），不必再等一次。
-    if (highlightPlugins) return
+    const languages = fencedLanguages(content)
+    if (languages.length === 0) return
 
-    // alive 这道闸不能省：卸载后 setState 会报"更新一个已经卸载的组件"。
+    // alive 这道闸不能省：卸载后 setState 会报「更新一个已经卸载的组件」。
     let alive = true
-    void loadHighlight().then((plugins) => {
-      if (alive) setRehypePlugins(plugins)
-    })
+    void ensureGrammars(languages)
+      .then((changed) => {
+        if (!alive) return
+        if (changed || highlightPlugins === NO_REHYPE_PLUGINS) {
+          highlightPlugins = [highlightPlugin(lowlight!)]
+          setRehypePlugins(highlightPlugins)
+        }
+      })
+      // 高亮是纯装饰：取不到 chunk（离线、缓存坏了）就按无高亮渲染，
+      // 一次 cosmetic 的失败不能把消息正文一起带走。
+      .catch(() => {})
     return () => {
       alive = false
     }
-  }, [])
+  }, [content])
 
   return (
     <div className={cn('chat-markdown', className)}>

@@ -2,13 +2,15 @@ import { ChevronLeft, ChevronRight, ExternalLink, Languages, List, X, ZoomIn, Zo
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import * as pdfjs from 'pdfjs-dist'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-// 用 ?worker 而不是 ?url：?url 会产出独立的 .mjs 资源，交给后端
+// pdfjs 主包 415 KB，全是"打开 PDF 才用得到"的东西：工具栏、目录、元信息
+// 都不依赖它。静态 import 会让这条路由的第一帧等它解析完，所以整包连同
+// worker 一起改成进页面后动态取（见下面的加载 effect）。
+//
+// worker 仍用 ?worker 而不是 ?url：?url 会产出独立的 .mjs 资源，交给后端
 // 静态服务时 MIME 由 Go 的 mime 表猜；猜错（text/plain）会被浏览器的
 // module script 校验直接拒绝。?worker 让 Vite 走自己的 worker 打包管线，
 // 产物是标准 .js + new Worker(...)，不依赖服务端 MIME 判断。
-import PdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker'
 
 import { api } from '@congorag/api-client'
 import type { Schemas } from '@congorag/api-client'
@@ -219,22 +221,35 @@ function ReaderView({
   // 每份文档一个新 worker 是几毫秒开销，换的是"第二次打开还能用"。
   useEffect(() => {
     let cancelled = false
-    const worker = new PdfWorker()
-    pdfjs.GlobalWorkerOptions.workerPort = worker
-    const task = pdfjs.getDocument({ url: `/api/v1/documents/${id}/file` })
-    task.promise
-      .then((doc) => {
+    let worker: Worker | null = null
+    let task: { promise: Promise<PDFDocumentProxy>; destroy: () => Promise<void> } | null = null
+
+    void (async () => {
+      try {
+        const [pdfjs, workerModule] = await Promise.all([
+          import('pdfjs-dist'),
+          import('pdfjs-dist/build/pdf.worker.min.mjs?worker'),
+        ])
+        // 动态取回之前用户可能已经离开了这一页：这时候建 worker、开会话
+        // 都是白费，而且 cleanup 已经跑过，没人再负责销毁它们。
+        if (cancelled) return
+
+        worker = new workerModule.default()
+        pdfjs.GlobalWorkerOptions.workerPort = worker
+        task = pdfjs.getDocument({ url: `/api/v1/documents/${id}/file` })
+        const doc = await task.promise
         if (cancelled) return
         setPdf(doc)
         setPageNo((p) => Math.min(Math.max(1, p), doc.numPages))
-      })
-      .catch((e) => {
+      } catch (e) {
         if (!cancelled) setLoadError(e)
-      })
+      }
+    })()
+
     return () => {
       cancelled = true
-      void task.destroy()
-      worker.terminate()
+      void task?.destroy()
+      worker?.terminate()
     }
   }, [id])
 
