@@ -122,7 +122,9 @@ func MountSPA(r *gin.Engine, webFS fs.FS) error {
 	_, err = fs.Stat(sub, "index.html")
 	built := err == nil
 
-	files := http.FileServer(http.FS(sub))
+	// 静态资源统一走 staticHandler：它负责 ETag/304 与 gzip 内容协商，
+	// FileServer 这两件事都不做（内嵌产物的 ModTime 是零值，也没有压缩）。
+	assets := newStaticHandler(sub)
 
 	r.NoRoute(func(c *gin.Context) {
 		// 先排除 API 前缀。
@@ -154,11 +156,19 @@ func MountSPA(r *gin.Engine, webFS fs.FS) error {
 		// 必须确认是"文件"而不是"目录"。
 		// Stat 对目录也返回 nil，光判断 err 会把 /assets/ 这类路径交给 FileServer，
 		// 而它对没有 index.html 的目录会渲染目录列表，把内嵌产物的文件名全列出来。
+		// 和 http.FileServer 一致：/index.html 规范化到它所在目录的 /。
+		// 同一个页面有两个 URL 会让缓存策略与相对路径都出现两份行为。
+		if strings.HasSuffix(c.Request.URL.Path, "/index.html") {
+			c.Header("Cache-Control", cacheRevalidate)
+			c.Redirect(http.StatusMovedPermanently, "./")
+			return
+		}
+
 		if info, statErr := fs.Stat(sub, name); statErr == nil && !info.IsDir() {
-			// 头必须在 ServeHTTP 之前设，因为 FileServer 自己不写 Cache-Control，
-			// 而它内部的 ServeContent 会保留调用方已经设好的头。
+			// 头必须在写响应之前设：staticHandler 内部的 ServeContent 会保留
+			// 调用方已经设好的头，而 Cache-Control 只有这里知道该按哪条规则给。
 			c.Header("Cache-Control", cacheControlFor(name))
-			files.ServeHTTP(c.Writer, c.Request)
+			assets.serve(c, name)
 			return
 		}
 
@@ -174,8 +184,7 @@ func MountSPA(r *gin.Engine, webFS fs.FS) error {
 		// 是 index.html，用 cacheControlFor(name) 会让 index.html 带上
 		// immutable，正是「发布后白屏」的触发器。
 		c.Header("Cache-Control", cacheControlFor("index.html"))
-		c.Request.URL.Path = "/"
-		files.ServeHTTP(c.Writer, c.Request)
+		assets.serve(c, "index.html")
 	})
 
 	return nil
