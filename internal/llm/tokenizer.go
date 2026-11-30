@@ -2,6 +2,7 @@ package llm
 
 import (
 	"fmt"
+	"hash/maphash"
 	"sync"
 
 	"github.com/weaviate/tiktoken-go"
@@ -40,11 +41,63 @@ func getTiktokenEncoding(name string) (*tiktoken.Tiktoken, error) {
 }
 
 type tiktokenTokenizer struct {
-	enc *tiktoken.Tiktoken
+	enc   *tiktoken.Tiktoken
+	cache *countCache
+}
+
+// tokenCountCacheLimit 之上就整体清空。取 65536：一次请求最多数几百段
+// 文本，这意味着清空在一次正常会话里几乎不会发生；而到了这个量级，
+// 继续增长换来的命中率提升已经抵不过内存占用。
+const tokenCountCacheLimit = 1 << 16
+
+// countCache 缓存「同一段文本在**同一张词表**下的 token 数」。
+//
+// ctxmgr 每轮都会把最多 50 条历史消息和检索块重新数一遍，而这些内容在
+// 下一轮之前不会变：同一条 8 KB 的历史消息在一次会话里会被数几十次。
+// BPE 计数是纯函数，缓存直接省掉这部分 CPU 与每次 Encode 分配出的 token
+// 切片。
+//
+// 缓存按词表分开存，而不是把编码名拼进键里：cl100k_base 与 o200k_base
+// 对同一段中文的切分不同，分开存既避免混用算错预算，也让键只剩文本本身。
+type countCache struct {
+	mu sync.RWMutex
+	m  map[uint64]int
+}
+
+// 键用 maphash（进程级随机种子的硬件加速哈希）而不是 fnv：8 KB 文本用
+// FNV 逐字节算要十几微秒，正好把缓存省下的时间吃掉。
+var tokenCountSeed = maphash.MakeSeed()
+
+var countCaches sync.Map // encoding name -> *countCache
+
+func countCacheFor(name string) *countCache {
+	if c, ok := countCaches.Load(name); ok {
+		return c.(*countCache)
+	}
+	c := &countCache{m: make(map[uint64]int)}
+	actual, _ := countCaches.LoadOrStore(name, c)
+	return actual.(*countCache)
 }
 
 func (t tiktokenTokenizer) Count(text string) int {
-	return len(t.enc.Encode(text, nil, nil))
+	key := maphash.String(tokenCountSeed, text)
+
+	t.cache.mu.RLock()
+	cached, ok := t.cache.m[key]
+	t.cache.mu.RUnlock()
+	if ok {
+		return cached
+	}
+
+	n := len(t.enc.Encode(text, nil, nil))
+
+	t.cache.mu.Lock()
+	if len(t.cache.m) >= tokenCountCacheLimit {
+		t.cache.m = make(map[uint64]int, tokenCountCacheLimit/2)
+	}
+	t.cache.m[key] = n
+	t.cache.mu.Unlock()
+	return n
 }
 
 // ValidTokenizerTypes 是 newTokenizer 唯一接受的 tokenizer_type 集合。
@@ -75,5 +128,5 @@ func newTokenizer(tokenizerType string) (Tokenizer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return tiktokenTokenizer{enc: enc}, nil
+	return tiktokenTokenizer{enc: enc, cache: countCacheFor(tokenizerType)}, nil
 }
