@@ -10,11 +10,11 @@ import { useVisualizeCSV } from '@/hooks/useDocuments'
 
 const COLORS = ['#2563eb', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6']
 
-const SAMPLE_CSV = `模型,BLEU,参数量(B)
-Transformer,28.4,65
-BERT,24.1,110
-GPT-2,29.1,1542
-GPT-3,31.5,175000`
+const SAMPLE_CSV = `轮次,训练损失,验证损失
+1,1.86,1.97
+2,1.28,1.46
+3,0.93,1.15
+4,0.72,1.08`
 
 /** 简单柱状/折线/雷达图：不引图表库，用 SVG 画，够论文示意图用。 */
 function ChartPreview({
@@ -29,7 +29,15 @@ function ChartPreview({
   const W = 640
   const H = 320
   const PAD = 44
-  const max = Math.max(1e-9, ...series.flatMap((s) => s.values))
+  let min = 0
+  let max = 0
+  for (const { values } of series) {
+    for (const value of values) {
+      min = Math.min(min, value)
+      max = Math.max(max, value)
+    }
+  }
+  if (min === max) max = 1
   const innerW = W - PAD * 2
   const innerH = H - PAD * 2
 
@@ -75,17 +83,23 @@ function ChartPreview({
   }
 
   const step = innerW / Math.max(categories.length, 1)
-  const barW = type === 'bar' ? Math.max(4, (step * 0.7) / Math.max(series.length, 1)) : 0
+  const barW = (step * 0.7) / Math.max(series.length, 1)
+  const y = (value: number) => H - PAD - ((value - min) / (max - min)) * innerH
+  const zeroY = y(0)
+  const formatTick = (value: number) => Number(value.toPrecision(4)).toString()
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full">
-      <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} className="stroke-border" />
+      <line x1={PAD} y1={zeroY} x2={W - PAD} y2={zeroY} className="stroke-border" />
       <line x1={PAD} y1={PAD} x2={PAD} y2={H - PAD} className="stroke-border" />
-      <text x={PAD - 6} y={PAD - 8} textAnchor="end" className="fill-muted-foreground text-[10px]">
-        {max.toFixed(2)}
+      <text x={PAD - 6} y={PAD + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">
+        {formatTick(max)}
+      </text>
+      <text x={PAD - 6} y={H - PAD + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">
+        {formatTick(min)}
       </text>
       {categories.map((c, i) => (
         <text
-          key={c}
+          key={i}
           x={PAD + step * i + step / 2}
           y={H - PAD + 16}
           textAnchor="middle"
@@ -99,25 +113,22 @@ function ChartPreview({
         if (type === 'bar') {
           return (
             <g key={s.name}>
-              {s.values.map((v, i) => {
-                const h = (v / max) * innerH
-                return (
-                  <rect
-                    key={i}
-                    x={PAD + step * i + step / 2 - (barW * series.length) / 2 + si * barW}
-                    y={H - PAD - h}
-                    width={barW * 0.9}
-                    height={h}
-                    fill={color}
-                    rx={2}
-                  />
-                )
-              })}
+              {s.values.map((v, i) => (
+                <rect
+                  key={i}
+                  x={PAD + step * i + step / 2 - (barW * series.length) / 2 + si * barW}
+                  y={Math.min(zeroY, y(v))}
+                  width={barW * 0.9}
+                  height={Math.abs(y(v) - zeroY)}
+                  fill={color}
+                  rx={2}
+                />
+              ))}
             </g>
           )
         }
         const points = s.values
-          .map((v, i) => `${PAD + step * i + step / 2},${H - PAD - (v / max) * innerH}`)
+          .map((v, i) => `${PAD + step * i + step / 2},${y(v)}`)
           .join(' ')
         return (
           <g key={s.name}>
@@ -126,7 +137,7 @@ function ChartPreview({
               <circle
                 key={i}
                 cx={PAD + step * i + step / 2}
-                cy={H - PAD - (v / max) * innerH}
+                cy={y(v)}
                 r={3}
                 fill={color}
               />
@@ -143,7 +154,7 @@ function ChartPreview({
  */
 export function KnowledgeVisualizePanel() {
   const [csv, setCsv] = useState(SAMPLE_CSV)
-  const [title, setTitle] = useState('模型对比')
+  const [title, setTitle] = useState('训练与验证损失（示例）')
   const [chartType, setChartType] = useState<'auto' | 'line' | 'bar' | 'radar'>('auto')
   const [copied, setCopied] = useState<string | null>(null)
   const visualize = useVisualizeCSV()
@@ -195,7 +206,7 @@ export function KnowledgeVisualizePanel() {
           onChange={(e) => setCsv(e.target.value)}
         />
         <p className="text-muted-foreground text-xs">
-          也可以直接从论文表格复制粘贴；生成后图表用 SVG 渲染，Mermaid/TikZ 代码可直接贴进论文。
+          默认示例为合成数据。横轴按 CSV 行序等距排列。雷达图适合非负指标。
         </p>
       </div>
 
@@ -270,7 +281,7 @@ export function KnowledgeVisualizePanel() {
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-muted-foreground text-xs">
                   {key === 'mermaid'
-                    ? 'Mermaid（xychart-beta）'
+                    ? `Mermaid（${result.chart.type === 'radar' ? 'radar-beta' : 'xychart-beta'}）`
                     : key === 'tikz'
                       ? 'TikZ / pgfplots'
                       : 'Python / Matplotlib'}

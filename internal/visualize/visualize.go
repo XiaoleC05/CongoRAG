@@ -88,7 +88,10 @@ func Build(csvText, chartType, title string) (*Result, error) {
 		for _, row := range rows {
 			v, ok := parseFloat(row[col])
 			if !ok {
-				continue
+				return nil, fmt.Errorf("列 %s 含无法绘制的数值: %w", headers[col], platform.ErrInvalid)
+			}
+			if chart.Type == "radar" && v < 0 {
+				return nil, fmt.Errorf("雷达图的半径不能表示负值，请选择折线图或柱状图: %w", platform.ErrInvalid)
 			}
 			series.Values = append(series.Values, v)
 		}
@@ -190,6 +193,10 @@ func inferColumns(headers []string, rows [][]string) ([]string, []int, error) {
 	if len(numCols) == 0 {
 		return nil, nil, fmt.Errorf("CSV 里没有数值列: %w", platform.ErrInvalid)
 	}
+	if len(numCols) > 1 && numCols[0] == 0 && isIndexLabel(headers[0]) {
+		catCol = 0
+		numCols = numCols[1:]
+	}
 	if catCol >= 0 {
 		for i, row := range rows {
 			categories[i] = strings.TrimSpace(row[catCol])
@@ -200,6 +207,15 @@ func inferColumns(headers []string, rows [][]string) ([]string, []int, error) {
 		}
 	}
 	return categories, numCols, nil
+}
+
+func isIndexLabel(header string) bool {
+	switch strings.ToLower(strings.TrimSpace(header)) {
+	case "step", "steps", "epoch", "epochs", "year", "iteration", "iterations",
+		"序号", "步数", "迭代", "迭代步", "轮次", "年份", "时间":
+		return true
+	}
+	return false
 }
 
 // normalizeChartType 把 auto 解析成 line/bar：横轴是有序数字（如年份/迭代步）
@@ -232,71 +248,136 @@ func normalizeChartType(kind string, categories []string) string {
 	return "bar"
 }
 
-// mermaid 生成 Mermaid xychart-beta 代码（多序列时每条序列一段）。
+// mermaid 让所有序列共用一张图和同一纵轴。命名序列使用 Mermaid 11.17 的图例语法。
 func mermaid(chart Chart) string {
 	var b strings.Builder
+	low, high := axisBounds(chart)
+	if chart.Type == "radar" {
+		b.WriteString("radar-beta\n")
+		fmt.Fprintf(&b, "  title %s\n", mermaidLabel(chart.Title))
+		b.WriteString("  axis ")
+		for i, label := range chart.Categories {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			fmt.Fprintf(&b, "a%d[%s]", i+1, mermaidLabel(label))
+		}
+		b.WriteByte('\n')
+		for i, s := range chart.Series {
+			fmt.Fprintf(&b, "  curve s%d[%s]{%s}\n", i+1, mermaidLabel(s.Name), mermaidNumbers(s.Values))
+		}
+		fmt.Fprintf(&b, "  min 0\n  max %s\n  showLegend true\n", decimal(high))
+		return b.String()
+	}
+	b.WriteString("---\nconfig:\n  xyChart:\n    showLegend: true\n---\n")
+	b.WriteString("xychart-beta\n")
+	fmt.Fprintf(&b, "    title %s\n", mermaidLabel(chart.Title))
+	b.WriteString("    x-axis [")
+	for i, label := range chart.Categories {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		b.WriteString(mermaidLabel(label))
+	}
+	b.WriteString("]\n")
+	fmt.Fprintf(&b, "    y-axis %s %s --> %s\n", mermaidLabel(chart.YLabel), decimal(low), decimal(high))
 	for _, s := range chart.Series {
-		max := 0.0
-		for _, v := range s.Values {
-			if v > max {
-				max = v
-			}
-		}
-		fmt.Fprintf(&b, "xychart-beta\n    title \"%s - %s\"\n", escapeMermaid(chart.Title), escapeMermaid(s.Name))
-		b.WriteString("    x-axis [")
-		for i, c := range chart.Categories {
-			if i > 0 {
-				b.WriteString(", ")
-			}
-			b.WriteString("\"" + escapeMermaid(c) + "\"")
-		}
-		b.WriteString("]\n")
-		fmt.Fprintf(&b, "    y-axis \"%s\" 0 --> %.2f\n", escapeMermaid(chart.YLabel), max*1.1)
-		kind := "bar"
-		if chart.Type == "line" {
-			kind = "line"
-		}
-		b.WriteString("    " + kind + " [")
-		for i, v := range s.Values {
-			if i > 0 {
-				b.WriteString(", ")
-			}
-			b.WriteString(strconv.FormatFloat(v, 'f', -1, 64))
-		}
-		b.WriteString("]\n")
+		fmt.Fprintf(&b, "    %s %s [%s]\n", chart.Type, mermaidLabel(s.Name), mermaidNumbers(s.Values))
 	}
 	return b.String()
 }
 
-// tikz 生成 pgfplots 柱状图/折线图代码（多序列用 legend 区分）。
+func axisBounds(chart Chart) (low, high float64) {
+	for _, s := range chart.Series {
+		for _, v := range s.Values {
+			low, high = min(low, v), max(high, v)
+		}
+	}
+	if low == high {
+		high = 1
+	}
+	return low, high
+}
+
+func decimal(value float64) string {
+	if value == 0 {
+		return "0"
+	}
+	return strconv.FormatFloat(value, 'f', -1, 64)
+}
+
+func mermaidNumbers(values []float64) string {
+	parts := make([]string, len(values))
+	for i, v := range values {
+		parts[i] = decimal(v)
+	}
+	return strings.Join(parts, ", ")
+}
+
+func mermaidLabel(text string) string {
+	return `"` + strings.ReplaceAll(strings.Join(strings.Fields(text), " "), `"`, "'") + `"`
+}
+
+// tikz 用行号定位横轴，保留 CSV 标签，并避免含逗号的标签破坏坐标语法。
 func tikz(chart Chart) string {
 	var b strings.Builder
-	b.WriteString("\\begin{tikzpicture}\n\\begin{axis}[\n")
-	b.WriteString("  ybar, width=0.8\\linewidth, height=6cm,\n")
-	fmt.Fprintf(&b, "  title={%s}, ylabel={%s},\n", escapeTeX(chart.Title), escapeTeX(chart.YLabel))
-	b.WriteString("  symbolic x coords={")
+	b.WriteString("% \\usepackage{pgfplots}\n")
+	radar := chart.Type == "radar"
+	axis := "axis"
+	if radar {
+		b.WriteString("% \\usepgfplotslibrary{polar}\n")
+		axis = "polaraxis"
+	}
+	fmt.Fprintf(&b, "\\begin{tikzpicture}\n\\begin{%s}[\n", axis)
+	if chart.Type == "bar" {
+		b.WriteString("  ybar, enlarge x limits=0.18,\n")
+	}
+	low, high := axisBounds(chart)
+	fmt.Fprintf(&b, "  width=0.8\\linewidth, height=6cm, ymin=%s, ymax=%s,\n", decimal(low), decimal(high))
+	fmt.Fprintf(&b, "  title={%s},\n", escapeTeX(chart.Title))
+	if !radar {
+		fmt.Fprintf(&b, "  ylabel={%s},\n", escapeTeX(chart.YLabel))
+	}
+	position := func(i int) string {
+		if radar {
+			return strconv.FormatFloat(360*float64(i)/float64(len(chart.Categories)), 'g', 12, 64)
+		}
+		return strconv.Itoa(i)
+	}
+	b.WriteString("  xtick={")
+	for i := range chart.Categories {
+		if i > 0 {
+			b.WriteString(",")
+		}
+		b.WriteString(position(i))
+	}
+	b.WriteString("},\n  xticklabels={")
 	for i, c := range chart.Categories {
 		if i > 0 {
 			b.WriteString(", ")
 		}
-		b.WriteString(escapeTeX(c))
+		fmt.Fprintf(&b, "{%s}", escapeTeX(c))
 	}
-	b.WriteString("}, xtick=data, legend pos=north west,\n]\n")
+	b.WriteString("}, legend pos=outer north east,\n]\n")
 	for _, s := range chart.Series {
-		fmt.Fprintf(&b, "\\addplot coordinates {")
+		b.WriteString("\\addplot+")
+		if chart.Type != "bar" {
+			b.WriteString("[sharp plot, mark=*]")
+		}
+		b.WriteString(" coordinates {")
 		for i, v := range s.Values {
-			if i >= len(chart.Categories) {
-				break
-			}
 			if i > 0 {
 				b.WriteString(" ")
 			}
-			fmt.Fprintf(&b, "(%s,%.4g)", escapeTeX(chart.Categories[i]), v)
+			fmt.Fprintf(&b, "(%s,%s)", position(i), decimal(v))
+		}
+		if radar {
+			fmt.Fprintf(&b, " (360,%s)", decimal(s.Values[0]))
 		}
 		b.WriteString("};\n")
 		fmt.Fprintf(&b, "\\addlegendentry{%s}\n", escapeTeX(s.Name))
 	}
-	b.WriteString("\\end{axis}\n\\end{tikzpicture}")
+	fmt.Fprintf(&b, "\\end{%s}\n\\end{tikzpicture}", axis)
 	return b.String()
 }
 
@@ -368,12 +449,10 @@ func parseFloat(s string) (float64, bool) {
 	return v, true
 }
 
-func escapeMermaid(s string) string {
-	return strings.ReplaceAll(s, "\"", "'")
-}
 func escapeTeX(s string) string {
-	r := strings.NewReplacer("_", "\\_", "&", "\\&", "%", "\\%", "#", "\\#", "$", "\\$", "{", "\\{", "}", "\\}")
-	return r.Replace(s)
+	r := strings.NewReplacer("\\", "\\textbackslash{}", "_", "\\_", "&", "\\&", "%", "\\%", "#", "\\#",
+		"$", "\\$", "{", "\\{", "}", "\\}", "^", "\\textasciicircum{}", "~", "\\textasciitilde{}")
+	return r.Replace(strings.Join(strings.Fields(s), " "))
 }
 
 // matplotlib 生成可直接运行的 Python/Matplotlib 绘图脚本（M6 官方示例之一）。
@@ -382,8 +461,10 @@ func matplotlib(chart Chart) string {
 	var b strings.Builder
 	b.WriteString("import matplotlib.pyplot as plt\n")
 	if chart.Type == "radar" {
-		b.WriteString("import numpy as np\n\n")
+		b.WriteString("import numpy as np\n")
 	}
+	b.WriteString("\nplt.rcParams['font.sans-serif'] = ['Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', 'DejaVu Sans']\n")
+	b.WriteString("plt.rcParams['axes.unicode_minus'] = False\n\n")
 	b.WriteString("labels = " + pyStringList(chart.Categories) + "\n")
 	for i, s := range chart.Series {
 		fmt.Fprintf(&b, "series_%d = %s\n", i, pyFloatList(s.Values))
@@ -393,6 +474,7 @@ func matplotlib(chart Chart) string {
 		b.WriteString("angles = np.linspace(0, 2 * np.pi, len(labels), endpoint=False).tolist()\n")
 		b.WriteString("angles += angles[:1]\n")
 		b.WriteString("fig, ax = plt.subplots(figsize=(6, 6), subplot_kw=dict(polar=True))\n")
+		b.WriteString("ax.set_theta_offset(np.pi / 2)\nax.set_theta_direction(-1)\n")
 		for i, s := range chart.Series {
 			fmt.Fprintf(&b, "values = series_%d + series_%d[:1]\n", i, i)
 			fmt.Fprintf(&b, "ax.plot(angles, values, label=%q)\n", s.Name)
@@ -401,15 +483,21 @@ func matplotlib(chart Chart) string {
 		b.WriteString("ax.set_xticks(angles[:-1])\nax.set_xticklabels(labels)\n")
 	} else {
 		b.WriteString("fig, ax = plt.subplots(figsize=(8, 4.5))\n")
+		b.WriteString("positions = list(range(len(labels)))\n")
+		if chart.Type == "bar" {
+			fmt.Fprintf(&b, "width = 0.8 / %d\n", len(chart.Series))
+		}
 		for i, s := range chart.Series {
 			if chart.Type == "line" {
-				fmt.Fprintf(&b, "ax.plot(labels, series_%d, marker='o', label=%q)\n", i, s.Name)
+				fmt.Fprintf(&b, "ax.plot(positions, series_%d, marker='o', label=%q)\n", i, s.Name)
 			} else {
-				fmt.Fprintf(&b, "ax.bar(labels, series_%d, label=%q)\n", i, s.Name)
+				fmt.Fprintf(&b, "ax.bar([x + (%d - (%d - 1) / 2) * width for x in positions], series_%d, width, label=%q)\n", i, len(chart.Series), i, s.Name)
 			}
 		}
-		b.WriteString("ax.set_xlabel('类别')\n")
+		b.WriteString("ax.set_xticks(positions, labels)\n")
 	}
+	low, high := axisBounds(chart)
+	fmt.Fprintf(&b, "ax.set_ylim(%s, %s)\n", decimal(low), decimal(high))
 	fmt.Fprintf(&b, "ax.set_ylabel(%q)\n", chart.YLabel)
 	fmt.Fprintf(&b, "ax.set_title(%q)\n", chart.Title)
 	b.WriteString("ax.legend()\nfig.tight_layout()\nfig.savefig('figure.png', dpi=300)\n")
@@ -419,7 +507,7 @@ func matplotlib(chart Chart) string {
 func pyStringList(xs []string) string {
 	parts := make([]string, len(xs))
 	for i, x := range xs {
-		parts[i] = "'" + strings.ReplaceAll(strings.ReplaceAll(x, "\\", "\\\\"), "'", "\\'") + "'"
+		parts[i] = strconv.Quote(x)
 	}
 	return "[" + strings.Join(parts, ", ") + "]"
 }

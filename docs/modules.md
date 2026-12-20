@@ -60,6 +60,9 @@
   引用列表可点页码回原文；完整框架同时返回 Graphviz DOT。
 - CSV 可视化：解析表格，自动选列与图表类型，生成 Mermaid/TikZ/Matplotlib 代码
   与学术 Figure Caption；前端 SVG 预览。
+  带负值的折线和分组柱状保留零基线和数值范围。非负雷达图可导出。轮次、步数与年份
+  等常见首列用作标签，横轴按 CSV 行序等距排布。Mermaid 的命名序列图例需要 11.17
+  或更新版本。TikZ 需要 pgfplots，雷达图还需要 pgfplots 的 polar 库。
 - 代码：`POST /knowledge-bases/{id}/writing`、`POST /api/v1/visualize`、
   `web/src/components/knowledge/`。
 

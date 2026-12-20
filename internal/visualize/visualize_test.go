@@ -20,7 +20,8 @@ func TestBuildBarChart(t *testing.T) {
 	if len(res.Chart.Series) != 2 {
 		t.Fatalf("series = %d, want 2", len(res.Chart.Series))
 	}
-	if !strings.Contains(res.Mermaid, "xychart-beta") || !strings.Contains(res.Mermaid, "bar [") {
+	if strings.Count(res.Mermaid, "xychart-beta") != 1 || !strings.Contains(res.Mermaid, "bar \"BLEU\" [") ||
+		!strings.Contains(res.Mermaid, "bar \"参数量\" [") {
 		t.Fatalf("mermaid output = %q", res.Mermaid)
 	}
 	if !strings.Contains(res.TikZ, "\\begin{tikzpicture}") || !strings.Contains(res.TikZ, "\\addplot") {
@@ -28,6 +29,11 @@ func TestBuildBarChart(t *testing.T) {
 	}
 	if !strings.Contains(res.Caption, "模型对比") {
 		t.Fatalf("caption = %q", res.Caption)
+	}
+	if !strings.Contains(res.Matplotlib, "width = 0.8 / 2") ||
+		!strings.Contains(res.Matplotlib, "(0 - (2 - 1) / 2) * width") ||
+		!strings.Contains(res.Matplotlib, "(1 - (2 - 1) / 2) * width") {
+		t.Fatalf("bar series are not grouped: %q", res.Matplotlib)
 	}
 }
 
@@ -40,8 +46,72 @@ func TestBuildLineChartNumericAxis(t *testing.T) {
 	if res.Chart.Type != "line" {
 		t.Fatalf("type = %s, want line", res.Chart.Type)
 	}
-	if !strings.Contains(res.Mermaid, "line [") {
+	if len(res.Chart.Series) != 1 || len(res.Chart.Categories) != 3 || res.Chart.Categories[0] != "100" ||
+		res.Chart.Categories[2] != "300" {
+		t.Fatalf("step column should label the horizontal axis: %+v", res.Chart)
+	}
+	if !strings.Contains(res.Mermaid, "line \"loss\" [2.5, 1.8, 1.2]") {
 		t.Fatalf("mermaid = %q", res.Mermaid)
+	}
+	if strings.Contains(res.TikZ, "ybar,") || !strings.Contains(res.TikZ, "sharp plot") ||
+		!strings.Contains(res.TikZ, "(0,2.5) (1,1.8) (2,1.2)") {
+		t.Fatalf("expected a line with the input data: %q", res.TikZ)
+	}
+}
+
+func TestBuildSignedChartUsesSameBoundsAndEscapesLabels(t *testing.T) {
+	input := "样本,差值\n\"A, (x)&_\",-0.0004\nB,0.0002"
+	result, err := Build(input, "bar", "变化 %")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(result.Mermaid, "-0.0004 --> 0.0002") ||
+		!strings.Contains(result.TikZ, "ymin=-0.0004, ymax=0.0002") ||
+		!strings.Contains(result.Matplotlib, "ax.set_ylim(-0.0004, 0.0002)") {
+		t.Fatalf("signed small values were clipped: %+v", result)
+	}
+	if !strings.Contains(result.TikZ, `{A, (x)\&\_}`) ||
+		!strings.Contains(result.TikZ, `title={变化 \%}`) ||
+		!strings.Contains(result.TikZ, "(0,-0.0004) (1,0.0002)") {
+		t.Fatalf("TikZ output = %q", result.TikZ)
+	}
+}
+
+func TestBuildZeroChartUsesNonDegenerateBounds(t *testing.T) {
+	result, err := Build("group,zero\na,0\nb,0", "line", "zero")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(result.Mermaid, "0 --> 1") || !strings.Contains(result.TikZ, "ymin=0, ymax=1") ||
+		!strings.Contains(result.Matplotlib, "ax.set_ylim(0, 1)") {
+		t.Fatalf("zero chart bounds are degenerate: %+v", result)
+	}
+}
+
+func TestBuildRadarKeepsRadarGeometryAndClosesSeries(t *testing.T) {
+	result, err := Build("metric,A,B\nprecision,2,3\nrecall,3,2\nspeed,4,4", "radar", "metrics")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(result.Mermaid, "radar-beta") ||
+		!strings.Contains(result.Mermaid, `curve s2["B"]{3, 2, 4}`) {
+		t.Fatalf("Mermaid radar output = %q", result.Mermaid)
+	}
+	if !strings.Contains(result.TikZ, `\begin{polaraxis}`) ||
+		!strings.Contains(result.TikZ, "(0,2) (120,3) (240,4) (360,2)") {
+		t.Fatalf("TikZ radar output = %q", result.TikZ)
+	}
+	if !strings.Contains(result.Matplotlib, "subplot_kw=dict(polar=True)") ||
+		!strings.Contains(result.Matplotlib, "series_1 + series_1[:1]") ||
+		!strings.Contains(result.Matplotlib, "Noto Sans CJK SC") {
+		t.Fatalf("Matplotlib radar output = %q", result.Matplotlib)
+	}
+}
+
+func TestBuildNegativeRadarRequiresCartesianChart(t *testing.T) {
+	_, err := Build("axis,value\na,-1\nb,1\nc,2", "radar", "signed")
+	if err == nil || !strings.Contains(err.Error(), "半径不能表示负值") {
+		t.Fatalf("expected an actionable negative-radar error, got %v", err)
 	}
 }
 
