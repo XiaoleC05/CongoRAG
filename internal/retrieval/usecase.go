@@ -9,9 +9,11 @@ package retrieval
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/google/uuid"
 
@@ -111,13 +113,45 @@ var _ interface {
 // 签名直接用 domain.SearchRequest，这正是"规则 B 免掉适配器"的落地，
 // *Usecase 因此自动满足 conversation.ChunkSearcher，不需要写转换代码。
 func (u *Usecase) Search(ctx context.Context, req domain.SearchRequest) ([]domain.Chunk, error) {
-	query, err := u.prepareQuery(ctx, req.Text)
-	if err != nil {
-		return nil, err
-	}
+	chunks, _, err := u.search(ctx, req, false)
+	return chunks, err
+}
+
+// SearchMode 告诉检索调试客户端这一轮使用了哪些召回通道。
+type SearchMode string
+
+const (
+	SearchHybrid      SearchMode = "hybrid"
+	SearchKeywordOnly SearchMode = "keyword_only"
+	SearchVectorOnly  SearchMode = "vector_only"
+)
+
+// SearchDebug 让已索引文档在向量上游故障时仍可查词。生成类调用继续走 Search。
+func (u *Usecase) SearchDebug(ctx context.Context, req domain.SearchRequest) ([]domain.Chunk, SearchMode, error) {
+	return u.search(ctx, req, true)
+}
+
+func (u *Usecase) search(ctx context.Context, req domain.SearchRequest, allowKeywordFallback bool) ([]domain.Chunk, SearchMode, error) {
 	topK := req.TopK
 	if topK <= 0 {
 		topK = u.topK
+	}
+	query, err := u.prepareQuery(ctx, req.Text)
+	if err != nil {
+		if !allowKeywordFallback || !errors.Is(err, platform.ErrUpstream) || ctx.Err() != nil {
+			return nil, "", err
+		}
+		lexical := tokenize.Query(expandQuery(req.Text))
+		if strings.IndexFunc(lexical, func(r rune) bool {
+			return unicode.IsLetter(r) || unicode.IsNumber(r)
+		}) < 0 {
+			return nil, "", err
+		}
+		hits, lexicalErr := u.repo.SearchLexical(ctx, u.db, req.KnowledgeBaseID, nil, lexical, recallLimit(topK))
+		if lexicalErr != nil {
+			return nil, "", fmt.Errorf("keyword fallback also failed (%v): %w", lexicalErr, err)
+		}
+		return u.limitFused(nil, hits, topK), SearchKeywordOnly, nil
 	}
 	return u.searchScope(ctx, req.KnowledgeBaseID, nil, query, topK)
 }
@@ -136,7 +170,7 @@ func (u *Usecase) SearchDocuments(ctx context.Context, req domain.SearchRequest,
 	perDoc := (req.TopK + len(docIDs) - 1) / len(docIDs)
 	groups := make([][]domain.Chunk, len(docIDs))
 	for i, docID := range docIDs {
-		groups[i], err = u.searchScope(ctx, req.KnowledgeBaseID, &docID, query, perDoc)
+		groups[i], _, err = u.searchScope(ctx, req.KnowledgeBaseID, &docID, query, perDoc)
 		if err != nil {
 			return nil, err
 		}
@@ -186,7 +220,7 @@ func (u *Usecase) prepareQuery(ctx context.Context, text string) (preparedQuery,
 	return preparedQuery{vector: vecs[0], modelID: model.ModelID, lexical: tokenize.Query(searchText)}, nil
 }
 
-func (u *Usecase) searchScope(ctx context.Context, kbID uuid.UUID, docID *uuid.UUID, query preparedQuery, topK int) ([]domain.Chunk, error) {
+func (u *Usecase) searchScope(ctx context.Context, kbID uuid.UUID, docID *uuid.UUID, query preparedQuery, topK int) ([]domain.Chunk, SearchMode, error) {
 	// 混合检索（科研助手 M2）：向量 + 词法两路召回，RRF 融合
 	//
 	// 它也不是"向量不够、加个词法兜底"那种做法：科研问答的高频查询是精确锚点型
@@ -197,35 +231,34 @@ func (u *Usecase) searchScope(ctx context.Context, kbID uuid.UUID, docID *uuid.U
 	//
 	// 召回数放大到 topK 的若干倍再融合：融合的价值来自两路各自的候选池，
 	// 只召回 topK 会退化成"两路各取前几、取交集更少"。
-	recall := topK * hybridRecallMultiplier
-	if recall < hybridMinRecall {
-		recall = hybridMinRecall
-	}
-	if recall > hybridMaxRecall {
-		recall = hybridMaxRecall
-	}
+	recall := recallLimit(topK)
 
 	vectorHits, err := u.repo.Search(ctx, u.db, kbID, docID, query.vector, query.modelID, recall)
 	if err != nil {
-		return nil, fmt.Errorf("vector search knowledge base %s: %w", kbID, err)
+		return nil, "", fmt.Errorf("vector search knowledge base %s: %w", kbID, err)
 	}
 
+	mode := SearchHybrid
 	lexicalHits, err := u.repo.SearchLexical(ctx, u.db, kbID, docID, query.lexical, recall)
-	if err != nil {
+	if err != nil || query.lexical == "" {
 		// 词法这一路失败（比如 tsquery 语法导致的 DB 错误）不应该让整个
 		// 检索失败，向量结果仍然可用，只是退化成纯向量检索。
 		// 这类失败记日志（不在这里打，由调用方/日志中间件观察错误文本），
 		// 但返回值只带向量结果。
 		lexicalHits = nil
+		mode = SearchVectorOnly
 	}
+	return u.limitFused(vectorHits, lexicalHits, topK), mode, nil
+}
 
+func (u *Usecase) limitFused(vectorHits, lexicalHits []domain.Chunk, topK int) []domain.Chunk {
 	// 先按召回池融合（可能多于 topK），再做近重复抑制，最后截到 topK：
 	// 若先截 topK 再去重，被去重挤掉的名额无法由后面的候选补上。
-	fused := fuseRRF(vectorHits, lexicalHits, recall)
+	fused := fuseRRF(vectorHits, lexicalHits, recallLimit(topK))
 	if u.dedupeEnabled {
-		return dedupeNearDuplicates(fused, topK), nil
+		return dedupeNearDuplicates(fused, topK)
 	}
-	return fused[:min(len(fused), topK)], nil
+	return fused[:min(len(fused), topK)]
 }
 
 // 混合检索参数。
@@ -239,6 +272,10 @@ const (
 	hybridMinRecall        = 20
 	hybridMaxRecall        = 50
 )
+
+func recallLimit(topK int) int {
+	return min(max(topK*hybridRecallMultiplier, hybridMinRecall), hybridMaxRecall)
+}
 
 // fuseRRF 把两路召回按 RRF 融合，返回最终 topK。
 //

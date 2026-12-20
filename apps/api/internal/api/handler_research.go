@@ -197,7 +197,7 @@ func (s *Server) SearchKnowledgeBase(c *gin.Context, id openapi_types.UUID) {
 		return
 	}
 
-	chunks, err := s.deps.Retrieval.Search(c.Request.Context(), domain.SearchRequest{
+	chunks, mode, err := s.deps.Retrieval.SearchDebug(c.Request.Context(), domain.SearchRequest{
 		KnowledgeBaseID: id, Text: req.Query, TopK: topK,
 	})
 	if err != nil {
@@ -205,7 +205,8 @@ func (s *Server) SearchKnowledgeBase(c *gin.Context, id openapi_types.UUID) {
 		return
 	}
 
-	c.JSON(http.StatusOK, KnowledgeSearchResult{Hits: toAPIKnowledgeHits(chunks)})
+	searchMode := KnowledgeSearchResultMode(mode)
+	c.JSON(http.StatusOK, KnowledgeSearchResult{Hits: toAPIKnowledgeHits(chunks), Mode: &searchMode})
 }
 
 // GenerateWritingDraft 基于知识库检索结果生成写作草稿（科研助手 M6）。

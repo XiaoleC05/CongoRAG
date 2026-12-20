@@ -66,6 +66,8 @@ export function KnowledgeSearchPanel({ kbId }: { kbId: string }) {
 
   const topKError = validateTopK(topK)
   const hits = search.data?.hits
+  const keywordOnly = search.data?.mode === 'keyword_only'
+  const vectorOnly = search.data?.mode === 'vector_only'
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -137,6 +139,17 @@ export function KnowledgeSearchPanel({ kbId }: { kbId: string }) {
         </p>
       )}
 
+      {keywordOnly ? (
+        <Alert role="status">
+          <AlertTitle>已切换到关键词检索</AlertTitle>
+          <AlertDescription>
+            向量模型暂时不可用。可以用原文术语、作者、公式编号或表格编号查找已有索引。
+          </AlertDescription>
+        </Alert>
+      ) : vectorOnly ? (
+        <p role="status" className="text-muted-foreground text-xs">此次只使用向量检索。</p>
+      ) : null}
+
       {search.isPending ? (
         <SearchingSkeleton />
       ) : search.error ? (
@@ -153,13 +166,14 @@ export function KnowledgeSearchPanel({ kbId }: { kbId: string }) {
         <div className="border-border rounded-xl border border-dashed px-4 py-10 text-center">
           <p className="font-medium">没有命中任何分块</p>
           <p className="text-muted-foreground mt-1 text-sm">
-            检索本身是成功的，只是这个知识库里没有和它相关的内容。确认文档已经处理完
-            （状态「就绪」、分块数不为 0），或者换个说法再试。
+            {keywordOnly
+              ? '已有索引里没有匹配这些关键词的片段。可以换成更接近论文原文的词。'
+              : '请确认文档已就绪且有索引分块，或换个说法再试。'}
           </p>
         </div>
       ) : hits ? (
         <div className="space-y-2">
-          <p className="text-muted-foreground text-xs">命中 {hits.length} 个分块，按相似度从高到低</p>
+          <p className="text-muted-foreground text-xs">命中 {hits.length} 个分块，按检索排名排序</p>
           {hits.map((hit) => (
             <SearchHitCard key={hit.chunkId} hit={hit} />
           ))}
@@ -201,7 +215,18 @@ function SearchHitCard({ hit }: { hit: Hit }) {
               词法 {hit.lexicalScore.toFixed(2)}
             </span>
           ) : null}
-          {hit.page != null ? <span className="ml-2">第 {hit.page} 页</span> : null}
+          {hit.page != null ? (
+            <a
+              className="text-primary ml-2 hover:underline"
+              href={`/documents/${hit.documentId}/reader?page=${hit.page}${
+                hit.bbox?.length === 4 ? `&bbox=${hit.bbox.join(',')}` : ''
+              }`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              第 {hit.page} 页
+            </a>
+          ) : null}
         </span>
       </div>
       <p className="text-muted-foreground mt-2 text-xs whitespace-pre-wrap">{hit.snippet}</p>

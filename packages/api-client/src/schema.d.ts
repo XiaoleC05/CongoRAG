@@ -1254,12 +1254,13 @@ export interface components {
             graphviz?: string;
         };
         KnowledgeSearchResult: {
-            /**
-             * @description 按相似度从高到低。可能是空数组（这个知识库没有任何向量，
-             *     或者 query 与所有分块都不相关），空数组与"检索失败"是两件事，
-             *     前者前端应显示"没有命中"，后者是一个 4xx/5xx。
-             */
+            /** @description 按此次检索的排名返回。检索完成但未找到结果时可以返回空数组。 */
             hits: components["schemas"]["KnowledgeSearchHit"][];
+            /**
+             * @description 实际使用的召回通道。向量模型上游不可用时，检索调试可回退至关键词。
+             * @enum {string}
+             */
+            mode?: "hybrid" | "keyword_only" | "vector_only";
         };
         Document: {
             /** Format: uuid */

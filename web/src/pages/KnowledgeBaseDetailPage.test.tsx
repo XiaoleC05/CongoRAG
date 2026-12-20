@@ -419,6 +419,34 @@ describe('多篇对比', () => {
   })
 })
 
+it('向量上游不可用时标明关键词检索，并可打开原文命中', async () => {
+  mockDocList()
+  postMock.mockResolvedValue({
+    response: new Response(null, { status: 200 }),
+    data: {
+      mode: 'keyword_only',
+      hits: [{
+        chunkId: 'keyword-evidence',
+        documentId: doc.id,
+        filename: 'attention.pdf',
+        snippet: 'NVIDIA P100 GPUs',
+        score: 0.016,
+        lexicalScore: 0.2,
+        page: 7,
+        bbox: [0.1, 0.2, 0.7, 0.3],
+      }],
+    },
+  })
+  renderPage()
+  await waitForDocs()
+  fireEvent.change(screen.getByRole('textbox', { name: '查询' }), { target: { value: 'P100 GPUs' } })
+  fireEvent.click(screen.getByRole('button', { name: /^检索$/ }))
+  expect(await screen.findByText('已切换到关键词检索')).toBeTruthy()
+  expect(screen.getByRole('link', { name: '第 7 页' }).getAttribute('href')).toBe(
+    `/documents/${doc.id}/reader?page=7&bbox=0.1,0.2,0.7,0.3`,
+  )
+})
+
 describe('检索调试视图（issue #77）', () => {
   // 科研助手 M2：命中条目多了页码/坐标/章节 + 两路原始分（融合前）。
   const hit = {
