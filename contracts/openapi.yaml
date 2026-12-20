@@ -2359,6 +2359,9 @@ components:
         insufficientEvidence:
           type: boolean
           description: 未获得足够的文档来源，未调用生成模型。已找到的片段仍会返回。
+        unverifiedAnswer:
+          type: boolean
+          description: 模型回答至少有一个非法编号，或缺少对比文档的引用。只返回说明与已找到的片段。
 
     CompareSource:
       type: object

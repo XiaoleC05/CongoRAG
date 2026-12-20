@@ -105,7 +105,7 @@ func TestCompareWithEvidence_CountsUniqueValidReferencesAndKeepsAnchors(t *testi
 			assert.Contains(t, user, "[1] （v1.pdf 第 5 页）第一段")
 			assert.Contains(t, user, "[2] （v7.md）第二段")
 			assert.Contains(t, user, "[3] （v1.pdf 第 7 页）第三段")
-			return "方法见[1][1][3]，另一版本仅提到摘要[2]。[8][0]", nil
+			return "方法见[1][1][3]，另一版本仅提到摘要[2]。", nil
 		})
 	require.NoError(t, err)
 	assert.Nil(t, result.InsufficientEvidence)
@@ -116,4 +116,43 @@ func TestCompareWithEvidence_CountsUniqueValidReferencesAndKeepsAnchors(t *testi
 	}, *result.Sources)
 	assert.Equal(t, 5, *result.Citations[0].Page)
 	assert.Equal(t, bbox, *result.Citations[0].Bbox)
+}
+
+func TestCompareWithEvidence_BlocksUnverifiedModelTextAndKeepsEvidence(t *testing.T) {
+	a, b, c := uuid.New(), uuid.New(), uuid.New()
+	chunks := []domain.Chunk{
+		{DocumentID: a, Filename: "v1.pdf", PageStart: 5},
+		{DocumentID: b, Filename: "v7.pdf", PageStart: 6},
+		{DocumentID: c, Filename: "bert.pdf", PageStart: 7},
+	}
+	selected := []CompareSource{{DocumentId: a}, {DocumentId: b}, {DocumentId: c}}
+	for _, tc := range []struct {
+		name     string
+		answer   string
+		selected []CompareSource
+		blocked  bool
+	}{
+		{"no references", "BERT 获得 BLEU 41.0", nil, true},
+		{"one source", "仅法一[1]", nil, true},
+		{"missing selected source", "法一[1]与法二[2]", selected, true},
+		{"invalid reference", "法一[1]与法二[2]与法三[3]的分数[99999]", selected, true},
+		{"two sources in whole library", "法一[1]与法二[2]", nil, false},
+		{"every selected source", "法一[1]与法二[2]与法三[3]", selected, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := compareWithEvidence(context.Background(), "问题", tc.selected, chunks,
+				func(context.Context, string, string) (string, error) { return tc.answer, nil })
+			require.NoError(t, err)
+			require.Len(t, result.Citations, len(chunks))
+			require.Len(t, *result.Sources, len(chunks))
+			if tc.blocked {
+				require.NotNil(t, result.UnverifiedAnswer)
+				assert.True(t, *result.UnverifiedAnswer)
+				assert.NotContains(t, result.Answer, tc.answer)
+			} else {
+				assert.Nil(t, result.UnverifiedAnswer)
+				assert.Equal(t, tc.answer, result.Answer)
+			}
+		})
+	}
 }

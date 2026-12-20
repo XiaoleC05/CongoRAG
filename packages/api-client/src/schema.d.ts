@@ -1223,6 +1223,8 @@ export interface components {
             sources?: components["schemas"]["CompareSource"][];
             /** @description 未获得足够的文档来源，未调用生成模型。已找到的片段仍会返回。 */
             insufficientEvidence?: boolean;
+            /** @description 模型回答至少有一个非法编号，或缺少对比文档的引用。只返回说明与已找到的片段。 */
+            unverifiedAnswer?: boolean;
         };
         CompareSource: {
             /** Format: uuid */

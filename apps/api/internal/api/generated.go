@@ -584,6 +584,9 @@ type CompareResponse struct {
 
 	// Sources 按文档记录片段数和回答引用情况。片段数不代表内容足以支持结论。
 	Sources *[]CompareSource `json:"sources,omitempty"`
+
+	// UnverifiedAnswer 模型回答至少有一个非法编号，或缺少对比文档的引用。只返回说明与已找到的片段。
+	UnverifiedAnswer *bool `json:"unverifiedAnswer,omitempty"`
 }
 
 // CompareSource defines model for CompareSource.

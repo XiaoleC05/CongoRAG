@@ -379,21 +379,41 @@ func compareWithEvidence(ctx context.Context, question string, selected []Compar
 	if err != nil {
 		return CompareResponse{}, err
 	}
-	result.Answer = answer
 	// 只统计不同的合法编号。它能说明来源是否用过，不能替代人工核对。
 	seen := make(map[int]bool)
+	invalidRef := false
 	for _, match := range compareReference.FindAllStringSubmatch(answer, -1) {
-		n, _ := strconv.Atoi(match[1])
-		if n < 1 || n > len(chunks) || seen[n] {
+		n, err := strconv.Atoi(match[1])
+		if err != nil || n < 1 || n > len(chunks) {
+			invalidRef = true
+			continue
+		}
+		if seen[n] {
 			continue
 		}
 		seen[n] = true
 		sources[byDoc[chunks[n-1].DocumentID]].Cited++
 	}
+	citedDocuments := 0
+	uncitedSelected := false
+	for i, source := range sources {
+		if source.Cited > 0 {
+			citedDocuments++
+		} else if i < len(selected) {
+			uncitedSelected = true
+		}
+	}
+	if invalidRef || citedDocuments < compareMinDocuments || uncitedSelected {
+		blocked := true
+		result.UnverifiedAnswer = &blocked
+		result.Answer = "模型回答未通过引用检查，未展示生成的对照表。可以查看下方的文献片段，或调整问题后重试。"
+		return result, nil
+	}
+	result.Answer = answer
 	return result, nil
 }
 
-var compareReference = regexp.MustCompile(`\[([0-9]{1,3})\]`)
+var compareReference = regexp.MustCompile(`\[([0-9]+)\]`)
 
 // buildComparePrompt 拼"多篇对比"的提示词。
 func buildComparePrompt(question string, chunks []domain.Chunk) (system, user string) {

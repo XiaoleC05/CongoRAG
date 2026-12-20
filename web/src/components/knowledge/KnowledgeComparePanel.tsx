@@ -158,7 +158,7 @@ export function KnowledgeComparePanel({
                   </li>
                 ))}
               </ul>
-              {missingCitation && !result.insufficientEvidence ? (
+              {missingCitation && !result.insufficientEvidence && !result.unverifiedAnswer ? (
                 <p className="text-muted-foreground text-xs">回答未引用部分文献，请结合下方原文核对。</p>
               ) : null}
             </div>
@@ -166,7 +166,7 @@ export function KnowledgeComparePanel({
           <div className="border-border rounded-xl border p-4">
             <div className="text-muted-foreground mb-2 flex items-center gap-2 text-xs">
               <GitCompareArrows className="size-3.5" />
-              {result.insufficientEvidence ? '未生成对比' : '对比结果'}
+              {result.insufficientEvidence ? '未生成对比' : result.unverifiedAnswer ? '引用未通过检查' : '对比结果'}
             </div>
             <div className="overflow-x-auto text-sm leading-relaxed [&_h1]:text-lg [&_h2]:text-base [&_h3]:text-sm [&_li]:ml-4 [&_li]:list-disc [&_p]:mb-2 [&_table]:w-full [&_td]:border [&_td]:p-1.5 [&_th]:border [&_th]:bg-muted [&_th]:p-1.5">
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{result.answer}</ReactMarkdown>

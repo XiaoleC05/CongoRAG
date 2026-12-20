@@ -417,6 +417,26 @@ describe('多篇对比', () => {
       body: { question: '方法差异' },
     })
   })
+
+  it('没有通过引用检查时展示原因和证据', async () => {
+    mockDocList([doc, secondDoc])
+    postMock.mockResolvedValue({
+      response: new Response(null, { status: 200 }),
+      data: {
+        answer: '模型回答未通过引用检查，未展示生成的对照表。',
+        unverifiedAnswer: true,
+        citations: [{ chunkId: 'original-1', documentId: secondDoc.id, filename: secondDoc.filename,
+          page: 5, snippet: '实际论文证据', score: 0.02 }],
+      },
+    })
+    renderPage()
+    const panel = await openPanel()
+    fireEvent.change(panel.getByRole('textbox', { name: '对比问题' }), { target: { value: '方法差异' } })
+    fireEvent.click(panel.getByRole('button', { name: '生成对比' }))
+    expect(await panel.findByText('引用未通过检查')).toBeTruthy()
+    expect(panel.getByText('实际论文证据')).toBeTruthy()
+    expect(panel.queryByText('对比结果')).toBeNull()
+  })
 })
 
 it('向量上游不可用时标明关键词检索，并可打开原文命中', async () => {
