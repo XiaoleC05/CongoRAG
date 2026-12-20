@@ -37,12 +37,16 @@ type fakeRepo struct {
 	lastSearchModel string
 	lastSearchTopK  int
 	lastSearchVec   []float32
+	scopedVector    map[uuid.UUID][]domain.Chunk
+	vectorDocIDs    []uuid.UUID
 
 	// 混合检索第二路（词法）的摆放值与参数记录。
 	lexicalResult    []domain.Chunk
 	lexicalErr       error
 	lastLexicalQuery string
 	lastLexicalTopK  int
+	scopedLexical    map[uuid.UUID][]domain.Chunk
+	lexicalDocIDs    []uuid.UUID
 }
 
 func newFakeRepo() *fakeRepo {
@@ -76,7 +80,7 @@ func (f *fakeRepo) DeleteByDocument(ctx context.Context, q platform.Querier, doc
 // searchResult 让测试直接摆放"这次 Search 该返回什么"，不需要真的模拟
 // pgvector 的余弦距离计算，那部分只有连真实 Postgres 才测得出意义
 // （见 llm 包 postgres_integration_test.go 同样的取舍）。
-func (f *fakeRepo) Search(ctx context.Context, q platform.Querier, kbID uuid.UUID, vec []float32, model string, topK int) ([]domain.Chunk, error) {
+func (f *fakeRepo) Search(ctx context.Context, q platform.Querier, kbID uuid.UUID, docID *uuid.UUID, vec []float32, model string, topK int) ([]domain.Chunk, error) {
 	f.lastSearchKBID = kbID
 	f.lastSearchModel = model
 	f.lastSearchTopK = topK
@@ -84,16 +88,53 @@ func (f *fakeRepo) Search(ctx context.Context, q platform.Querier, kbID uuid.UUI
 	if f.searchErr != nil {
 		return nil, f.searchErr
 	}
+	if docID != nil {
+		f.vectorDocIDs = append(f.vectorDocIDs, *docID)
+		return f.scopedVector[*docID], nil
+	}
 	return f.searchResult, nil
 }
 
-func (f *fakeRepo) SearchLexical(ctx context.Context, q platform.Querier, kbID uuid.UUID, tsQuery string, topK int) ([]domain.Chunk, error) {
+func (f *fakeRepo) SearchLexical(ctx context.Context, q platform.Querier, kbID uuid.UUID, docID *uuid.UUID, tsQuery string, topK int) ([]domain.Chunk, error) {
 	f.lastLexicalQuery = tsQuery
 	f.lastLexicalTopK = topK
 	if f.lexicalErr != nil {
 		return nil, f.lexicalErr
 	}
+	if docID != nil {
+		f.lexicalDocIDs = append(f.lexicalDocIDs, *docID)
+		return f.scopedLexical[*docID], nil
+	}
 	return f.lexicalResult, nil
+}
+
+func TestSearchDocuments_BalancesSourcesAndEmbedsOnce(t *testing.T) {
+	kb, a, b, empty := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	sharedText := "Both editions discuss attention efficiency and hardware."
+	a1 := domain.Chunk{ID: uuid.New(), DocumentID: a, Content: sharedText}
+	a2 := domain.Chunk{ID: uuid.New(), DocumentID: a, Content: "The first version describes the optimizer."}
+	b1 := domain.Chunk{ID: uuid.New(), DocumentID: b, Content: sharedText}
+	b2 := domain.Chunk{ID: uuid.New(), DocumentID: b, Content: "The revision includes a reproduction note."}
+	fake := newFakeRepo()
+	fake.scopedVector = map[uuid.UUID][]domain.Chunk{a: {a1, a2}, b: {b1}}
+	fake.scopedLexical = map[uuid.UUID][]domain.Chunk{a: {a1}, b: {b1, b2}}
+	registry := &fakeRegistry{embedder: &fakeEmbedder{dim: 1}}
+	model := embeddingModel(uuid.New(), "embed-scope", time.Now())
+	usecase := NewUsecase(fake, registry, &fakeConfigRepo{models: []*llm.Model{model}}, nil)
+
+	docIDs := []uuid.UUID{a, b, empty}
+	chunks, err := usecase.SearchDocuments(context.Background(), domain.SearchRequest{
+		KnowledgeBaseID: kb, Text: "attention", TopK: 5,
+	}, docIDs)
+	require.NoError(t, err)
+	require.Len(t, chunks, 4)
+	assert.Equal(t, []uuid.UUID{a1.ID, b1.ID, a2.ID, b2.ID},
+		[]uuid.UUID{chunks[0].ID, chunks[1].ID, chunks[2].ID, chunks[3].ID})
+	assert.Equal(t, docIDs, fake.vectorDocIDs)
+	assert.Equal(t, docIDs, fake.lexicalDocIDs)
+	assert.Equal(t, kb, fake.lastSearchKBID)
+	assert.Equal(t, 1, registry.embedderCalls)
+	assert.NotEmpty(t, fake.lastLexicalQuery)
 }
 
 // fakeRegistry 只实现 EmbedChunks 真正用到的 Embedder；其余方法

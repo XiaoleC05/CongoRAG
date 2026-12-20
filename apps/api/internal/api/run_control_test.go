@@ -265,13 +265,13 @@ type fakeChunkRepo struct {
 	chunks []domain.Chunk
 }
 
-func (f *fakeChunkRepo) Search(ctx context.Context, q platform.Querier, kbID uuid.UUID, vec []float32, model string, topK int) ([]domain.Chunk, error) {
+func (f *fakeChunkRepo) Search(ctx context.Context, q platform.Querier, kbID uuid.UUID, docID *uuid.UUID, vec []float32, model string, topK int) ([]domain.Chunk, error) {
 	return f.chunks, nil
 }
 
 // SearchLexical 是混合检索的第二路。这条用例只关心向量那一路的映射，
 // 所以词法返回空，融合后退化为向量结果，与纯向量检索的展示一致。
-func (f *fakeChunkRepo) SearchLexical(ctx context.Context, q platform.Querier, kbID uuid.UUID, tsQuery string, topK int) ([]domain.Chunk, error) {
+func (f *fakeChunkRepo) SearchLexical(ctx context.Context, q platform.Querier, kbID uuid.UUID, docID *uuid.UUID, tsQuery string, topK int) ([]domain.Chunk, error) {
 	return nil, nil
 }
 

@@ -22,7 +22,7 @@
 | `chat.compress` / `chat.compress.budget_suffix` / `chat.compress.urgent_suffix` | 历史压缩与 token 预算约束 | v1 | `internal/ctxmgr/compressor.go` |
 | `translate.system` | 论文翻译（temperature=0.1） | v1 | `internal/llm/usecase.go` |
 | `writing.system` / `writing.user` / `writing.task.*` | 写作 Copilot 与四种体例任务 | v1 | `apps/api/internal/api/handler_research.go` |
-| `compare.system` / `compare.user` | 多篇对比 | v1 | `apps/api/internal/api/handler_research.go` |
+| `compare.system` / `compare.user` | 多篇对比 | 系统 v2，资料模板 v1 | `apps/api/internal/api/handler_research.go` |
 | `survey.system` / `survey.user` | 引用综述 + Future Work | v1 | `apps/api/internal/api/handler_research.go` |
 | `caption.system` | Figure Caption | v1 | `apps/api/internal/api/handler_research.go` |
 | `versiondiff.system` | 论文版本差异 | v1 | `apps/api/internal/api/handler_knowledge.go` |
@@ -109,3 +109,12 @@
 - 页码准确率：citation 的 page 与人工标注页面对比（Attention 论文第 7 页 GPU 段落为固定用例）；
 - 检索质量：检索调试接口同时返回 `vectorScore/lexicalScore/score(RRF)`，便于对比单路与融合；
 - 幻觉注入样例：向知识库提问无关主题，检查是否走拒答而不是编造。
+
+## 9. 多篇对比的来源覆盖
+
+`compare.system` v2（2026-12-20）要求对照表按文献或版本分列，把每条编号放在对应文献
+的事实之后，材料未提及的地方在该格说明。v1 没有分列与缺证据格的约束，容易把某篇文献
+的内容用来解释另一篇。改动后的代码在来源不足时跳过模型调用。
+
+回归测试使用固定模型返回，核对来源缺失时不调用生成模型、重复编号只计一次、越界编号
+不计。编号覆盖没有验证语义支持度，真实模型的回答质量需要结合锚点和原文复核。

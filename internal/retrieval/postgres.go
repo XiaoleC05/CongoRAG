@@ -162,7 +162,11 @@ func (r *PgRepo) DeleteByDocument(ctx context.Context, q platform.Querier, docID
 // SET LOCAL 没有可靠的作用域，多语句的 "SET; SELECT" 也不保证落在同一条
 // 连接上。所以主路径照常用索引（过滤选择率不高时它既快又准），只在返回
 // 行数不足 topK 时用 searchExact 精确重算一遍。
-func (r *PgRepo) Search(ctx context.Context, q platform.Querier, kbID uuid.UUID, vec []float32, model string, topK int) ([]domain.Chunk, error) {
+func (r *PgRepo) Search(ctx context.Context, q platform.Querier, kbID uuid.UUID, docID *uuid.UUID, vec []float32, model string, topK int) ([]domain.Chunk, error) {
+	if docID != nil {
+		// 文档范围小且必须先过滤。全库近似索引会让其他论文挤掉候选。
+		return r.searchExact(ctx, q, kbID, docID, vec, model, topK)
+	}
 	out, err := r.searchANN(ctx, q, kbID, vec, model, topK)
 	if err != nil {
 		return nil, err
@@ -171,7 +175,7 @@ func (r *PgRepo) Search(ctx context.Context, q platform.Querier, kbID uuid.UUID,
 		return out, nil
 	}
 
-	exact, err := r.searchExact(ctx, q, kbID, vec, model, topK)
+	exact, err := r.searchExact(ctx, q, kbID, nil, vec, model, topK)
 	if err != nil {
 		return nil, err
 	}
@@ -195,7 +199,7 @@ func (r *PgRepo) Search(ctx context.Context, q platform.Querier, kbID uuid.UUID,
 //
 // 为什么 WHERE 里不加 embedding IS NOT NULL：词法检索只关心文本；
 // 分块表里的行一定是索引成功的（否则不会插入），不需要再过滤。
-func (r *PgRepo) SearchLexical(ctx context.Context, q platform.Querier, kbID uuid.UUID, tsQuery string, topK int) ([]domain.Chunk, error) {
+func (r *PgRepo) SearchLexical(ctx context.Context, q platform.Querier, kbID uuid.UUID, docID *uuid.UUID, tsQuery string, topK int) ([]domain.Chunk, error) {
 	if tsQuery == "" {
 		return nil, nil
 	}
@@ -206,10 +210,11 @@ func (r *PgRepo) SearchLexical(ctx context.Context, q platform.Querier, kbID uui
 		 FROM document_chunks dc
 		 JOIN documents d ON d.id = dc.document_id
 		 WHERE d.knowledge_base_id = $1
+		   AND ($4::uuid IS NULL OR (dc.document_id = $4 AND d.status = 'ready'))
 		   AND dc.search_tsv @@ to_tsquery('simple', $2)
 		 ORDER BY score DESC
 		 LIMIT $3`,
-		kbID, tsQuery, topK,
+		kbID, tsQuery, topK, docID,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("lexical search in knowledge base %s: %w", kbID, platform.WrapPgErr(err))
@@ -266,7 +271,7 @@ func (r *PgRepo) searchANN(ctx context.Context, q platform.Querier, kbID uuid.UU
 // planner 照样可以选"HNSW 索引扫描 + 上层过滤"，等于没改。写成 MATERIALIZED
 // 是优化栅栏：内层先按知识库过滤并物化，外层的 ORDER BY ... LIMIT 只能
 // 排这批已经过滤好的行。
-func (r *PgRepo) searchExact(ctx context.Context, q platform.Querier, kbID uuid.UUID, vec []float32, model string, topK int) ([]domain.Chunk, error) {
+func (r *PgRepo) searchExact(ctx context.Context, q platform.Querier, kbID uuid.UUID, docID *uuid.UUID, vec []float32, model string, topK int) ([]domain.Chunk, error) {
 	rows, err := q.Query(ctx,
 		`WITH candidates AS MATERIALIZED (
 		     SELECT dc.id, dc.document_id, dc.content, dc.embedding, d.filename,
@@ -274,6 +279,7 @@ func (r *PgRepo) searchExact(ctx context.Context, q platform.Querier, kbID uuid.
 		     FROM document_chunks dc
 		     JOIN documents d ON d.id = dc.document_id
 		     WHERE d.knowledge_base_id = $1
+		       AND ($5::uuid IS NULL OR (dc.document_id = $5 AND d.status = 'ready'))
 		       AND dc.embedding IS NOT NULL
 		       AND dc.embedding_model = $2
 		 )
@@ -283,7 +289,7 @@ func (r *PgRepo) searchExact(ctx context.Context, q platform.Querier, kbID uuid.
 		 FROM candidates
 		 ORDER BY embedding <=> $3::halfvec
 		 LIMIT $4`,
-		kbID, model, pgvector.NewHalfVector(vec), topK,
+		kbID, model, pgvector.NewHalfVector(vec), topK, docID,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("exact search in knowledge base %s: %w", kbID, platform.WrapPgErr(err))

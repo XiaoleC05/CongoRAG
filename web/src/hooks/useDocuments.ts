@@ -70,10 +70,7 @@ export function useDocumentReferences(docId: string) {
  */
 export function useCompareDraft(kbId: string) {
   return useMutation({
-    mutationFn: async (input: {
-      question: string
-      topK?: number
-    }): Promise<Schemas['CompareResponse']> =>
+    mutationFn: async (input: Schemas['CompareRequest']): Promise<Schemas['CompareResponse']> =>
       unwrap(
         await api.POST('/api/v1/knowledge-bases/{id}/compare', {
           params: { path: { id: kbId } },

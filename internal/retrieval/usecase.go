@@ -111,32 +111,82 @@ var _ interface {
 // 签名直接用 domain.SearchRequest，这正是"规则 B 免掉适配器"的落地，
 // *Usecase 因此自动满足 conversation.ChunkSearcher，不需要写转换代码。
 func (u *Usecase) Search(ctx context.Context, req domain.SearchRequest) ([]domain.Chunk, error) {
-	model, err := u.activeEmbeddingModel(ctx, u.db)
+	query, err := u.prepareQuery(ctx, req.Text)
 	if err != nil {
-		return nil, fmt.Errorf("resolve active embedding model: %w", err)
+		return nil, err
 	}
-
-	embedder, err := u.registry.Embedder(ctx, model.ID.String())
-	if err != nil {
-		return nil, fmt.Errorf("get embedder for model %s: %w", model.ID, err)
-	}
-
-	// 元信息型问题（作者/机构/单位）的中文说法很难和英文论文里的作者行
-	// 直接对上；做一次轻量查询扩展，让两路召回都能碰到第一页的作者/机构块。
-	searchText := expandQuery(req.Text)
-	vecs, err := embedder.Embed(ctx, []string{searchText})
-	if err != nil {
-		return nil, fmt.Errorf("embed search query: %w", err)
-	}
-	if len(vecs) != 1 {
-		return nil, fmt.Errorf("embedder returned %d vectors for 1 query text: %w", len(vecs), platform.ErrUpstream)
-	}
-
 	topK := req.TopK
 	if topK <= 0 {
 		topK = u.topK
 	}
+	return u.searchScope(ctx, req.KnowledgeBaseID, nil, query, topK)
+}
 
+// SearchDocuments 为每份指定文献分别检索，再轮流取出候选。近重复抑制只在
+// 单篇内部生效，因此两个版本引用相似段落时仍会保留各自的原文位置。
+func (u *Usecase) SearchDocuments(ctx context.Context, req domain.SearchRequest, docIDs []uuid.UUID) ([]domain.Chunk, error) {
+	if len(docIDs) == 0 || req.TopK < len(docIDs) {
+		return nil, fmt.Errorf("document search requires a positive budget for each document: %w", platform.ErrInvalid)
+	}
+	query, err := u.prepareQuery(ctx, req.Text)
+	if err != nil {
+		return nil, err
+	}
+
+	perDoc := (req.TopK + len(docIDs) - 1) / len(docIDs)
+	groups := make([][]domain.Chunk, len(docIDs))
+	for i, docID := range docIDs {
+		groups[i], err = u.searchScope(ctx, req.KnowledgeBaseID, &docID, query, perDoc)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	out := make([]domain.Chunk, 0, req.TopK)
+	for rank := 0; rank < perDoc; rank++ {
+		for _, group := range groups {
+			if rank < len(group) {
+				out = append(out, group[rank])
+				if len(out) == req.TopK {
+					return out, nil
+				}
+			}
+		}
+	}
+	return out, nil
+}
+
+type preparedQuery struct {
+	vector  []float32
+	modelID string
+	lexical string
+}
+
+func (u *Usecase) prepareQuery(ctx context.Context, text string) (preparedQuery, error) {
+	model, err := u.activeEmbeddingModel(ctx, u.db)
+	if err != nil {
+		return preparedQuery{}, fmt.Errorf("resolve active embedding model: %w", err)
+	}
+
+	embedder, err := u.registry.Embedder(ctx, model.ID.String())
+	if err != nil {
+		return preparedQuery{}, fmt.Errorf("get embedder for model %s: %w", model.ID, err)
+	}
+
+	// 元信息型问题（作者/机构/单位）的中文说法很难和英文论文里的作者行
+	// 直接对上；做一次轻量查询扩展，让两路召回都能碰到第一页的作者/机构块。
+	searchText := expandQuery(text)
+	vecs, err := embedder.Embed(ctx, []string{searchText})
+	if err != nil {
+		return preparedQuery{}, fmt.Errorf("embed search query: %w", err)
+	}
+	if len(vecs) != 1 {
+		return preparedQuery{}, fmt.Errorf("embedder returned %d vectors for 1 query text: %w", len(vecs), platform.ErrUpstream)
+	}
+	return preparedQuery{vector: vecs[0], modelID: model.ModelID, lexical: tokenize.Query(searchText)}, nil
+}
+
+func (u *Usecase) searchScope(ctx context.Context, kbID uuid.UUID, docID *uuid.UUID, query preparedQuery, topK int) ([]domain.Chunk, error) {
 	// 混合检索（科研助手 M2）：向量 + 词法两路召回，RRF 融合
 	//
 	// 它也不是"向量不够、加个词法兜底"那种做法：科研问答的高频查询是精确锚点型
@@ -155,12 +205,12 @@ func (u *Usecase) Search(ctx context.Context, req domain.SearchRequest) ([]domai
 		recall = hybridMaxRecall
 	}
 
-	vectorHits, err := u.repo.Search(ctx, u.db, req.KnowledgeBaseID, vecs[0], model.ModelID, recall)
+	vectorHits, err := u.repo.Search(ctx, u.db, kbID, docID, query.vector, query.modelID, recall)
 	if err != nil {
-		return nil, fmt.Errorf("vector search knowledge base %s: %w", req.KnowledgeBaseID, err)
+		return nil, fmt.Errorf("vector search knowledge base %s: %w", kbID, err)
 	}
 
-	lexicalHits, err := u.repo.SearchLexical(ctx, u.db, req.KnowledgeBaseID, tokenize.Query(searchText), recall)
+	lexicalHits, err := u.repo.SearchLexical(ctx, u.db, kbID, docID, query.lexical, recall)
 	if err != nil {
 		// 词法这一路失败（比如 tsquery 语法导致的 DB 错误）不应该让整个
 		// 检索失败，向量结果仍然可用，只是退化成纯向量检索。

@@ -87,6 +87,48 @@ func seedDocument(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
 	return docID
 }
 
+func TestIntegration_SearchScopedToReadyDocumentInLibrary(t *testing.T) {
+	pool := requireTestDB(t)
+	ctx := context.Background()
+	repo := NewPgRepo()
+	first := seedDocument(t, pool)
+	outside := seedDocument(t, pool)
+
+	var kbID uuid.UUID
+	require.NoError(t, pool.QueryRow(ctx, `SELECT knowledge_base_id FROM documents WHERE id = $1`, first).Scan(&kbID))
+	second := uuid.New()
+	_, err := pool.Exec(ctx,
+		`INSERT INTO documents (id, knowledge_base_id, filename, storage_key, status)
+		 VALUES ($1, $2, 'second.md', $3, 'processing')`,
+		second, kbID, "scope-probe-"+uuid.NewString())
+	require.NoError(t, err)
+
+	chunk := domain.Chunk{Content: "attention and reference data", PageStart: 7, PageEnd: 7}
+	for _, id := range []uuid.UUID{first, second, outside} {
+		require.NoError(t, repo.InsertChunks(ctx, pool, id, []domain.Chunk{chunk}, [][]float32{{1}}, "scope-probe"))
+	}
+	_, err = pool.Exec(ctx, `UPDATE documents SET status = 'ready' WHERE id IN ($1, $2)`, first, outside)
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		id   uuid.UUID
+		want int
+	}{
+		{first, 1}, {second, 0}, {outside, 0},
+	} {
+		dense, err := repo.Search(ctx, pool, kbID, &tc.id, []float32{1}, "scope-probe", 4)
+		require.NoError(t, err)
+		sparse, err := repo.SearchLexical(ctx, pool, kbID, &tc.id, "attention", 4)
+		require.NoError(t, err)
+		require.Len(t, dense, tc.want)
+		require.Len(t, sparse, tc.want)
+		if tc.want > 0 {
+			assert.Equal(t, tc.id, dense[0].DocumentID)
+			assert.Equal(t, tc.id, sparse[0].DocumentID)
+			assert.Equal(t, 7, sparse[0].PageStart)
+		}
+	}
+}
+
 // chunksOf 造 n 个内容各不相同的分块，内容里带着下标，插入顺序错位时
 // 断言会直接指到是第几条。
 func chunksOf(n int) []domain.Chunk {

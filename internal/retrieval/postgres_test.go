@@ -161,7 +161,7 @@ func annRows(t *testing.T, n int) []chunkRow {
 func TestSearch_FallsBackToExactScanWhenANNShort(t *testing.T) {
 	q := &fakeQuerier{queued: [][]chunkRow{annRows(t, 2), annRows(t, 5)}}
 
-	got, err := NewPgRepo().Search(context.Background(), q, uuid.New(), []float32{0.1, 0.2}, "bge-m3", 5)
+	got, err := NewPgRepo().Search(context.Background(), q, uuid.New(), nil, []float32{0.1, 0.2}, "bge-m3", 5)
 
 	require.NoError(t, err)
 	require.Len(t, got, 5, "近似索引短缺时必须由精确扫描补齐，不能静默少给")
@@ -175,7 +175,7 @@ func TestSearch_FallsBackToExactScanWhenANNShort(t *testing.T) {
 func TestSearch_KeepsANNResultWhenEnough(t *testing.T) {
 	q := &fakeQuerier{queued: [][]chunkRow{annRows(t, 5)}}
 
-	got, err := NewPgRepo().Search(context.Background(), q, uuid.New(), []float32{0.1, 0.2}, "bge-m3", 5)
+	got, err := NewPgRepo().Search(context.Background(), q, uuid.New(), nil, []float32{0.1, 0.2}, "bge-m3", 5)
 
 	require.NoError(t, err)
 	require.Len(t, got, 5)
@@ -187,7 +187,7 @@ func TestSearch_KeepsANNResultWhenEnough(t *testing.T) {
 func TestSearch_ExactFallbackAlsoShortWhenKBIsSmall(t *testing.T) {
 	q := &fakeQuerier{queued: [][]chunkRow{annRows(t, 3), annRows(t, 3)}}
 
-	got, err := NewPgRepo().Search(context.Background(), q, uuid.New(), []float32{0.1, 0.2}, "bge-m3", 5)
+	got, err := NewPgRepo().Search(context.Background(), q, uuid.New(), nil, []float32{0.1, 0.2}, "bge-m3", 5)
 
 	require.NoError(t, err)
 	require.Len(t, got, 3)
@@ -199,9 +199,25 @@ func TestSearch_ExactFallbackAlsoShortWhenKBIsSmall(t *testing.T) {
 func TestSearch_FallsBackWhenANNReturnsNothing(t *testing.T) {
 	q := &fakeQuerier{queued: [][]chunkRow{nil, annRows(t, 5)}}
 
-	got, err := NewPgRepo().Search(context.Background(), q, uuid.New(), []float32{0.1, 0.2}, "bge-m3", 5)
+	got, err := NewPgRepo().Search(context.Background(), q, uuid.New(), nil, []float32{0.1, 0.2}, "bge-m3", 5)
 
 	require.NoError(t, err)
 	require.Len(t, got, 5)
 	require.Len(t, q.queries, 2)
+}
+
+func TestSearchScoped_UsesExactVectorAndScopedLexicalQuery(t *testing.T) {
+	q := &fakeQuerier{queued: [][]chunkRow{annRows(t, 1), annRows(t, 1)}}
+	ctx := context.Background()
+	kbID, docID := uuid.New(), uuid.New()
+	repo := NewPgRepo()
+
+	_, err := repo.Search(ctx, q, kbID, &docID, []float32{0.1, 0.2}, "bge-m3", 3)
+	require.NoError(t, err)
+	_, err = repo.SearchLexical(ctx, q, kbID, &docID, "attention", 3)
+	require.NoError(t, err)
+	require.Len(t, q.queries, 2)
+	require.Contains(t, q.queries[0], "MATERIALIZED")
+	require.Contains(t, q.queries[0], "dc.document_id = $5")
+	require.Contains(t, q.queries[1], "dc.document_id = $4")
 }

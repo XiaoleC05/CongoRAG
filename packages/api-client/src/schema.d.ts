@@ -1210,13 +1210,28 @@ export interface components {
         CompareRequest: {
             /** @description 要对比的问题（如"这些论文如何解决长距离依赖"） */
             question: string;
-            /** @description 检索多少条依据（默认 8；对比至少需要 2 条） */
+            /** @description 所有来源合计的片段数上限（默认 8，不得少于指定文档数） */
             topK?: number;
+            /** @description 可选。在当前知识库里指定已完成索引的文档，每篇单独检索。不传则检索全库。 */
+            documentIds?: string[];
         };
         CompareResponse: {
             /** @description Markdown 对比表 + 综合结论，每句带 [n] */
             answer: string;
             citations: components["schemas"]["KnowledgeSearchHit"][];
+            /** @description 按文档记录片段数和回答引用情况。片段数不代表内容足以支持结论。 */
+            sources?: components["schemas"]["CompareSource"][];
+            /** @description 未获得足够的文档来源，未调用生成模型。已找到的片段仍会返回。 */
+            insufficientEvidence?: boolean;
+        };
+        CompareSource: {
+            /** Format: uuid */
+            documentId: string;
+            filename: string;
+            /** @description 为这份文档检索到并提供给本次对比的片段数量。 */
+            retrieved: number;
+            /** @description 回答以合法编号引用的不同片段数。仅核对编号。 */
+            cited: number;
         };
         WritingRequest: {
             /** @description 写作主题（如"Transformer 的高效注意力机制"） */

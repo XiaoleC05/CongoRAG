@@ -468,10 +468,9 @@ export default function KnowledgeBaseDetailPage() {
       <section className="mt-8">
         <h2 className="mb-3 text-base font-semibold">多篇对比</h2>
         <p className="text-muted-foreground mb-4 text-sm">
-          问一个需要横向比较的问题，系统从知识库检索证据，生成对照表 + 综合结论，
-          每条依据都带页码可回原文核对。
+          选定论文后逐篇查找证据。对照表下可以查看每篇有多少片段入选，以及答案实际引用了哪些来源。
         </p>
-        <KnowledgeComparePanel kbId={kbId} />
+        <KnowledgeComparePanel key={kbId} kbId={kbId} documents={docs} />
       </section>
 
       {/* 引用图谱（科研助手 M5）：把库内论文的引用关系画出来，用 PageRank 挖基石论文。 */}

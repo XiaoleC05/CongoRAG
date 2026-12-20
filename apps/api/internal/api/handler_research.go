@@ -4,9 +4,11 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -15,6 +17,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/XiaoleC05/CongoRAG/internal/domain"
+	"github.com/XiaoleC05/CongoRAG/internal/knowledge"
 	"github.com/XiaoleC05/CongoRAG/internal/platform"
 	"github.com/XiaoleC05/CongoRAG/internal/prompt"
 	"github.com/XiaoleC05/CongoRAG/internal/visualize"
@@ -263,7 +266,8 @@ func (s *Server) ComparePapers(c *gin.Context, id openapi_types.UUID) {
 	if !s.bindJSON(c, &req) {
 		return
 	}
-	if _, err := s.deps.Knowledge.Get(c.Request.Context(), id); err != nil {
+	ctx := c.Request.Context()
+	if _, err := s.deps.Knowledge.Get(ctx, id); err != nil {
 		s.fail(c, err)
 		return
 	}
@@ -278,29 +282,117 @@ func (s *Server) ComparePapers(c *gin.Context, id openapi_types.UUID) {
 		return
 	}
 
-	chunks, err := s.deps.Retrieval.Search(c.Request.Context(), domain.SearchRequest{
-		KnowledgeBaseID: id, Text: req.Question, TopK: topK,
-	})
+	selected, err := selectCompareDocuments(ctx, id, req.DocumentIds, topK, s.deps.Knowledge.GetDocument)
 	if err != nil {
 		s.fail(c, err)
 		return
 	}
-	if len(chunks) == 0 {
-		c.JSON(http.StatusOK, CompareResponse{
-			Answer:    "没有在当前知识库里检索到与问题相关的内容，无法进行对比。可以换一个问法，或先上传要对比的论文。",
-			Citations: []KnowledgeSearchHit{},
-		})
+	search := domain.SearchRequest{KnowledgeBaseID: id, Text: req.Question, TopK: topK}
+	var chunks []domain.Chunk
+	if len(selected) == 0 {
+		chunks, err = s.deps.Retrieval.Search(ctx, search)
+	} else {
+		ids := make([]uuid.UUID, 0, len(selected))
+		for _, source := range selected {
+			ids = append(ids, source.DocumentId)
+		}
+		chunks, err = s.deps.Retrieval.SearchDocuments(ctx, search, ids)
+	}
+	if err != nil {
+		s.fail(c, err)
 		return
+	}
+	result, err := compareWithEvidence(ctx, req.Question, selected, chunks, s.deps.LLM.Generate)
+	if err != nil {
+		s.fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, result)
+}
+
+func selectCompareDocuments(ctx context.Context, kbID uuid.UUID, ids *[]openapi_types.UUID, topK int,
+	getDocument func(context.Context, uuid.UUID) (*knowledge.Document, error),
+) ([]CompareSource, error) {
+	if ids == nil {
+		return nil, nil
+	}
+	if len(*ids) < compareMinDocuments || len(*ids) > compareMaxDocuments || len(*ids) > topK {
+		return nil, fmt.Errorf("请选择 2 到 4 份文档，且文档数须在片段数上限内: %w", platform.ErrInvalid)
+	}
+	seen := make(map[uuid.UUID]bool, len(*ids))
+	for _, docID := range *ids {
+		if docID == uuid.Nil || seen[docID] {
+			return nil, fmt.Errorf("请选择不同的有效文档: %w", platform.ErrInvalid)
+		}
+		seen[docID] = true
+	}
+	out := make([]CompareSource, 0, len(*ids))
+	for _, docID := range *ids {
+		doc, err := getDocument(ctx, docID)
+		if err != nil && !errors.Is(err, platform.ErrNotFound) {
+			return nil, err
+		}
+		if doc == nil || doc.KnowledgeBaseID != kbID || doc.Status != knowledge.StatusReady {
+			return nil, fmt.Errorf("只能对比当前知识库里已完成索引的文档: %w", platform.ErrInvalid)
+		}
+		out = append(out, CompareSource{DocumentId: docID, Filename: doc.Filename})
+	}
+	return out, nil
+}
+
+func compareWithEvidence(ctx context.Context, question string, selected []CompareSource, chunks []domain.Chunk,
+	generate func(context.Context, string, string) (string, error),
+) (CompareResponse, error) {
+	sources := make([]CompareSource, len(selected), len(selected)+len(chunks))
+	copy(sources, selected)
+	byDoc := make(map[uuid.UUID]int, len(sources))
+	for i, source := range sources {
+		byDoc[source.DocumentId] = i
+	}
+	for _, chunk := range chunks {
+		i, ok := byDoc[chunk.DocumentID]
+		if !ok {
+			i = len(sources)
+			byDoc[chunk.DocumentID] = i
+			sources = append(sources, CompareSource{DocumentId: chunk.DocumentID, Filename: chunk.Filename})
+		}
+		sources[i].Retrieved++
 	}
 
-	system, user := buildComparePrompt(req.Question, chunks)
-	answer, err := s.deps.LLM.Generate(c.Request.Context(), system, user)
-	if err != nil {
-		s.fail(c, err)
-		return
+	result := CompareResponse{Citations: toAPIKnowledgeHits(chunks), Sources: &sources}
+	insufficient := len(sources) < compareMinDocuments
+	for _, source := range sources {
+		insufficient = insufficient || source.Retrieved == 0
 	}
-	c.JSON(http.StatusOK, CompareResponse{Answer: answer, Citations: toAPIKnowledgeHits(chunks)})
+	if insufficient {
+		result.Answer = "当前没有来自至少两份文档的检索片段，无法生成多篇对比。请补充文献，或调整问题后重试。"
+		if len(selected) > 0 {
+			result.Answer = "选中的文档里有未检索到片段的来源，本次没有生成对比。请检查文档状态，或调整问题后重试。"
+		}
+		result.InsufficientEvidence = &insufficient
+		return result, nil
+	}
+
+	system, user := buildComparePrompt(question, chunks)
+	answer, err := generate(ctx, system, user)
+	if err != nil {
+		return CompareResponse{}, err
+	}
+	result.Answer = answer
+	// 只统计不同的合法编号。它能说明来源是否用过，不能替代人工核对。
+	seen := make(map[int]bool)
+	for _, match := range compareReference.FindAllStringSubmatch(answer, -1) {
+		n, _ := strconv.Atoi(match[1])
+		if n < 1 || n > len(chunks) || seen[n] {
+			continue
+		}
+		seen[n] = true
+		sources[byDoc[chunks[n-1].DocumentID]].Cited++
+	}
+	return result, nil
 }
+
+var compareReference = regexp.MustCompile(`\[([0-9]{1,3})\]`)
 
 // buildComparePrompt 拼"多篇对比"的提示词。
 func buildComparePrompt(question string, chunks []domain.Chunk) (system, user string) {
@@ -310,6 +402,8 @@ func buildComparePrompt(question string, chunks []domain.Chunk) (system, user st
 		fmt.Fprintf(&evidence, "\n[%d] ", i+1)
 		if ch.PageStart > 0 {
 			fmt.Fprintf(&evidence, "（%s 第 %d 页）", ch.Filename, ch.PageStart)
+		} else {
+			fmt.Fprintf(&evidence, "（%s）", ch.Filename)
 		}
 		evidence.WriteString(ch.Content)
 	}
@@ -323,9 +417,11 @@ func buildComparePrompt(question string, chunks []domain.Chunk) (system, user st
 
 // 多篇对比的 topK 边界（与契约里的 minimum/maximum 一致）。
 const (
-	compareDefaultTopK = 8
-	compareMinTopK     = 2
-	compareMaxTopK     = 12
+	compareDefaultTopK  = 8
+	compareMinTopK      = 2
+	compareMaxTopK      = 12
+	compareMinDocuments = 2
+	compareMaxDocuments = 4
 )
 
 // buildWritingPrompt 把 kind/topic/检索片段拼成一次写作请求。

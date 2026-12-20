@@ -542,10 +542,13 @@ type CitationSurveyRequest struct {
 
 // CompareRequest defines model for CompareRequest.
 type CompareRequest struct {
+	// DocumentIds 可选。在当前知识库里指定已完成索引的文档，每篇单独检索。不传则检索全库。
+	DocumentIds *[]openapi_types.UUID `json:"documentIds,omitempty"`
+
 	// Question 要对比的问题（如"这些论文如何解决长距离依赖"）
 	Question string `json:"question"`
 
-	// TopK 检索多少条依据（默认 8；对比至少需要 2 条）
+	// TopK 所有来源合计的片段数上限（默认 8，不得少于指定文档数）
 	TopK *int `json:"topK,omitempty"`
 }
 
@@ -554,6 +557,23 @@ type CompareResponse struct {
 	// Answer Markdown 对比表 + 综合结论，每句带 [n]
 	Answer    string               `json:"answer"`
 	Citations []KnowledgeSearchHit `json:"citations"`
+
+	// InsufficientEvidence 未获得足够的文档来源，未调用生成模型。已找到的片段仍会返回。
+	InsufficientEvidence *bool `json:"insufficientEvidence,omitempty"`
+
+	// Sources 按文档记录片段数和回答引用情况。片段数不代表内容足以支持结论。
+	Sources *[]CompareSource `json:"sources,omitempty"`
+}
+
+// CompareSource defines model for CompareSource.
+type CompareSource struct {
+	// Cited 回答以合法编号引用的不同片段数。仅核对编号。
+	Cited      int                `json:"cited"`
+	DocumentId openapi_types.UUID `json:"documentId"`
+	Filename   string             `json:"filename"`
+
+	// Retrieved 为这份文档检索到并提供给本次对比的片段数量。
+	Retrieved int `json:"retrieved"`
 }
 
 // Conversation defines model for Conversation.

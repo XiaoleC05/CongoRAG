@@ -30,7 +30,8 @@ type Repo interface {
 	// 返回的 domain.Chunk 会带 Filename（Chunk 类型注释：只有 Search
 	// 的返回值会填这个字段），JOIN documents 表拿到，给 SSE 的 citation
 	// 事件用。
-	Search(ctx context.Context, q platform.Querier, kbID uuid.UUID, vec []float32, model string, topK int) ([]domain.Chunk, error)
+	// docID 非空时只在该库的指定就绪文档内检索。
+	Search(ctx context.Context, q platform.Querier, kbID uuid.UUID, docID *uuid.UUID, vec []float32, model string, topK int) ([]domain.Chunk, error)
 
 	// SearchLexical 做词法检索（Postgres FTS，靠 document_chunks.search_tsv）。
 	//
@@ -40,5 +41,5 @@ type Repo interface {
 	//
 	// tsQuery 是已经拼好的 to_tsquery 表达式（见 internal/tokenize.Query）；
 	// 空串表示查询里没有可检索词，实现直接返回空。
-	SearchLexical(ctx context.Context, q platform.Querier, kbID uuid.UUID, tsQuery string, topK int) ([]domain.Chunk, error)
+	SearchLexical(ctx context.Context, q platform.Querier, kbID uuid.UUID, docID *uuid.UUID, tsQuery string, topK int) ([]domain.Chunk, error)
 }

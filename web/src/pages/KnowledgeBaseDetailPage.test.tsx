@@ -145,7 +145,7 @@ async function waitForDocs() {
  */
 function rowFilenames() {
   return screen
-    .getAllByRole('row')
+    .queryAllByRole('row')
     .slice(1)
     .map((row) => within(row).getAllByRole('cell')[0].textContent)
 }
@@ -297,10 +297,8 @@ describe('排序与筛选（issue #92）', () => {
     // 两种空态是两件事（§13/§19）：这里知识库里有文档，只是没匹配上
     expect(screen.getByText('没有「处理中」的文档')).toBeTruthy()
     expect(screen.queryByText('还没有文档')).toBeNull()
-    // 出口是"清除筛选"，不是"上传第一个文档"，而且这个按钮只有一个
-    // 这里用 queryAllBy，因为成对渲染之后同一个文件名在页面上有两个节点
-    //（表格 + 卡片，见 waitForDocs），断言的是"一个都没有"，不是"只有一个"。
-    expect(screen.queryAllByText(doc.filename)).toHaveLength(0)
+    // 筛选仅作用于文档列表，多篇对比仍可从已加载文档中选取。
+    expect(rowFilenames()).toEqual([])
 
     fireEvent.click(screen.getByRole('button', { name: '清除筛选' }))
     expect(rowFilenames()).toEqual([failedDoc.filename, doc.filename])
@@ -337,6 +335,87 @@ describe('排序与筛选（issue #92）', () => {
     expect(rowFilenames()).toEqual([doc.filename, failedDoc.filename])
     // 排序/筛选是纯客户端的视图变换：请求参数里没有它们，游标也就没有"串页"可言
     expect(getMock.mock.calls.length).toBe(callsBeforeSort)
+  })
+})
+
+describe('多篇对比', () => {
+  const secondDoc: Document = {
+    ...doc,
+    id: '44444444-4444-4444-8444-444444444444',
+    filename: '第二篇.pdf',
+    pageCount: 15,
+  }
+  const path = '/api/v1/knowledge-bases/{id}/compare'
+
+  async function openPanel() {
+    const panel = within(screen.getByRole('heading', { name: '多篇对比' }).parentElement!)
+    await panel.findByText(/选择对比论文/)
+    fireEvent.click(panel.getByText(/选择对比论文/))
+    return panel
+  }
+
+  it('按已选文献发请求，并将证据坐标带回阅读器', async () => {
+    mockDocList([doc, secondDoc, failedDoc])
+    postMock.mockResolvedValue({
+      response: new Response(null, { status: 200 }),
+      data: {
+        answer: '两篇文献对比 [1]',
+        citations: [
+          {
+            chunkId: 'chunk-1',
+            documentId: secondDoc.id,
+            filename: secondDoc.filename,
+            snippet: '正文片段',
+            score: 0.03,
+            page: 7,
+            bbox: [0.1, 0.2, 0.8, 0.3],
+          },
+        ],
+        sources: [
+          { documentId: doc.id, filename: doc.filename, retrieved: 2, cited: 0 },
+          { documentId: secondDoc.id, filename: secondDoc.filename, retrieved: 1, cited: 1 },
+        ],
+      },
+    })
+    renderPage()
+    const panel = await openPanel()
+    expect(panel.queryByRole('checkbox', { name: failedDoc.filename })).toBeNull()
+    fireEvent.click(await panel.findByRole('checkbox', { name: doc.filename }))
+    fireEvent.change(panel.getByRole('textbox', { name: '对比问题' }), { target: { value: '方法差异' } })
+    fireEvent.click(panel.getByRole('button', { name: '生成对比' }))
+    expect(panel.getByRole('alert').textContent).toContain('2 至 4 篇')
+    expect(postMock).not.toHaveBeenCalled()
+
+    fireEvent.click(panel.getByRole('checkbox', { name: secondDoc.filename }))
+    fireEvent.click(panel.getByRole('button', { name: '生成对比' }))
+    await waitFor(() =>
+      expect(postMock).toHaveBeenCalledWith(path, {
+        params: { path: { id: KB_ID } },
+        body: { question: '方法差异', documentIds: [doc.id, secondDoc.id] },
+      }),
+    )
+    expect(await panel.findByText('各篇证据')).toBeTruthy()
+    expect(panel.getByText(/回答未引用部分文献/)).toBeTruthy()
+    expect(panel.getByRole('link', { name: /第 7 页/ }).getAttribute('href')).toBe(
+      `/documents/${secondDoc.id}/reader?page=7&bbox=0.1,0.2,0.8,0.3`,
+    )
+  })
+
+  it('全库选项兼容原请求，并清楚区分来源不足', async () => {
+    mockDocList()
+    postMock.mockResolvedValue({
+      response: new Response(null, { status: 200 }),
+      data: { answer: '请补充文献后重试。', citations: [], insufficientEvidence: true },
+    })
+    renderPage()
+    const panel = await openPanel()
+    fireEvent.change(panel.getByRole('textbox', { name: '对比问题' }), { target: { value: '方法差异' } })
+    fireEvent.click(panel.getByRole('button', { name: '生成对比' }))
+    expect(await panel.findByText('未生成对比')).toBeTruthy()
+    expect(postMock).toHaveBeenCalledWith(path, {
+      params: { path: { id: KB_ID } },
+      body: { question: '方法差异' },
+    })
   })
 })
 
