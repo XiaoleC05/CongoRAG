@@ -47,7 +47,12 @@ curl.exe -s -o udl20.json -X POST -F "file=@C:\Users\71408\Desktop\传智杯\AI�
 ```
 
 本机依赖已预装（fastapi 0.162 / uvicorn 0.54 / pymupdf 1.28 / python-multipart 0.0.32 / rapidocr_onnxruntime 1.4.4）。
-其它机器用普通 `python -m venv .venv` + `pip install -r requirements.txt` 即可；`run.bat` 会优先使用 `.venv`。
+其他机器可用 `python -m venv .venv` 后安装 `requirements.txt`。`run.bat` 会优先使用 `.venv`。
+
+PyMuPDF 固定在 1.28.2。2026 年 12 月 20 日的同机冷解析对照中，541 页教材的
+前 60 页耗时为 3.281 秒（1.28.2）与 19.179 秒（2.3），表格块的数量也有差别。
+准备升级时，应对照记录两版的扫描件正文、表格块和完整 541 页耗时，确认生产
+解析超时仍能覆盖典型文件。
 
 ---
 

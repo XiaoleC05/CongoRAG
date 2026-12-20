@@ -2,4 +2,4 @@
 fastapi>=0.110
 uvicorn>=0.27
 python-multipart>=0.0.9
-pymupdf>=1.24          # page.find_tables() 需要 1.24+
+pymupdf==1.28.2        # 升级前复跑扫描页、表格和 541 页长文档
